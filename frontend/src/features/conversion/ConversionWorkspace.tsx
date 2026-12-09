@@ -30,6 +30,8 @@ export function ConversionWorkspace() {
   const [result, setResult] = useState<ConversionResult | null>(null);
   const [pdfLanguage, setPdfLanguage] = useState<PdfLanguage>("en");
   const [pdfResult, setPdfResult] = useState<PdfResult | null>(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
   const [error, setError] = useState("");
   const controllerRef = useRef<AbortController | null>(null);
   const progressRef = useRef<number | null>(null);
@@ -60,6 +62,7 @@ export function ConversionWorkspace() {
     setError("");
     setResult(null);
     setPdfResult(null);
+    setDownloaded(false);
     setStage("uploading");
     setProgress(8);
     const controller = new AbortController();
@@ -99,13 +102,17 @@ export function ConversionWorkspace() {
     setFile(null);
     setResult(null);
     setPdfResult(null);
+    setDownloaded(false);
     setError("");
     setStage("initial");
   }
 
   async function generatePdf() {
-    if (!result) return;
+    if (!result || pdfLoading) return;
     setError("");
+    setPdfResult(null);
+    setDownloaded(false);
+    setPdfLoading(true);
     try {
       const next = await generatePdfForSession(result.sessionId, pdfLanguage);
       setPdfResult(next);
@@ -114,17 +121,18 @@ export function ConversionWorkspace() {
       setError(
         caught instanceof Error ? caught.message : t("processingFailed"),
       );
+    } finally {
+      setPdfLoading(false);
     }
   }
 
-  function downloadPdf() {
+  function downloadPdf(url: string) {
     if (!pdfResult) return;
-    const url = URL.createObjectURL(pdfResult.blob);
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = pdfResult.fileName;
     anchor.click();
-    URL.revokeObjectURL(url);
+    setDownloaded(true);
   }
 
   const validationLabel = result?.detection.validation
@@ -162,7 +170,7 @@ export function ConversionWorkspace() {
         </div>
       </div>
 
-      {error && (
+      {error && stage !== "pdf" && (
         <div
           role="alert"
           className="mb-4 flex items-start gap-3 rounded-lg border border-[#E6B8B8] bg-[#FFF2F2] px-4 py-3 text-sm text-[#A52A2A]"
@@ -260,7 +268,7 @@ export function ConversionWorkspace() {
               ))}
             </select>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Button onClick={generatePdf}>
+              <Button onClick={generatePdf} disabled={pdfLoading}>
                 <CheckCircle2 className="size-4" />
                 {t("generate")}
               </Button>
@@ -276,7 +284,14 @@ export function ConversionWorkspace() {
           onDownload={downloadPdf}
           onRegenerate={generatePdf}
           onBack={() => setStage("result")}
+          isLoading={pdfLoading}
+          error={error}
         />
+      )}
+      {downloaded && stage === "pdf" && (
+        <p className="mt-3 text-sm text-[#21845A]" role="status">
+          {t("downloadSuccess")}
+        </p>
       )}
     </section>
   );

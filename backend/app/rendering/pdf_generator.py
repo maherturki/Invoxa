@@ -1,8 +1,27 @@
-from html import escape
+import asyncio
+import logging
+from decimal import Decimal
+from pathlib import Path
 
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from playwright.async_api import (
+    Browser,
+    BrowserContext,
+    Page,
+    Playwright,
+    async_playwright,
+)
+from playwright.async_api import (
+    Error as PlaywrightError,
+)
+
+from app.core.config import settings
 from app.normalization.invoice_model import InvoiceModel
 
-LABELS = {
+TEMPLATE_DIRECTORY = Path(__file__).parent / "templates"
+logger = logging.getLogger(__name__)
+
+LABELS: dict[str, dict[str, str]] = {
     "en": {
         "invoice": "Invoice",
         "seller": "Seller",
@@ -14,7 +33,6 @@ LABELS = {
         "lines": "Invoice lines",
         "description": "Description",
         "quantity": "Quantity",
-        "unit": "Unit",
         "unitPrice": "Unit price",
         "net": "Net amount",
         "tax": "Tax",
@@ -25,31 +43,76 @@ LABELS = {
         "payment": "Payment information",
         "notes": "Notes and references",
         "currency": "Currency",
-        "sourceWarning": "This PDF contains only source fields successfully identified. Unmapped source fields are listed below.",
+        "taxId": "Tax ID",
+        "vatId": "VAT ID",
+        "purchaseOrder": "Purchase order",
+        "contract": "Contract reference",
+        "noLineData": "No line details were mapped from the source.",
+        "category": "Category",
+        "taxRate": "Rate",
+        "taxable": "Taxable amount",
+        "taxAmount": "Tax amount",
+        "adjustments": "Discounts and charges",
+        "type": "Type",
+        "discount": "Discount",
+        "charge": "Charge",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "paymentReference": "Payment reference",
+        "paymentTerms": "Payment terms",
+        "reference": "Reference",
+        "supportingDocument": "Supporting document",
+        "unmapped": "Unmapped source fields",
+        "unmappedWarning": "These source fields could not be mapped to a standard invoice field and are shown without reinterpretation.",
+        "field": "Field",
+        "value": "Source value",
+        "source": "Source location",
     },
     "fr": {
         "invoice": "Facture",
         "seller": "Vendeur",
         "buyer": "Acheteur",
-        "details": "Informations",
-        "number": "Numéro",
+        "details": "Détails de la facture",
+        "number": "Numéro de facture",
         "issue": "Date d’émission",
-        "due": "Échéance",
-        "lines": "Lignes",
+        "due": "Date d’échéance",
+        "lines": "Lignes de facture",
         "description": "Description",
         "quantity": "Quantité",
-        "unit": "Unité",
         "unitPrice": "Prix unitaire",
         "net": "Montant net",
         "tax": "Taxe",
-        "taxes": "Ventilation fiscale",
+        "taxes": "Ventilation des taxes",
         "totals": "Totaux",
         "gross": "Montant brut",
         "dueAmount": "Montant dû",
-        "payment": "Paiement",
+        "payment": "Informations de paiement",
         "notes": "Notes et références",
         "currency": "Devise",
-        "sourceWarning": "Cette PDF contient uniquement les champs source identifiés. Les champs non associés sont indiqués ci-dessous.",
+        "taxId": "Identifiant fiscal",
+        "vatId": "N° TVA",
+        "purchaseOrder": "Bon de commande",
+        "contract": "Référence du contrat",
+        "noLineData": "Aucun détail de ligne n’a été associé à la source.",
+        "category": "Catégorie",
+        "taxRate": "Taux",
+        "taxable": "Base imposable",
+        "taxAmount": "Montant de la taxe",
+        "adjustments": "Réductions et frais",
+        "type": "Type",
+        "discount": "Réduction",
+        "charge": "Frais",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "paymentReference": "Référence de paiement",
+        "paymentTerms": "Conditions de paiement",
+        "reference": "Référence",
+        "supportingDocument": "Document justificatif",
+        "unmapped": "Champs source non associés",
+        "unmappedWarning": "Ces champs n’ont pas pu être associés à un champ standard et sont reproduits sans interprétation.",
+        "field": "Champ",
+        "value": "Valeur source",
+        "source": "Emplacement source",
     },
     "de": {
         "invoice": "Rechnung",
@@ -62,7 +125,6 @@ LABELS = {
         "lines": "Rechnungspositionen",
         "description": "Beschreibung",
         "quantity": "Menge",
-        "unit": "Einheit",
         "unitPrice": "Einzelpreis",
         "net": "Nettobetrag",
         "tax": "Steuer",
@@ -73,7 +135,30 @@ LABELS = {
         "payment": "Zahlungsinformationen",
         "notes": "Hinweise und Referenzen",
         "currency": "Währung",
-        "sourceWarning": "Diese PDF enthält nur erfolgreich erkannte Quellfelder. Nicht zugeordnete Felder stehen unten.",
+        "taxId": "Steuer-ID",
+        "vatId": "USt-IdNr.",
+        "purchaseOrder": "Bestellnummer",
+        "contract": "Vertragsreferenz",
+        "noLineData": "Es wurden keine Positionsdetails aus der Quelle zugeordnet.",
+        "category": "Kategorie",
+        "taxRate": "Steuersatz",
+        "taxable": "Steuerbemessungsgrundlage",
+        "taxAmount": "Steuerbetrag",
+        "adjustments": "Nachlässe und Gebühren",
+        "type": "Typ",
+        "discount": "Nachlass",
+        "charge": "Gebühr",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "paymentReference": "Zahlungsreferenz",
+        "paymentTerms": "Zahlungsbedingungen",
+        "reference": "Referenz",
+        "supportingDocument": "Beleg",
+        "unmapped": "Nicht zugeordnete Quellfelder",
+        "unmappedWarning": "Diese Quellfelder wurden keinem Standardfeld zugeordnet und ohne Interpretation übernommen.",
+        "field": "Feld",
+        "value": "Quellwert",
+        "source": "Quellposition",
     },
     "it": {
         "invoice": "Fattura",
@@ -82,22 +167,44 @@ LABELS = {
         "details": "Dettagli fattura",
         "number": "Numero fattura",
         "issue": "Data emissione",
-        "due": "Scadenza",
+        "due": "Data di scadenza",
         "lines": "Righe fattura",
         "description": "Descrizione",
         "quantity": "Quantità",
-        "unit": "Unità",
         "unitPrice": "Prezzo unitario",
         "net": "Importo netto",
         "tax": "Imposta",
-        "taxes": "Ripartizione imposte",
+        "taxes": "Dettaglio imposte",
         "totals": "Totali",
         "gross": "Importo lordo",
         "dueAmount": "Importo dovuto",
         "payment": "Informazioni di pagamento",
         "notes": "Note e riferimenti",
         "currency": "Valuta",
-        "sourceWarning": "Questo PDF contiene solo i campi sorgente identificati. I campi non associati sono elencati di seguito.",
+        "taxId": "Codice fiscale",
+        "vatId": "Partita IVA",
+        "purchaseOrder": "Ordine di acquisto",
+        "contract": "Riferimento contratto",
+        "noLineData": "Nessun dettaglio riga è stato associato dalla fonte.",
+        "category": "Categoria",
+        "taxRate": "Aliquota",
+        "taxable": "Imponibile",
+        "taxAmount": "Importo imposta",
+        "adjustments": "Sconti e addebiti",
+        "type": "Tipo",
+        "discount": "Sconto",
+        "charge": "Addebito",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "paymentReference": "Riferimento pagamento",
+        "paymentTerms": "Termini di pagamento",
+        "reference": "Riferimento",
+        "supportingDocument": "Documento di supporto",
+        "unmapped": "Campi sorgente non associati",
+        "unmappedWarning": "Questi campi sorgente non sono stati associati a campi standard e sono riportati senza reinterpretazione.",
+        "field": "Campo",
+        "value": "Valore sorgente",
+        "source": "Posizione sorgente",
     },
     "nl": {
         "invoice": "Factuur",
@@ -110,85 +217,195 @@ LABELS = {
         "lines": "Factuurregels",
         "description": "Omschrijving",
         "quantity": "Aantal",
-        "unit": "Eenheid",
         "unitPrice": "Eenheidsprijs",
         "net": "Netto bedrag",
         "tax": "Belasting",
         "taxes": "Belastingoverzicht",
         "totals": "Totalen",
         "gross": "Brutobedrag",
-        "dueAmount": "Verschuldigd bedrag",
+        "dueAmount": "Te betalen bedrag",
         "payment": "Betalingsgegevens",
         "notes": "Notities en referenties",
         "currency": "Valuta",
-        "sourceWarning": "Deze PDF bevat alleen bronvelden die succesvol zijn geïdentificeerd. Niet-toegewezen velden staan hieronder.",
+        "taxId": "Fiscaal nummer",
+        "vatId": "Btw-nummer",
+        "purchaseOrder": "Bestelnummer",
+        "contract": "Contractreferentie",
+        "noLineData": "Er zijn geen regelgegevens uit de bron gekoppeld.",
+        "category": "Categorie",
+        "taxRate": "Tarief",
+        "taxable": "Belastbaar bedrag",
+        "taxAmount": "Belastingbedrag",
+        "adjustments": "Kortingen en toeslagen",
+        "type": "Type",
+        "discount": "Korting",
+        "charge": "Toeslag",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "paymentReference": "Betalingskenmerk",
+        "paymentTerms": "Betalingsvoorwaarden",
+        "reference": "Referentie",
+        "supportingDocument": "Ondersteunend document",
+        "unmapped": "Niet-gekoppelde bronvelden",
+        "unmappedWarning": "Deze bronvelden konden niet aan standaardvelden worden gekoppeld en worden ongewijzigd weergegeven.",
+        "field": "Veld",
+        "value": "Bronwaarde",
+        "source": "Bronlocatie",
     },
 }
 
+TEMPLATE_ENV = Environment(
+    loader=FileSystemLoader(TEMPLATE_DIRECTORY),
+    autoescape=select_autoescape(("html", "xml")),
+)
 
-def fmt(value) -> str:
-    return escape(str(value)) if value is not None else ""
+
+def format_amount(value: Decimal | None) -> str:
+    return format(value, "f") if value is not None else ""
 
 
-def generate_pdf(invoice: InvoiceModel, language: str = "en") -> bytes:
-    try:
-        from weasyprint import HTML
-    except (ImportError, OSError) as exc:
-        raise RuntimeError(
-            "PDF rendering runtime is unavailable on this server."
-        ) from exc
-    labels = LABELS.get(language, LABELS["en"])
-    lines = "".join(
-        "<tr>"
-        f"<td>{fmt(line.position)}</td>"
-        f"<td>{fmt(line.description)}</td>"
-        f"<td>{fmt(line.quantity)} {fmt(line.unit)}</td>"
-        f"<td>{fmt(line.unit_price)}</td>"
-        f"<td>{fmt(line.net_amount)}</td>"
-        f"<td>{fmt(line.tax_rate)}%</td>"
-        "</tr>"
-        for line in invoice.lines
+def format_money(value: Decimal | None, currency: str | None = None) -> str:
+    amount = format_amount(value)
+    return f"{amount} {currency}" if amount and currency else amount
+
+
+TEMPLATE_ENV.filters["amount"] = format_amount
+TEMPLATE_ENV.filters["money"] = format_money
+
+
+def render_invoice_html(invoice: InvoiceModel, language: str = "en") -> str:
+    if language not in LABELS:
+        raise ValueError("Unsupported PDF presentation language.")
+    template = TEMPLATE_ENV.get_template("invoice.html")
+    return template.render(
+        invoice=invoice.model_dump(mode="python"),
+        labels=LABELS[language],
+        language=language,
+        margin_mm=settings.pdf_page_margin_mm,
     )
-    taxes = "".join(
-        "<tr>"
-        f"<td>{fmt(tax.category)}</td>"
-        f"<td>{fmt(tax.tax_rate)}%</td>"
-        f"<td>{fmt(tax.taxable_amount)}</td>"
-        f"<td>{fmt(tax.tax_amount)}</td>"
-        "</tr>"
-        for tax in invoice.taxes
-    )
-    unmapped = "".join(
-        f"<tr><td>{fmt(field.label)}</td><td>{fmt(field.value)}</td><td>{fmt(field.source_path)}</td></tr>"
-        for field in invoice.unmapped_fields
-    )
-    notes = "".join(f"<li>{fmt(note)}</li>" for note in invoice.notes)
 
-    html = f"""
-<!doctype html><html><head><meta charset="utf-8"><style>
-@page {{ size: A4; margin: 18mm; @bottom-center {{ content: counter(page) " / " counter(pages); font-size: 9px; color: #52615B; }} }}
-body {{ font-family: "Noto Sans", "DejaVu Sans", sans-serif; color: #26332F; font-size: 11px; }}
-h1 {{ color: #183D35; margin: 0 0 18px; }} h2 {{ color: #183D35; font-size: 14px; border-bottom: 1px solid #E8ECE9; padding-bottom: 5px; }}
-.header {{ display: flex; justify-content: space-between; }} .parties {{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 14px 0; }}
-.box {{ border: 1px solid #D8DFDB; border-radius: 6px; padding: 12px; }} table {{ width: 100%; border-collapse: collapse; margin: 8px 0 16px; }}
-th {{ background: #183D35; color: white; text-align: left; padding: 7px 5px; }} td {{ border-bottom: 1px solid #E8ECE9; padding: 7px 5px; vertical-align: top; }}
-.totals {{ width: 45%; margin-left: auto; }} .warning {{ background: #FFF8E7; border: 1px solid #E6CC8A; padding: 10px; margin: 12px 0; }}
-</style></head><body>
-<div class="header"><h1>{fmt(labels["invoice"])}</h1><div><strong>{fmt(invoice.invoice_number)}</strong><br>{fmt(labels["currency"])}: {fmt(invoice.currency)}</div></div>
-<div class="warning">{fmt(labels["sourceWarning"])}</div>
-<div class="parties">
-<div class="box"><h2>{fmt(labels["seller"])}</h2><strong>{fmt(invoice.seller.name)}</strong><br>{"<br>".join(fmt(line) for line in invoice.seller.address_lines)}<br>{fmt(invoice.seller.vat_id)}</div>
-<div class="box"><h2>{fmt(labels["buyer"])}</h2><strong>{fmt(invoice.buyer.name)}</strong><br>{"<br>".join(fmt(line) for line in invoice.buyer.address_lines)}<br>{fmt(invoice.buyer.vat_id)}</div>
-</div>
-<div class="box"><h2>{fmt(labels["details"])}</h2>
-<table><tbody><tr><td>{fmt(labels["number"])}</td><td>{fmt(invoice.invoice_number)}</td><td>{fmt(labels["issue"])}</td><td>{fmt(invoice.issue_date)}</td><td>{fmt(labels["due"])}</td><td>{fmt(invoice.due_date)}</td></tr></tbody></table></div>
-<h2>{fmt(labels["lines"])}</h2><table><thead><tr><th>#</th><th>{fmt(labels["description"])}</th><th>{fmt(labels["quantity"])}</th><th>{fmt(labels["unitPrice"])}</th><th>{fmt(labels["net"])}</th><th>{fmt(labels["tax"])}</th></tr></thead><tbody>{lines}</tbody></table>
-<h2>{fmt(labels["taxes"])}</h2><table><thead><tr><th>{fmt(labels["tax"])}</th><th>%</th><th>{fmt(labels["net"])}</th><th>{fmt(labels["tax"])}</th></tr></thead><tbody>{taxes}</tbody></table>
-<div class="totals"><h2>{fmt(labels["totals"])}</h2><table><tbody>
-<tr><td>{fmt(labels["net"])}</td><td>{fmt(invoice.totals.net_amount)}</td></tr><tr><td>{fmt(labels["tax"])}</td><td>{fmt(invoice.totals.tax_amount)}</td></tr>
-<tr><td>{fmt(labels["gross"])}</td><td>{fmt(invoice.totals.gross_amount)}</td></tr><tr><td>{fmt(labels["dueAmount"])}</td><td>{fmt(invoice.totals.amount_due)}</td></tr></tbody></table></div>
-<h2>{fmt(labels["payment"])}</h2><p>IBAN: {fmt(invoice.payment.iban)}<br>BIC: {fmt(invoice.payment.bic)}<br>{fmt(invoice.payment.reference)}</p>
-<h2>{fmt(labels["notes"])}</h2><ul>{notes}</ul>
-{f"<h2>Additional source fields</h2><table><thead><tr><th>Field</th><th>Value</th><th>Source</th></tr></thead><tbody>{unmapped}</tbody></table>" if unmapped else ""}
-</body></html>"""
-    return HTML(string=html).write_pdf()
+
+class PdfRenderError(RuntimeError):
+    def __init__(self, message: str, *, timed_out: bool = False) -> None:
+        super().__init__(message)
+        self.timed_out = timed_out
+
+
+class ChromiumPdfRenderer:
+    def __init__(self, max_concurrent_jobs: int, timeout_seconds: float) -> None:
+        self._semaphore = asyncio.Semaphore(max_concurrent_jobs)
+        self.timeout_seconds = timeout_seconds
+        self._playwright: Playwright | None = None
+        self._browser: Browser | None = None
+        self._lifecycle_lock = asyncio.Lock()
+
+    async def start(self) -> None:
+        async with self._lifecycle_lock:
+            if self._browser is not None and self._browser.is_connected():
+                return
+            if self._playwright is None:
+                self._playwright = await async_playwright().start()
+            try:
+                self._browser = await self._playwright.chromium.launch(headless=True)
+            except Exception as exc:
+                playwright, self._playwright = self._playwright, None
+                if playwright is not None:
+                    await playwright.stop()
+                raise PdfRenderError(
+                    "Chromium is unavailable. Install it with "
+                    "`python -m playwright install chromium`."
+                ) from exc
+
+    async def close(self) -> None:
+        async with self._lifecycle_lock:
+            browser, self._browser = self._browser, None
+            playwright, self._playwright = self._playwright, None
+            try:
+                if browser is not None:
+                    await browser.close()
+            finally:
+                if playwright is not None:
+                    await playwright.stop()
+
+    async def render(self, invoice: InvoiceModel, language: str) -> bytes:
+        async with self._semaphore:
+            await self.start()
+            browser = self._browser
+            if browser is None:
+                raise PdfRenderError("PDF rendering is unavailable.")
+            context: BrowserContext | None = None
+            page: Page | None = None
+            try:
+                context = await browser.new_context(
+                    java_script_enabled=False,
+                    service_workers="block",
+                    accept_downloads=False,
+                )
+                await context.route("**/*", lambda route: route.abort())
+                page = await context.new_page()
+                page.set_default_timeout(int(self.timeout_seconds * 1000))
+                html = render_invoice_html(invoice, language)
+                await asyncio.wait_for(
+                    page.set_content(
+                        html,
+                        wait_until="load",
+                        timeout=int(self.timeout_seconds * 1000),
+                    ),
+                    timeout=self.timeout_seconds,
+                )
+                pdf_bytes = await asyncio.wait_for(
+                    page.pdf(
+                        format="A4",
+                        print_background=True,
+                        prefer_css_page_size=True,
+                        display_header_footer=True,
+                        header_template="<div></div>",
+                        margin={
+                            "top": f"{settings.pdf_page_margin_mm}mm",
+                            "right": f"{settings.pdf_page_margin_mm}mm",
+                            "bottom": f"{settings.pdf_page_margin_mm}mm",
+                            "left": f"{settings.pdf_page_margin_mm}mm",
+                        },
+                        footer_template=(
+                            '<div style="width:100%;margin:0 16mm;color:#65736D;'
+                            'font:8px Arial,sans-serif;text-align:center">'
+                            '<span class="pageNumber"></span> / '
+                            '<span class="totalPages"></span></div>'
+                        ),
+                    ),
+                    timeout=self.timeout_seconds,
+                )
+                if not pdf_bytes.startswith(b"%PDF-"):
+                    raise PdfRenderError("Chromium returned invalid PDF data.")
+                return pdf_bytes
+            except asyncio.TimeoutError as exc:
+                if page is not None:
+                    try:
+                        await page.close()
+                    except PlaywrightError:
+                        logger.warning("Failed to close a timed-out Chromium page.")
+                raise PdfRenderError(
+                    "PDF rendering timed out.", timed_out=True
+                ) from exc
+            except PdfRenderError:
+                raise
+            except Exception as exc:
+                if self._browser is not None and not self._browser.is_connected():
+                    self._browser = None
+                raise PdfRenderError("PDF rendering failed.") from exc
+            finally:
+                if context is not None:
+                    try:
+                        await context.close()
+                    except PlaywrightError:
+                        logger.warning("Failed to close an isolated Chromium context.")
+
+
+pdf_renderer = ChromiumPdfRenderer(
+    max_concurrent_jobs=settings.pdf_max_concurrent_jobs,
+    timeout_seconds=settings.pdf_render_timeout_seconds,
+)
+
+
+async def generate_pdf(invoice: InvoiceModel, language: str = "en") -> bytes:
+    return await pdf_renderer.render(invoice, language)

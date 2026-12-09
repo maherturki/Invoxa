@@ -14,8 +14,9 @@ dependencies = [
   "pydantic-settings==2.16.4",
   "lxml==6.2.1",
   "Babel==2.19.0",
-  "WeasyPrint==70.0",
   "pypdf==7.3.1",
+  "Jinja2==3.1.6",
+  "playwright==1.65.3",
 ]
 
 [project.optional-dependencies]

@@ -16,11 +16,16 @@ The backend is a modular FastAPI package.
 
 No service may introduce persistent invoice storage or a database for implementation convenience.
 
-## Phase 3 implementation
+## Implemented processing
 
 - Detection and parser adapters for UBL, CII and FatturaPA.
 - Versioned format registry with explicit implementation status.
 - Local cryptographically random temporary conversion sessions.
 - Session expiry and abandoned-session cleanup.
-- WeasyPrint PDF generation with independent presentation-language labels.
+- Jinja2 HTML templates rendered to PDF by a managed Playwright Chromium process.
+- Independent presentation-language labels; source invoice values remain data.
 - FastAPI conversion, PDF and session deletion endpoints.
+
+The application lifespan owns the browser process. Render jobs use isolated
+contexts, blocked network requests, a bounded concurrency semaphore, and a
+timeout. See [PDF rendering](PDF_RENDERING.md) for runtime and security details.

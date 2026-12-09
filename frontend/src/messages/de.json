@@ -190,7 +190,7 @@
     "title": "PDF-Vorschau",
     "loading": "PDF-Vorschau wird geladen",
     "error": "Die PDF-Vorschau konnte nicht geladen werden.",
-    "realUnavailable": "Die echte PDF-Vorschau erfordert die Backend-Implementierung in Phase 3.",
+    "realUnavailable": "Erstellen Sie ein PDF, um die Vorschau anzuzeigen.",
     "privacy": "Die Vorschau ist temporär und wird beim Ersetzen oder Schließen entfernt."
   },
   "status": { "demo": "Demo", "error": "Fehler", "warning": "Warnung" }

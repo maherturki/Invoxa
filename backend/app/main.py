@@ -1,15 +1,41 @@
-import threading
-import time
+import asyncio
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.conversions import router as conversions_router
+from app.api.routes.conversions import store
+from app.rendering.pdf_generator import pdf_renderer
+
+
+async def cleanup_sessions() -> None:
+    while True:
+        await asyncio.sleep(300)
+        store.cleanup_expired()
+        store.cleanup_orphans()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    await pdf_renderer.start()
+    cleanup_task = asyncio.create_task(cleanup_sessions())
+    try:
+        yield
+    finally:
+        cleanup_task.cancel()
+        try:
+            await cleanup_task
+        except asyncio.CancelledError:
+            pass
+        await pdf_renderer.close()
+
 
 app = FastAPI(
     title="INVOXA API",
     description="Temporary electronic-invoice rendering API.",
     version="0.1.0",
+    lifespan=lifespan,
 )
 app.add_middleware(
     CORSMiddleware,
@@ -19,22 +45,6 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 app.include_router(conversions_router)
-
-
-def cleanup_sessions() -> None:
-    while True:
-        time.sleep(300)
-        from app.api.routes.conversions import store
-
-        store.cleanup_expired()
-
-
-cleanup_thread = threading.Thread(
-    target=cleanup_sessions,
-    name="invoxa-session-cleanup",
-    daemon=True,
-)
-cleanup_thread.start()
 
 
 @app.get("/health")

@@ -187,7 +187,7 @@
     "title": "Anteprima PDF",
     "loading": "Caricamento anteprima PDF",
     "error": "Impossibile caricare l’anteprima PDF.",
-    "realUnavailable": "L’anteprima reale richiede il backend della fase 3.",
+    "realUnavailable": "Genera un PDF per visualizzare l’anteprima.",
     "privacy": "L’anteprima è temporanea e viene rimossa quando viene sostituita o chiusa."
   },
   "status": { "demo": "Demo", "error": "Errore", "warning": "Avviso" }

@@ -1,5 +1,9 @@
-from fastapi.testclient import TestClient
+from io import BytesIO
 
+from fastapi.testclient import TestClient
+from pypdf import PdfReader
+
+from app.core.config import settings
 from app.main import app
 
 UBL_INVOICE = b"""<?xml version="1.0" encoding="UTF-8"?>
@@ -18,34 +22,64 @@ UBL_INVOICE = b"""<?xml version="1.0" encoding="UTF-8"?>
 
 
 def test_ubl_conversion_and_pdf() -> None:
-    client = TestClient(app)
-    response = client.post(
-        "/api/conversions",
-        files={"file": ("invoice.xml", UBL_INVOICE, "application/xml")},
-    )
-    assert response.status_code == 200
-    body = response.json()
-    assert body["detection"]["recognized_syntax"] is True
-    assert body["detection"]["syntax"] == "UBL 2.1"
-    assert body["invoice"]["invoice_number"] == "INV-2026-001"
-    assert body["invoice"]["lines"][0]["description"] == "Consulting service"
-    assert body["validation_status"] == "valid_with_warnings"
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/conversions",
+            files={"file": ("invoice.xml", UBL_INVOICE, "application/xml")},
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert body["detection"]["recognized_syntax"] is True
+        assert body["detection"]["syntax"] == "UBL 2.1"
+        assert body["invoice"]["invoice_number"] == "INV-2026-001"
+        assert body["invoice"]["lines"][0]["description"] == "Consulting service"
+        assert body["validation_status"] == "valid_with_warnings"
 
-    pdf_response = client.post(
-        f"/api/conversions/{body['session_id']}/pdf",
-        json={"language": "en"},
-    )
-    assert pdf_response.status_code in (200, 503)
-    if pdf_response.status_code == 200:
+        pdf_response = client.post(
+            f"/api/conversions/{body['session_id']}/pdf",
+            json={"language": "en"},
+        )
+        assert pdf_response.status_code == 200
         assert pdf_response.headers["content-type"].startswith("application/pdf")
-        assert pdf_response.content.startswith(b"%PDF")
+        assert pdf_response.headers["cache-control"].startswith("no-store")
+        assert pdf_response.content.startswith(b"%PDF-")
+        reader = PdfReader(BytesIO(pdf_response.content))
+        pdf_text = reader.pages[0].extract_text()
+        assert "INV-2026-001" in pdf_text
+        assert "Consulting service" in pdf_text
+        assert "100.00 EUR" in pdf_text
+
+        unsupported_language = client.post(
+            f"/api/conversions/{body['session_id']}/pdf",
+            json={"language": "xx"},
+        )
+        assert unsupported_language.status_code == 422
+
+        deleted = client.delete(f"/api/conversions/{body['session_id']}")
+        assert deleted.status_code == 204
+        assert client.get(f"/api/conversions/{body['session_id']}").status_code == 404
 
 
 def test_malformed_xml_is_parsing_failed() -> None:
-    client = TestClient(app)
-    response = client.post(
-        "/api/conversions",
-        files={"file": ("broken.xml", b"<Invoice>", "application/xml")},
-    )
-    assert response.status_code == 200
-    assert response.json()["validation_status"] == "parsing_failed"
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/conversions",
+            files={"file": ("broken.xml", b"<Invoice>", "application/xml")},
+        )
+        assert response.status_code == 200
+        assert response.json()["validation_status"] == "parsing_failed"
+
+
+def test_upload_limit_rejects_oversized_documents() -> None:
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/conversions",
+            files={
+                "file": (
+                    "large.xml",
+                    b"x" * (settings.max_upload_bytes + 1),
+                    "application/xml",
+                )
+            },
+        )
+        assert response.status_code == 413

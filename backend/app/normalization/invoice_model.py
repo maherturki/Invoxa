@@ -30,6 +30,18 @@ class TaxBreakdown(BaseModel):
     tax_amount: Decimal | None = None
 
 
+class InvoiceAdjustment(BaseModel):
+    kind: Literal["discount", "charge"]
+    reason: str | None = None
+    amount: Decimal | None = None
+    tax_rate: Decimal | None = None
+
+
+class SupportingDocument(BaseModel):
+    identifier: str | None = None
+    description: str | None = None
+
+
 class MonetaryTotals(BaseModel):
     net_amount: Decimal | None = None
     tax_amount: Decimal | None = None
@@ -62,11 +74,13 @@ class InvoiceModel(BaseModel):
     seller: Party = Field(default_factory=Party)
     buyer: Party = Field(default_factory=Party)
     lines: list[InvoiceLine] = Field(default_factory=list)
+    adjustments: list[InvoiceAdjustment] = Field(default_factory=list)
     taxes: list[TaxBreakdown] = Field(default_factory=list)
     totals: MonetaryTotals = Field(default_factory=MonetaryTotals)
     payment: Payment = Field(default_factory=Payment)
     notes: list[str] = Field(default_factory=list)
     references: list[str] = Field(default_factory=list)
+    supporting_documents: list[SupportingDocument] = Field(default_factory=list)
     unmapped_fields: list[UnmappedField] = Field(default_factory=list)
 
 

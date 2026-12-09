@@ -12,7 +12,7 @@ Response:
 
 No secrets or environment details are exposed.
 
-## Planned conversion endpoints
+## Conversion endpoints
 
 ### Create conversion
 
@@ -39,7 +39,10 @@ JSON body:
 {"language":"en"}
 ```
 
-Returns `application/pdf` with `no-store` cache headers. Supported PDF languages are `en`, `fr`, `de`, `it`, and `nl`.
+Returns real PDF bytes as `application/pdf` with `no-store` cache headers.
+Supported presentation languages are `en`, `fr`, `de`, `it`, and `nl`; these
+translate static labels only. Unsupported languages return 422, expired
+sessions return 404, and rendering timeouts return 504.
 
 ### Delete conversion
 

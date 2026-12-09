@@ -21,7 +21,6 @@ class ConversionSession:
     detection: DetectionResult
     validation_status: str
     findings: list[dict] = field(default_factory=list)
-    pdf_data: bytes | None = None
 
 
 class SessionStore:
@@ -32,6 +31,7 @@ class SessionStore:
         self.ttl_seconds = ttl_seconds
         self.sessions: dict[str, ConversionSession] = {}
         self.lock = threading.Lock()
+        self.cleanup_orphans()
 
     def create(
         self,
@@ -57,9 +57,9 @@ class SessionStore:
             validation_status=validation_status,
             findings=findings,
         )
+        (directory / "original.bin").write_bytes(original_data)
         with self.lock:
             self.sessions[session_id] = session
-        (directory / "original.bin").write_bytes(original_data)
         return session
 
     def get(self, session_id: str) -> ConversionSession | None:
@@ -91,3 +91,18 @@ class SessionStore:
                 session = self.sessions.pop(session_id)
                 shutil.rmtree(session.directory, ignore_errors=True)
         return len(expired)
+
+    def cleanup_orphans(self) -> int:
+        removed = 0
+        now = time.time()
+        for directory in self.root.iterdir():
+            if not directory.is_dir():
+                continue
+            try:
+                expired = directory.stat().st_mtime + self.ttl_seconds <= now
+            except FileNotFoundError:
+                continue
+            if expired:
+                shutil.rmtree(directory, ignore_errors=True)
+                removed += 1
+        return removed

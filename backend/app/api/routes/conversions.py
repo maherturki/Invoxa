@@ -1,3 +1,6 @@
+import re
+from pathlib import PurePath
+
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import Response
 
@@ -8,11 +11,14 @@ from app.formats.cii import parse_cii
 from app.formats.fatturapa import parse_fatturapa
 from app.formats.ubl import parse_ubl
 from app.normalization.invoice_model import InvoiceModel
-from app.rendering.pdf_generator import generate_pdf
+from app.rendering.pdf_generator import PdfRenderError, generate_pdf
 from app.storage.sessions import SessionStore
 
 router = APIRouter(prefix="/api/conversions", tags=["conversions"])
-store = SessionStore(ttl_seconds=settings.session_ttl_seconds)
+store = SessionStore(
+    root=settings.temp_root or None,
+    ttl_seconds=settings.session_ttl_seconds,
+)
 
 
 def no_store_headers() -> dict[str, str]:
@@ -144,22 +150,31 @@ async def generate_conversion_pdf(session_id: str, request: PdfRequest):
         raise HTTPException(
             status_code=404, detail="Conversion session not found or expired."
         )
-    language = (
-        request.language if request.language in {"en", "fr", "de", "it", "nl"} else "en"
-    )
+    if request.language not in {"en", "fr", "de", "it", "nl"}:
+        raise HTTPException(
+            status_code=422, detail="Unsupported PDF presentation language."
+        )
     try:
-        pdf = generate_pdf(session.invoice, language)
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    session.pdf_data = pdf
-    base_name = session.filename.rsplit(".", 1)[0] or "invoice"
-    download_name = f"{base_name}-{language}.pdf"
+        pdf = await generate_pdf(session.invoice, request.language)
+    except PdfRenderError as exc:
+        status_code = 504 if exc.timed_out else 503
+        raise HTTPException(
+            status_code=status_code,
+            detail=(
+                "PDF rendering timed out."
+                if exc.timed_out
+                else "PDF rendering is temporarily unavailable."
+            ),
+        ) from exc
+    base_name = PurePath(session.filename).name.rsplit(".", 1)[0] or "invoice"
+    safe_base_name = re.sub(r"[^A-Za-z0-9._-]", "_", base_name)[:80] or "invoice"
+    download_name = f"{safe_base_name}-{request.language}.pdf"
     return Response(
         content=pdf,
         media_type="application/pdf",
         headers={
             **no_store_headers(),
-            "Content-Disposition": f'attachment; filename="{download_name.replace(chr(34), "")}"',
+            "Content-Disposition": f'attachment; filename="{download_name}"',
             "X-Invoxa-Session": session.id,
         },
     )

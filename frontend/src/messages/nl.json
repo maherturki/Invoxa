@@ -190,7 +190,7 @@
     "title": "PDF-voorbeeld",
     "loading": "PDF-voorbeeld laden",
     "error": "Het PDF-voorbeeld kon niet worden geladen.",
-    "realUnavailable": "Een echt PDF-voorbeeld vereist de backendimplementatie van fase 3.",
+    "realUnavailable": "Genereer een PDF om het voorbeeld te bekijken.",
     "privacy": "Het voorbeeld is tijdelijk en wordt verwijderd zodra het wordt vervangen of gesloten."
   },
   "status": { "demo": "Demo", "error": "Fout", "warning": "Waarschuwing" }

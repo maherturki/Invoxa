@@ -9,6 +9,9 @@
 - Treat uploaded XML and embedded PDF/XML as untrusted.
 - Use cache-control headers that prevent sensitive processing responses from being stored.
 - Delete temporary files promptly and clean abandoned jobs.
+- Block Chromium network requests and use isolated browser contexts per render.
+- Escape invoice data in controlled HTML templates and disable JavaScript.
+- Bound concurrent PDF rendering and enforce render timeouts.
 - Never log invoice contents or sensitive document metadata.
 - Do not place sensitive invoice data in analytics or telemetry.
 - Avoid unnecessary third-party trackers.

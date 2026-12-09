@@ -1,0 +1,217 @@
+import asyncio
+from collections.abc import Callable
+from decimal import Decimal
+from io import BytesIO
+from typing import Any
+
+import pytest
+from playwright.async_api import BrowserContext, Page, Route
+from pypdf import PdfReader
+
+from app.normalization.invoice_model import (
+    InvoiceLine,
+    InvoiceModel,
+    MonetaryTotals,
+    Party,
+)
+from app.rendering.pdf_generator import (
+    LABELS,
+    ChromiumPdfRenderer,
+    PdfRenderError,
+    render_invoice_html,
+)
+
+
+def sample_invoice() -> InvoiceModel:
+    return InvoiceModel(
+        invoice_number="INV-100",
+        issue_date="2026-03-01",
+        currency="EUR",
+        seller=Party(name="Zoë García — München — São Paulo"),
+        buyer=Party(name="Example buyer"),
+        lines=[
+            InvoiceLine(
+                position="1",
+                description="Café service — €",
+                quantity="1",
+                unit_price=Decimal("1234.5000"),
+                net_amount=Decimal("1234.5000"),
+                tax_rate=Decimal("21.00"),
+            )
+        ],
+        totals=MonetaryTotals(
+            net_amount=Decimal("1234.5000"),
+            tax_amount=Decimal("259.2450"),
+            gross_amount=Decimal("1493.7450"),
+            amount_due=Decimal("1493.7450"),
+        ),
+    )
+
+
+def test_template_escapes_invoice_content_and_formats_decimals() -> None:
+    invoice = sample_invoice()
+    invoice.notes = [
+        '<img src="https://invalid.example/pixel" onerror="alert(1)">'
+        "<script>document.cookie</script>"
+    ]
+
+    html = render_invoice_html(invoice)
+
+    assert "&lt;img" in html
+    assert "&lt;script&gt;" in html
+    assert '<img src="https://invalid.example/pixel"' not in html
+    assert "1234.5000 EUR" in html
+    assert "script-src 'none'" in html
+    assert "connect-src 'none'" in html
+
+
+def test_chromium_generates_valid_unicode_pdfs_in_all_languages() -> None:
+    async def render_all() -> None:
+        renderer = ChromiumPdfRenderer(max_concurrent_jobs=2, timeout_seconds=30)
+        try:
+            await renderer.start()
+            browser = renderer._browser
+            for language, labels in LABELS.items():
+                pdf = await renderer.render(sample_invoice(), language)
+                reader = PdfReader(BytesIO(pdf))
+                assert pdf.startswith(b"%PDF-")
+                assert len(reader.pages) == 1
+                assert round(reader.pages[0].mediabox.width) == 595
+                assert round(reader.pages[0].mediabox.height) == 842
+                text = reader.pages[0].extract_text()
+                assert labels["invoice"] in text
+                assert "Zoë García" in text
+                assert "Café service" in text
+                assert "1234.5000 EUR" in text
+                assert "1 / 1" in text
+            assert renderer._browser is browser
+        finally:
+            await renderer.close()
+        assert renderer._browser is None
+        assert renderer._playwright is None
+
+    asyncio.run(render_all())
+
+
+def test_chromium_paginates_long_invoice_tables() -> None:
+    invoice = sample_invoice()
+    invoice.lines = [
+        InvoiceLine(
+            position=f"{index:03d}",
+            description=(
+                f"Long source row {index}: "
+                + "A long source description that must wrap across "
+                "the printable invoice table. " * 4
+            ),
+            quantity="1",
+            unit_price=Decimal("10.00"),
+            net_amount=Decimal("10.00"),
+        )
+        for index in range(1, 81)
+    ]
+
+    async def render_large_invoice() -> None:
+        renderer = ChromiumPdfRenderer(max_concurrent_jobs=1, timeout_seconds=30)
+        try:
+            pdf = await renderer.render(invoice, "en")
+        finally:
+            await renderer.close()
+        reader = PdfReader(BytesIO(pdf))
+        assert len(reader.pages) > 1
+        page_texts = [page.extract_text() for page in reader.pages]
+        text = "\n".join(page_texts)
+        assert "001" in text
+        assert "080" in text
+        assert "Long source row 80" in text
+        assert "Description" in page_texts[1]
+        assert f"{len(page_texts)} / {len(page_texts)}" in page_texts[-1]
+
+    asyncio.run(render_large_invoice())
+
+
+def test_chromium_limits_concurrent_render_jobs() -> None:
+    async def render_concurrently() -> None:
+        renderer = ChromiumPdfRenderer(max_concurrent_jobs=2, timeout_seconds=30)
+        try:
+            results = await asyncio.gather(
+                *(renderer.render(sample_invoice(), "en") for _ in range(4))
+            )
+        finally:
+            await renderer.close()
+        assert all(pdf.startswith(b"%PDF-") for pdf in results)
+
+    asyncio.run(render_concurrently())
+
+
+def test_chromium_aborts_external_requests(monkeypatch: pytest.MonkeyPatch) -> None:
+    handlers: list[Callable[[Route], Any]] = []
+    original_route = BrowserContext.route
+
+    async def record_route(
+        context: BrowserContext,
+        url: str,
+        handler: Callable[[Route], Any],
+        **kwargs: Any,
+    ) -> None:
+        if url == "**/*":
+            handlers.append(handler)
+        await original_route(context, url, handler, **kwargs)
+
+    class RouteStub:
+        aborted = False
+
+        async def abort(self) -> None:
+            self.aborted = True
+
+    monkeypatch.setattr(BrowserContext, "route", record_route)
+
+    async def verify_request_blocking() -> None:
+        renderer = ChromiumPdfRenderer(max_concurrent_jobs=1, timeout_seconds=30)
+        try:
+            await renderer.render(sample_invoice(), "en")
+        finally:
+            await renderer.close()
+        assert handlers
+        route = RouteStub()
+        await handlers[0](route)
+        assert route.aborted
+
+    asyncio.run(verify_request_blocking())
+
+
+def test_render_timeout_closes_context_and_browser(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def slow_pdf(_page: Page, **_kwargs: object) -> bytes:
+        await asyncio.sleep(1)
+        return b"%PDF-"
+
+    monkeypatch.setattr(Page, "pdf", slow_pdf)
+
+    async def render_with_timeout() -> None:
+        renderer = ChromiumPdfRenderer(max_concurrent_jobs=1, timeout_seconds=0.5)
+        with pytest.raises(PdfRenderError, match="timed out") as raised:
+            await renderer.render(sample_invoice(), "en")
+        assert raised.value.timed_out
+        await renderer.close()
+        assert renderer._browser is None
+
+    asyncio.run(render_with_timeout())
+
+
+def test_render_failure_is_reported_and_browser_is_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def fail_pdf(_page: Page, **_kwargs: object) -> bytes:
+        raise RuntimeError("internal browser error")
+
+    monkeypatch.setattr(Page, "pdf", fail_pdf)
+
+    async def render_with_failure() -> None:
+        renderer = ChromiumPdfRenderer(max_concurrent_jobs=1, timeout_seconds=5)
+        with pytest.raises(PdfRenderError, match="rendering failed"):
+            await renderer.render(sample_invoice(), "en")
+        await renderer.close()
+        assert renderer._browser is None
+
+    asyncio.run(render_with_failure())

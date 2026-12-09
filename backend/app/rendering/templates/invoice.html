@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="{{ language }}">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self' data:; img-src 'none'; connect-src 'none'; script-src 'none'; object-src 'none'; base-uri 'none';">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ labels.invoice }}{% if invoice.invoice_number %} — {{ invoice.invoice_number }}{% endif %}</title>
+    <style>
+      @page { size: A4; margin: {{ margin_mm }}mm; }
+      * { box-sizing: border-box; }
+      body { color: #26332F; font: 10pt/1.45 "Noto Sans", "Segoe UI", Arial, sans-serif; margin: 0; }
+      h1, h2, h3, p { margin-top: 0; }
+      h1 { color: #183D35; font-size: 24pt; line-height: 1.15; margin-bottom: 4mm; }
+      h2 { border-bottom: 1px solid #DCE4DF; color: #183D35; font-size: 12pt; margin: 7mm 0 3mm; padding-bottom: 2mm; break-after: avoid; }
+      h3 { color: #183D35; font-size: 10pt; margin: 0 0 2mm; }
+      .topline { border-top: 5px solid #183D35; margin-bottom: 8mm; }
+      .masthead { align-items: flex-start; display: flex; justify-content: space-between; gap: 12mm; }
+      .invoice-id { color: #527D6A; font-size: 11pt; font-weight: 700; overflow-wrap: anywhere; text-align: right; }
+      .parties { display: grid; gap: 7mm; grid-template-columns: 1fr 1fr; margin-top: 7mm; }
+      .party { border: 1px solid #D8DFDB; border-radius: 2mm; min-width: 0; padding: 4mm; overflow-wrap: anywhere; }
+      .party p { margin: 0 0 1mm; }
+      .metadata { border-collapse: collapse; margin-top: 5mm; width: 100%; }
+      .metadata td { border-bottom: 1px solid #E8ECE9; padding: 2.2mm 2mm; vertical-align: top; overflow-wrap: anywhere; }
+      .metadata td:nth-child(odd) { color: #65736D; width: 18%; }
+      table { border-collapse: collapse; table-layout: fixed; width: 100%; }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; }
+      th { background: #183D35; color: white; font-size: 8pt; font-weight: 600; padding: 2.4mm 1.8mm; text-align: left; }
+      td { border-bottom: 1px solid #E8ECE9; padding: 2.5mm 1.8mm; vertical-align: top; overflow-wrap: anywhere; word-break: normal; }
+      .lines { font-size: 8.5pt; }
+      .lines .col-position { width: 7%; }
+      .lines .col-description { width: 37%; }
+      .lines .col-quantity { width: 13%; }
+      .lines .col-unit-price { width: 15%; }
+      .lines .col-net { width: 15%; }
+      .lines .col-tax { width: 13%; }
+      .num { text-align: right; }
+      .empty { color: #65736D; font-style: italic; }
+      .totals { margin: 5mm 0 0 auto; max-width: 85mm; }
+      .totals td { padding: 2mm; }
+      .totals tr:last-child td { border-top: 2px solid #183D35; color: #183D35; font-size: 12pt; font-weight: 700; }
+      .panel { background: #F7F8F6; border-left: 3px solid #527D6A; margin: 4mm 0; padding: 3mm 4mm; overflow-wrap: anywhere; }
+      .warning { background: #FFF8E7; border-left-color: #B88318; }
+      .breakable { overflow-wrap: anywhere; word-break: break-word; }
+    </style>
+  </head>
+  <body>
+    <div class="topline"></div>
+    <header class="masthead">
+      <div>
+        <h1>{{ labels.invoice }}</h1>
+        {% if invoice.invoice_type %}<p>{{ invoice.invoice_type }}</p>{% endif %}
+      </div>
+      <div class="invoice-id">
+        {% if invoice.invoice_number %}{{ invoice.invoice_number }}{% endif %}
+        {% if invoice.currency %}<br>{{ labels.currency }}: {{ invoice.currency }}{% endif %}
+      </div>
+    </header>
+
+    <section class="parties">
+      <div class="party">
+        <h3>{{ labels.seller }}</h3>
+        {% if invoice.seller.name %}<p><strong>{{ invoice.seller.name }}</strong></p>{% endif %}
+        {% for address in invoice.seller.address_lines %}<p>{{ address }}</p>{% endfor %}
+        {% if invoice.seller.tax_id %}<p>{{ labels.taxId }}: {{ invoice.seller.tax_id }}</p>{% endif %}
+        {% if invoice.seller.vat_id %}<p>{{ labels.vatId }}: {{ invoice.seller.vat_id }}</p>{% endif %}
+        {% if invoice.seller.email %}<p>{{ invoice.seller.email }}</p>{% endif %}
+      </div>
+      <div class="party">
+        <h3>{{ labels.buyer }}</h3>
+        {% if invoice.buyer.name %}<p><strong>{{ invoice.buyer.name }}</strong></p>{% endif %}
+        {% for address in invoice.buyer.address_lines %}<p>{{ address }}</p>{% endfor %}
+        {% if invoice.buyer.tax_id %}<p>{{ labels.taxId }}: {{ invoice.buyer.tax_id }}</p>{% endif %}
+        {% if invoice.buyer.vat_id %}<p>{{ labels.vatId }}: {{ invoice.buyer.vat_id }}</p>{% endif %}
+        {% if invoice.buyer.email %}<p>{{ invoice.buyer.email }}</p>{% endif %}
+      </div>
+    </section>
+
+    <h2>{{ labels.details }}</h2>
+    <table class="metadata"><tbody>
+      {% if invoice.invoice_number %}<tr><td>{{ labels.number }}</td><td>{{ invoice.invoice_number }}</td></tr>{% endif %}
+      {% if invoice.issue_date %}<tr><td>{{ labels.issue }}</td><td>{{ invoice.issue_date }}</td></tr>{% endif %}
+      {% if invoice.due_date %}<tr><td>{{ labels.due }}</td><td>{{ invoice.due_date }}</td></tr>{% endif %}
+      {% if invoice.currency %}<tr><td>{{ labels.currency }}</td><td>{{ invoice.currency }}</td></tr>{% endif %}
+      {% if invoice.purchase_order %}<tr><td>{{ labels.purchaseOrder }}</td><td>{{ invoice.purchase_order }}</td></tr>{% endif %}
+      {% if invoice.contract_reference %}<tr><td>{{ labels.contract }}</td><td>{{ invoice.contract_reference }}</td></tr>{% endif %}
+    </tbody></table>
+
+    <h2>{{ labels.lines }}</h2>
+    <table class="lines">
+      <thead><tr>
+        <th class="col-position">#</th><th class="col-description">{{ labels.description }}</th>
+        <th class="col-quantity">{{ labels.quantity }}</th><th class="col-unit-price num">{{ labels.unitPrice }}</th>
+        <th class="col-net num">{{ labels.net }}</th><th class="col-tax num">{{ labels.tax }}</th>
+      </tr></thead>
+      <tbody>
+        {% for line in invoice.lines %}
+        <tr>
+          <td>{{ line.position or loop.index }}</td>
+          <td class="breakable">{{ line.description }}{% if line.tax_rate is not none %}<br><small>{{ labels.tax }}: {{ line.tax_rate|amount }}%</small>{% endif %}</td>
+          <td>{{ line.quantity }}{% if line.unit %} {{ line.unit }}{% endif %}</td>
+          <td class="num">{{ line.unit_price|money(invoice.currency) }}</td><td class="num">{{ line.net_amount|money(invoice.currency) }}</td><td class="num">{{ line.tax_amount|money(invoice.currency) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty">{{ labels.noLineData }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if invoice.adjustments %}
+    <h2>{{ labels.adjustments }}</h2>
+    <table><thead><tr><th>{{ labels.description }}</th><th>{{ labels.type }}</th><th class="num">{{ labels.net }}</th><th class="num">{{ labels.tax }}</th></tr></thead>
+      <tbody>{% for adjustment in invoice.adjustments %}
+      <tr><td>{{ adjustment.reason }}</td><td>{{ labels.discount if adjustment.kind == "discount" else labels.charge }}</td>
+        <td class="num">{{ adjustment.amount|money(invoice.currency) }}</td><td class="num">{{ adjustment.tax_rate|amount }}{% if adjustment.tax_rate is not none %}%{% endif %}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% endif %}
+
+    {% if invoice.taxes %}
+    <h2>{{ labels.taxes }}</h2>
+    <table><thead><tr><th>{{ labels.category }}</th><th class="num">{{ labels.taxRate }}</th><th class="num">{{ labels.taxable }}</th><th class="num">{{ labels.taxAmount }}</th></tr></thead>
+      <tbody>{% for tax in invoice.taxes %}
+      <tr><td>{{ tax.category }}</td><td class="num">{{ tax.tax_rate|amount }}{% if tax.tax_rate is not none %}%{% endif %}</td><td class="num">{{ tax.taxable_amount|money(invoice.currency) }}</td><td class="num">{{ tax.tax_amount|money(invoice.currency) }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% endif %}
+
+    <table class="totals"><tbody>
+      {% if invoice.totals.net_amount is not none %}<tr><td>{{ labels.net }}</td><td class="num">{{ invoice.totals.net_amount|money(invoice.currency) }}</td></tr>{% endif %}
+      {% if invoice.totals.tax_amount is not none %}<tr><td>{{ labels.taxAmount }}</td><td class="num">{{ invoice.totals.tax_amount|money(invoice.currency) }}</td></tr>{% endif %}
+      {% if invoice.totals.gross_amount is not none %}<tr><td>{{ labels.gross }}</td><td class="num">{{ invoice.totals.gross_amount|money(invoice.currency) }}</td></tr>{% endif %}
+      {% if invoice.totals.amount_due is not none %}<tr><td>{{ labels.dueAmount }}</td><td class="num">{{ invoice.totals.amount_due|money(invoice.currency) }}</td></tr>{% endif %}
+    </tbody></table>
+
+    {% if invoice.payment.iban or invoice.payment.bic or invoice.payment.reference or invoice.payment.terms %}
+    <h2>{{ labels.payment }}</h2>
+    <div class="panel breakable">
+      {% if invoice.payment.iban %}<p>{{ labels.iban }}: {{ invoice.payment.iban }}</p>{% endif %}
+      {% if invoice.payment.bic %}<p>{{ labels.bic }}: {{ invoice.payment.bic }}</p>{% endif %}
+      {% if invoice.payment.reference %}<p>{{ labels.paymentReference }}: {{ invoice.payment.reference }}</p>{% endif %}
+      {% if invoice.payment.terms %}<p>{{ labels.paymentTerms }}: {{ invoice.payment.terms }}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if invoice.notes or invoice.references or invoice.supporting_documents %}
+    <h2>{{ labels.notes }}</h2>
+    {% for note in invoice.notes %}<p class="breakable">{{ note }}</p>{% endfor %}
+    {% for reference in invoice.references %}<p class="breakable">{{ labels.reference }}: {{ reference }}</p>{% endfor %}
+    {% for document in invoice.supporting_documents %}
+      <p class="breakable">{{ labels.supportingDocument }}: {{ document.identifier }}{% if document.description %} — {{ document.description }}{% endif %}</p>
+    {% endfor %}
+    {% endif %}
+
+    {% if invoice.unmapped_fields %}
+    <h2>{{ labels.unmapped }}</h2>
+    <div class="panel warning">{{ labels.unmappedWarning }}</div>
+    <table><thead><tr><th>{{ labels.field }}</th><th>{{ labels.value }}</th><th>{{ labels.source }}</th></tr></thead>
+      <tbody>{% for field in invoice.unmapped_fields %}
+      <tr><td>{{ field.label }}</td><td class="breakable">{{ field.value }}</td><td class="breakable">{{ field.source_path }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% endif %}
+  </body>
+</html>

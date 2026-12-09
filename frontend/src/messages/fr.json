@@ -190,7 +190,7 @@
     "title": "Aperçu PDF",
     "loading": "Chargement de l’aperçu PDF",
     "error": "Impossible de charger l’aperçu PDF.",
-    "realUnavailable": "L’aperçu réel nécessite le backend de la phase 3.",
+    "realUnavailable": "Générez un PDF pour afficher l’aperçu.",
     "privacy": "L’aperçu est temporaire et supprimé lorsqu’il est remplacé ou fermé."
   },
   "status": { "demo": "Démo", "error": "Erreur", "warning": "Avertissement" }

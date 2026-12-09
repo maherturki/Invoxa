@@ -190,7 +190,7 @@
     "title": "PDF preview",
     "loading": "Loading PDF preview",
     "error": "The PDF preview could not be loaded.",
-    "realUnavailable": "Real PDF preview requires the backend implementation in Phase 3.",
+    "realUnavailable": "Generate a PDF to see the preview.",
     "privacy": "The preview is temporary and is removed when it is replaced or closed."
   },
   "status": {

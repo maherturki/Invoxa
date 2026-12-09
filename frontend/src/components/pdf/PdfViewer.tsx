@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 
 interface PdfViewerProps {
   blob: Blob | null;
   fileName: string;
-  onDownload: () => void;
+  onDownload: (url: string) => void;
   onRegenerate: () => void;
   onBack: () => void;
+  isLoading: boolean;
+  error: string;
 }
 
 export function PdfViewer({
@@ -18,17 +20,26 @@ export function PdfViewer({
   onDownload,
   onRegenerate,
   onBack,
+  isLoading,
+  error,
 }: PdfViewerProps) {
   const t = useTranslations("pdfPreview");
   const workflow = useTranslations("workflow");
-  const url = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
+  const previewRef = useRef<HTMLObjectElement | null>(null);
+  const urlRef = useRef<string | null>(null);
 
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
+  useEffect(() => {
+    if (!blob) return;
+    const objectUrl = URL.createObjectURL(blob);
+    const previewElement = previewRef.current;
+    urlRef.current = objectUrl;
+    previewElement?.setAttribute("data", objectUrl);
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+      if (urlRef.current === objectUrl) urlRef.current = null;
+      previewElement?.removeAttribute("data");
+    };
+  }, [blob]);
 
   return (
     <section className="rounded-xl border border-[#D8DFDB] bg-white">
@@ -43,13 +54,48 @@ export function PdfViewer({
           <Button variant="secondary" onClick={onBack}>
             {workflow("back")}
           </Button>
-          {blob && <Button onClick={onDownload}>{workflow("download")}</Button>}
+          {blob && (
+            <Button
+              onClick={() => {
+                if (urlRef.current) onDownload(urlRef.current);
+              }}
+            >
+              {workflow("download")}
+            </Button>
+          )}
         </div>
       </header>
       <div className="min-h-[420px] bg-[#EEF1EF] p-3 sm:p-5">
-        {url ? (
+        {error ? (
+          <div
+            role="alert"
+            className="grid min-h-[420px] place-items-center px-5 text-center text-sm text-[#A52A2A]"
+          >
+            <div>
+              <p>{error}</p>
+              <Button
+                variant="secondary"
+                className="mt-4"
+                disabled={isLoading}
+                onClick={onRegenerate}
+              >
+                {workflow("regenerate")}
+              </Button>
+            </div>
+          </div>
+        ) : isLoading ? (
+          <div
+            aria-live="polite"
+            className="grid min-h-[420px] place-items-center text-sm text-[#52615B]"
+          >
+            <span className="flex items-center gap-3">
+              <span className="size-4 animate-spin rounded-full border-2 border-[#CBD5D0] border-t-[#183D35]" />
+              {workflow("generating")}
+            </span>
+          </div>
+        ) : blob ? (
           <object
-            data={url}
+            ref={previewRef}
             type="application/pdf"
             className="h-[70vh] min-h-[420px] w-full rounded-md bg-white"
             aria-label={t("title")}
