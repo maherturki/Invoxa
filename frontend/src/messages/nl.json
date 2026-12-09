@@ -1,0 +1,197 @@
+{
+  "navigation": {
+    "brand": "INVOXA",
+    "how": "Hoe het werkt",
+    "formats": "Ondersteunde formats",
+    "privacy": "Privacy en beveiliging",
+    "faq": "FAQ",
+    "upload": "Factuur converteren",
+    "openMenu": "Navigatie openen",
+    "closeMenu": "Navigatie sluiten",
+    "language": "Website-taal"
+  },
+  "hero": {
+    "eyebrow": "Conversie van elektronische facturen",
+    "title": "Maak elke elektronische factuur leesbaar.",
+    "description": "Upload uw elektronische factuur en ontvang een duidelijke, leesbare PDF. Geen XML-kennis nodig. Uw originele factuurinformatie blijft ongewijzigd.",
+    "privacy": "Geen account nodig. Bestanden worden tijdelijk verwerkt.",
+    "formats": "XML-facturen en ondersteunde PDF/A-3-bestanden"
+  },
+  "upload": {
+    "title": "Factuur uploaden",
+    "drop": "Sleep uw factuur hierheen",
+    "browse": "Bestanden kiezen",
+    "guidance": "XML-factuur of ondersteunde PDF/A-3 met ingebedde XML",
+    "selected": "Geselecteerd bestand",
+    "remove": "Verwijderen",
+    "convert": "Factuur converteren",
+    "cancel": "Annuleren",
+    "processing": "Factuur verwerken",
+    "uploading": "Bestand voorbereiden",
+    "demoNotice": "Uw bestand wordt alleen naar de tijdelijke INVOXA-verwerkingsdienst verzonden.",
+    "unsupported": "Niet ondersteund bestandstype.",
+    "tooLarge": "Dit bestand overschrijdt de limiet van 25 MB.",
+    "size": "Bestandsgrootte",
+    "type": "Bestandstype"
+  },
+  "how": {
+    "title": "Hoe het werkt",
+    "step1Title": "Uploaden",
+    "step1Text": "Kies een elektronische factuur op uw apparaat.",
+    "step2Title": "INVOXA identificeert deze",
+    "step2Text": "Het formaat en de factuurinformatie worden gecontroleerd.",
+    "step3Title": "Voorbeeld en download",
+    "step3Text": "Controleer de leesbare gegevens en download de PDF."
+  },
+  "formats": {
+    "title": "Formats en landen",
+    "description": "Initiële productdoelen. De vermelding betekent niet dat elk profiel al is geïmplementeerd.",
+    "germany": "Duitsland",
+    "france": "Frankrijk",
+    "belgium": "België",
+    "italy": "Italië",
+    "supported": "Ondersteund",
+    "planned": "Gepland",
+    "unavailable": "Nog niet beschikbaar"
+  },
+  "privacy": {
+    "title": "Privacy en beveiliging",
+    "description": "INVOXA is ontworpen voor tijdelijke verwerking en behoud van broninformatie.",
+    "account": "Geen account nodig",
+    "storage": "Geen permanente factuuropslag",
+    "temporary": "Tijdelijke verwerking",
+    "ai": "Geen AI-verwerking",
+    "preserved": "Originele factuurinhoud wordt niet vertaald",
+    "caution": "Verwijderings- en verwerkingsgaranties hangen af van de backend."
+  },
+  "faq": {
+    "title": "Veelgestelde vragen",
+    "items": [
+      {
+        "q": "Wat is een elektronische factuur?",
+        "a": "Een elektronische factuur is een gestructureerd digitaal document met standaardfactuurgegevens."
+      },
+      {
+        "q": "Waarom heb ik een PDF-versie nodig?",
+        "a": "Een PDF is eenvoudiger te controleren, delen en archiveren."
+      },
+      {
+        "q": "Wijzigt INVOXA mijn factuurgegevens?",
+        "a": "Nee. INVOXA behoudt originele waarden en omschrijvingen."
+      },
+      {
+        "q": "Vertaalt INVOXA mijn factuur?",
+        "a": "Nee. De PDF-taal verandert alleen de presentatie-labels."
+      },
+      {
+        "q": "Welke formats worden ondersteund?",
+        "a": "Meer formats zijn gepland. Deze interface bevestigt geen bestaande implementatie."
+      },
+      {
+        "q": "Kan ik de PDF gebruiken in plaats van het origineel?",
+        "a": "Nee. De PDF is een leesbare weergave, geen vervanging van de gestructureerde factuur."
+      },
+      {
+        "q": "Is een account nodig?",
+        "a": "Nee. INVOXA biedt geen gebruikersaccounts."
+      },
+      {
+        "q": "Worden facturen permanent opgeslagen?",
+        "a": "Het ontwerp gebruikt tijdelijke verwerking zonder permanente factuuropslag."
+      },
+      {
+        "q": "Wat gebeurt er bij een niet-ondersteund format?",
+        "a": "Wanneer de backend beschikbaar is, wordt een duidelijk bericht getoond."
+      }
+    ]
+  },
+  "footer": {
+    "description": "Leesbare PDF’s van elektronische facturen, met behoud van de originele informatie.",
+    "formats": "Formats",
+    "privacy": "Privacy",
+    "terms": "Voorwaarden",
+    "contact": "Contact",
+    "placeholder": "Contactgegevens worden vóór de openbare lancering toegevoegd."
+  },
+  "workflow": {
+    "title": "Conversiewerkruimte",
+    "initial": "Uploaden",
+    "processing": "Verwerken",
+    "preview": "Voorbeeld",
+    "pdf": "PDF",
+    "inspect": "Factuur wordt gecontroleerd",
+    "identify": "Formaat wordt geïdentificeerd",
+    "read": "Factuurgegevens worden gelezen",
+    "check": "Factuurstructuur wordt gecontroleerd",
+    "prepare": "PDF wordt voorbereid",
+    "indeterminate": "Uw factuur wordt verwerkt",
+    "demoDetection": "Demo-verwerkingsresultaat",
+    "processingSuccess": "Succesvol gelezen",
+    "processingWarning": "Verwerkt met waarschuwingen",
+    "processingFailed": "Verwerking mislukt",
+    "country": "Land",
+    "format": "Factuurformat",
+    "profile": "Specificatie of profiel",
+    "version": "Versie",
+    "unknown": "Niet geïdentificeerd",
+    "generate": "PDF genereren",
+    "generating": "PDF wordt gegenereerd",
+    "back": "Terug naar factuurvoorbeeld",
+    "download": "PDF downloaden",
+    "regenerate": "PDF opnieuw genereren",
+    "invoicePreview": "Voorbeeld van factuurgegevens",
+    "pdfSettings": "PDF-presentatie",
+    "pdfSettingsDescription": "De taal verandert alleen labels. Broninhoud blijft ongewijzigd.",
+    "notIdentified": "De echte backend heeft dit document niet geïdentificeerd.",
+    "downloadName": "Downloadnaam",
+    "downloadSuccess": "Uw PDF-download is gestart."
+  },
+  "validation": {
+    "valid": "Geldig",
+    "validWithWarnings": "Geldig met waarschuwingen",
+    "validationFailed": "Validatie mislukt",
+    "unsupported": "Niet-ondersteund format",
+    "parsingFailed": "Lezen mislukt"
+  },
+  "invoice": {
+    "header": "Factuur",
+    "seller": "Verkoper",
+    "buyer": "Koper",
+    "details": "Factuurgegevens",
+    "number": "Factuurnummer",
+    "issueDate": "Uitgiftedatum",
+    "dueDate": "Vervaldatum",
+    "currency": "Valuta",
+    "purchaseOrder": "Bestelnummer",
+    "lines": "Factuurregels",
+    "description": "Omschrijving",
+    "quantity": "Aantal",
+    "unitPrice": "Eenheidsprijs",
+    "netAmount": "Netto bedrag",
+    "tax": "BTW",
+    "taxes": "BTW-overzicht",
+    "totals": "Totalen",
+    "grossAmount": "Brutobedrag",
+    "amountDue": "Verschuldigd bedrag",
+    "payment": "Betalingsgegevens",
+    "notes": "Notities en referenties",
+    "unmapped": "Aanvullende bronvelden",
+    "noData": "Factuurgegevens verschijnen hier nadat de backend een leesbaar resultaat geeft.",
+    "demoLabel": "Geen factuurgegevens geïdentificeerd"
+  },
+  "pdfLanguages": {
+    "en": "Engels",
+    "fr": "Frans",
+    "de": "Duits",
+    "it": "Italiaans",
+    "nl": "Nederlands"
+  },
+  "pdfPreview": {
+    "title": "PDF-voorbeeld",
+    "loading": "PDF-voorbeeld laden",
+    "error": "Het PDF-voorbeeld kon niet worden geladen.",
+    "realUnavailable": "Een echt PDF-voorbeeld vereist de backendimplementatie van fase 3.",
+    "privacy": "Het voorbeeld is tijdelijk en wordt verwijderd zodra het wordt vervangen of gesloten."
+  },
+  "status": { "demo": "Demo", "error": "Fout", "warning": "Waarschuwing" }
+}

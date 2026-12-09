@@ -1,0 +1,44 @@
+export const fileConfig = {
+  maxFileSizeBytes: 25 * 1024 * 1024,
+  acceptedExtensions: [".xml", ".pdf"],
+  acceptedMimeTypes: ["text/xml", "application/xml", "application/pdf"],
+};
+
+export const pdfLanguages = [
+  { value: "en", labelKey: "pdfLanguages.en" },
+  { value: "fr", labelKey: "pdfLanguages.fr" },
+  { value: "de", labelKey: "pdfLanguages.de" },
+  { value: "it", labelKey: "pdfLanguages.it" },
+  { value: "nl", labelKey: "pdfLanguages.nl" },
+] as const;
+
+export type PdfLanguage = (typeof pdfLanguages)[number]["value"];
+
+export const formatGroups = [
+  {
+    countryKey: "formats.germany",
+    formats: [
+      { name: "XRechnung", status: "planned" },
+      { name: "ZUGFeRD", status: "planned" },
+    ],
+  },
+  {
+    countryKey: "formats.france",
+    formats: [
+      { name: "Factur-X", status: "planned" },
+      { name: "UBL", status: "planned" },
+      { name: "CII", status: "planned" },
+    ],
+  },
+  {
+    countryKey: "formats.belgium",
+    formats: [
+      { name: "Peppol BIS Billing 3.0", status: "planned" },
+      { name: "UBL", status: "planned" },
+    ],
+  },
+  {
+    countryKey: "formats.italy",
+    formats: [{ name: "FatturaPA", status: "planned" }],
+  },
+] as const;

@@ -1,0 +1,201 @@
+{
+  "navigation": {
+    "brand": "INVOXA",
+    "how": "How it works",
+    "formats": "Supported formats",
+    "privacy": "Privacy & Security",
+    "faq": "FAQ",
+    "upload": "Convert an invoice",
+    "openMenu": "Open navigation",
+    "closeMenu": "Close navigation",
+    "language": "Website language"
+  },
+  "hero": {
+    "eyebrow": "Electronic invoice conversion",
+    "title": "Make every electronic invoice readable.",
+    "description": "Upload your electronic invoice and get a clean, human-readable PDF. No XML knowledge required. Your original invoice information stays unchanged.",
+    "privacy": "No account required. Files are processed temporarily.",
+    "formats": "XML invoices and supported PDF/A-3 files"
+  },
+  "upload": {
+    "title": "Upload an invoice",
+    "drop": "Drop your invoice here",
+    "browse": "Browse files",
+    "guidance": "XML invoice or supported PDF/A-3 with embedded XML",
+    "selected": "Selected file",
+    "remove": "Remove",
+    "convert": "Convert invoice",
+    "cancel": "Cancel",
+    "processing": "Processing invoice",
+    "uploading": "Preparing file",
+    "demoNotice": "Your file is sent only to the temporary INVOXA processing service.",
+    "unsupported": "Unsupported file type.",
+    "tooLarge": "This file exceeds the 25 MB limit.",
+    "size": "File size",
+    "type": "File type"
+  },
+  "how": {
+    "title": "How it works",
+    "step1Title": "Upload",
+    "step1Text": "Choose an electronic invoice from your device.",
+    "step2Title": "INVOXA identifies it",
+    "step2Text": "The invoice format and information are checked.",
+    "step3Title": "Preview and download",
+    "step3Text": "Review the readable data and download the PDF."
+  },
+  "formats": {
+    "title": "Formats and countries",
+    "description": "Initial product targets. Format availability is shown without implying implementation.",
+    "germany": "Germany",
+    "france": "France",
+    "belgium": "Belgium",
+    "italy": "Italy",
+    "supported": "Supported",
+    "planned": "Planned",
+    "unavailable": "Not yet available"
+  },
+  "privacy": {
+    "title": "Privacy and security",
+    "description": "INVOXA is designed around temporary processing and source preservation.",
+    "account": "No account required",
+    "storage": "No permanent invoice storage",
+    "temporary": "Temporary processing",
+    "ai": "No AI processing",
+    "preserved": "Original invoice content is not translated",
+    "caution": "Real deletion and processing controls depend on the backend implementation."
+  },
+  "faq": {
+    "title": "Frequently asked questions",
+    "items": [
+      {
+        "q": "What is an electronic invoice?",
+        "a": "An electronic invoice is a structured digital document that contains invoice information in a standardized format. It is not only a scanned image."
+      },
+      {
+        "q": "Why would I need a PDF version?",
+        "a": "A PDF makes the invoice easier to review, share and archive alongside your normal paperwork."
+      },
+      {
+        "q": "Does INVOXA change my invoice information?",
+        "a": "No. INVOXA preserves original invoice values and descriptions. It creates a readable presentation; it does not rewrite or correct source information."
+      },
+      {
+        "q": "Does INVOXA translate my invoice?",
+        "a": "No. PDF language settings change presentation labels only. Original names, descriptions and values remain unchanged."
+      },
+      {
+        "q": "Which formats are supported?",
+        "a": "Additional formats are planned. This Phase 2 interface does not claim that every listed format is already implemented."
+      },
+      {
+        "q": "Can I use the PDF instead of the original electronic invoice?",
+        "a": "No. The PDF is a human-readable representation and does not replace the original structured electronic invoice."
+      },
+      {
+        "q": "Is an account required?",
+        "a": "No. INVOXA does not provide user accounts."
+      },
+      {
+        "q": "Are my invoices permanently stored?",
+        "a": "The intended design is temporary processing without permanent invoice storage. This frontend does not create an invoice history."
+      },
+      {
+        "q": "What happens if my invoice format is not supported?",
+        "a": "A clear unsupported-format or processing message will be shown when conversion is available."
+      }
+    ]
+  },
+  "footer": {
+    "description": "Clean, readable PDFs from electronic invoices while preserving the original information.",
+    "formats": "Formats",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "contact": "Contact",
+    "placeholder": "Contact details will be provided before public launch."
+  },
+  "workflow": {
+    "title": "Conversion workspace",
+    "initial": "Upload",
+    "processing": "Processing",
+    "preview": "Preview",
+    "pdf": "PDF",
+    "inspect": "Inspecting invoice",
+    "identify": "Identifying format",
+    "read": "Reading invoice information",
+    "check": "Checking invoice structure",
+    "prepare": "Preparing PDF",
+    "indeterminate": "Processing your invoice",
+    "demoDetection": "Demo processing result",
+    "processingSuccess": "Successfully read",
+    "processingWarning": "Processing with warnings",
+    "processingFailed": "Processing failed",
+    "country": "Country",
+    "format": "Invoice format",
+    "profile": "Specification or profile",
+    "version": "Version",
+    "unknown": "Not identified",
+    "generate": "Generate PDF",
+    "generating": "Generating PDF",
+    "back": "Back to invoice preview",
+    "download": "Download PDF",
+    "regenerate": "Regenerate PDF",
+    "invoicePreview": "Invoice data preview",
+    "pdfSettings": "PDF presentation",
+    "pdfSettingsDescription": "Presentation language changes labels only. Source invoice content remains unchanged.",
+    "notIdentified": "The real backend has not identified this document.",
+    "downloadName": "Download name",
+    "downloadSuccess": "Your PDF download has started."
+  },
+  "validation": {
+    "valid": "Valid",
+    "validWithWarnings": "Valid with warnings",
+    "validationFailed": "Validation failed",
+    "unsupported": "Unsupported format",
+    "parsingFailed": "Parsing failed"
+  },
+  "invoice": {
+    "header": "Invoice",
+    "seller": "Seller",
+    "buyer": "Buyer",
+    "details": "Invoice details",
+    "number": "Invoice number",
+    "issueDate": "Issue date",
+    "dueDate": "Due date",
+    "currency": "Currency",
+    "purchaseOrder": "Purchase order",
+    "lines": "Invoice lines",
+    "description": "Description",
+    "quantity": "Quantity",
+    "unitPrice": "Unit price",
+    "netAmount": "Net amount",
+    "tax": "Tax",
+    "taxes": "Tax breakdown",
+    "totals": "Totals",
+    "grossAmount": "Gross amount",
+    "amountDue": "Amount due",
+    "payment": "Payment information",
+    "notes": "Notes and references",
+    "unmapped": "Additional source fields",
+    "noData": "Invoice information will appear here after the backend provides a readable result.",
+    "demoLabel": "No invoice data identified"
+  },
+  "pdfLanguages": {
+    "en": "English",
+    "fr": "French",
+    "de": "German",
+    "it": "Italian",
+    "nl": "Dutch"
+  },
+  "pdfPreview": {
+    "title": "PDF preview",
+    "loading": "Loading PDF preview",
+    "error": "The PDF preview could not be loaded.",
+    "realUnavailable": "Real PDF preview requires the backend implementation in Phase 3.",
+    "privacy": "The preview is temporary and is removed when it is replaced or closed."
+  },
+  "status": {
+    "demo": "Demo",
+    "error": "Error",
+    "warning": "Warning"
+  }
+}

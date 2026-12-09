@@ -1,0 +1,197 @@
+{
+  "navigation": {
+    "brand": "INVOXA",
+    "how": "So funktioniert es",
+    "formats": "Unterstützte Formate",
+    "privacy": "Datenschutz und Sicherheit",
+    "faq": "FAQ",
+    "upload": "Rechnung umwandeln",
+    "openMenu": "Navigation öffnen",
+    "closeMenu": "Navigation schließen",
+    "language": "Website-Sprache"
+  },
+  "hero": {
+    "eyebrow": "Umwandlung elektronischer Rechnungen",
+    "title": "Machen Sie jede elektronische Rechnung lesbar.",
+    "description": "Laden Sie Ihre elektronische Rechnung hoch und erhalten Sie eine klare, gut lesbare PDF. Keine XML-Kenntnisse erforderlich. Ihre Originalinformationen bleiben unverändert.",
+    "privacy": "Keine Anmeldung erforderlich. Dateien werden nur vorübergehend verarbeitet.",
+    "formats": "XML-Rechnungen und unterstützte PDF/A-3-Dateien"
+  },
+  "upload": {
+    "title": "Rechnung hochladen",
+    "drop": "Rechnung hier ablegen",
+    "browse": "Dateien auswählen",
+    "guidance": "XML-Rechnung oder unterstützte PDF/A-3-Datei mit eingebetteter XML",
+    "selected": "Ausgewählte Datei",
+    "remove": "Entfernen",
+    "convert": "Rechnung umwandeln",
+    "cancel": "Abbrechen",
+    "processing": "Rechnung wird verarbeitet",
+    "uploading": "Datei wird vorbereitet",
+    "demoNotice": "Ihre Datei wird nur an den temporären INVOXA-Verarbeitungsdienst gesendet.",
+    "unsupported": "Nicht unterstützter Dateityp.",
+    "tooLarge": "Diese Datei überschreitet das Limit von 25 MB.",
+    "size": "Dateigröße",
+    "type": "Dateityp"
+  },
+  "how": {
+    "title": "So funktioniert es",
+    "step1Title": "Hochladen",
+    "step1Text": "Wählen Sie eine elektronische Rechnung aus.",
+    "step2Title": "INVOXA erkennt sie",
+    "step2Text": "Format und Rechnungsinformationen werden geprüft.",
+    "step3Title": "Vorschau und Download",
+    "step3Text": "Prüfen Sie die Daten und laden Sie die PDF herunter."
+  },
+  "formats": {
+    "title": "Formate und Länder",
+    "description": "Geplante Produktziele. Eine Auflistung bedeutet nicht, dass jeder Profile bereits implementiert ist.",
+    "germany": "Deutschland",
+    "france": "Frankreich",
+    "belgium": "Belgien",
+    "italy": "Italien",
+    "supported": "Unterstützt",
+    "planned": "Geplant",
+    "unavailable": "Noch nicht verfügbar"
+  },
+  "privacy": {
+    "title": "Datenschutz und Sicherheit",
+    "description": "INVOXA ist auf temporäre Verarbeitung und Quellenerhaltung ausgelegt.",
+    "account": "Keine Anmeldung erforderlich",
+    "storage": "Keine dauerhafte Rechnungsablage",
+    "temporary": "Temporäre Verarbeitung",
+    "ai": "Keine KI-Verarbeitung",
+    "preserved": "Rechnungsinhalte werden nicht übersetzt",
+    "caution": "Abschalt- und Löschgarantien hängen von der Backend-Implementierung ab."
+  },
+  "faq": {
+    "title": "Häufige Fragen",
+    "items": [
+      {
+        "q": "Was ist eine elektronische Rechnung?",
+        "a": "Eine elektronische Rechnung ist ein strukturiertes digitales Dokument mit standardisierten Rechnungsdaten."
+      },
+      {
+        "q": "Warum brauche ich eine PDF-Version?",
+        "a": "Eine PDF lässt sich leichter prüfen, teilen und zusammen mit normalen Unterlagen archivieren."
+      },
+      {
+        "q": "Ändert INVOXA meine Rechnungsdaten?",
+        "a": "Nein. INVOXA bewahrt Werte und Beschreibungen unverändert."
+      },
+      {
+        "q": "Übersetzt INVOXA meine Rechnung?",
+        "a": "Nein. Die PDF-Sprache verändert nur Überschriften und Beschriftungen."
+      },
+      {
+        "q": "Welche Formate werden unterstützt?",
+        "a": "Weitere Formate sind geplant. Diese Oberfläche bestätigt keine bereits verfügbare Implementierung."
+      },
+      {
+        "q": "Kann ich die PDF statt der Originalrechnung verwenden?",
+        "a": "Nein. Die PDF ist eine lesbare Darstellung und ersetzt nicht die strukturierte Originalrechnung."
+      },
+      {
+        "q": "Ist ein Konto erforderlich?",
+        "a": "Nein. INVOXA verwendet keine Benutzerkonten."
+      },
+      {
+        "q": "Werden Rechnungen dauerhaft gespeichert?",
+        "a": "Die Absicht ist eine temporäre Verarbeitung ohne dauerhafte Rechnungsspeicherung."
+      },
+      {
+        "q": "Was passiert bei einem nicht unterstützten Format?",
+        "a": "Bei verfügbarem Backend wird eine klare Nachricht zu Nichtunterstützung oder Verarbeitungsfehler angezeigt."
+      }
+    ]
+  },
+  "footer": {
+    "description": "Lesbare PDFs aus elektronischen Rechnungen unter Wahrung der Originalinformationen.",
+    "formats": "Formate",
+    "privacy": "Datenschutz",
+    "terms": "Bedingungen",
+    "contact": "Kontakt",
+    "placeholder": "Kontaktdaten werden vor dem öffentlichen Start ergänzt."
+  },
+  "workflow": {
+    "title": "Umwandlungsbereich",
+    "initial": "Hochladen",
+    "processing": "Verarbeitung",
+    "preview": "Vorschau",
+    "pdf": "PDF",
+    "inspect": "Rechnung wird geprüft",
+    "identify": "Format wird erkannt",
+    "read": "Rechnungsdaten werden gelesen",
+    "check": "Rechnungsstruktur wird geprüft",
+    "prepare": "PDF wird vorbereitet",
+    "indeterminate": "Ihre Rechnung wird verarbeitet",
+    "demoDetection": "Demo-Verarbeitungsergebnis",
+    "processingSuccess": "Erfolgreich gelesen",
+    "processingWarning": "Mit Warnungen verarbeitet",
+    "processingFailed": "Verarbeitung fehlgeschlagen",
+    "country": "Land",
+    "format": "Rechnungsformat",
+    "profile": "Spezifikation oder Profil",
+    "version": "Version",
+    "unknown": "Nicht erkannt",
+    "generate": "PDF erstellen",
+    "generating": "PDF wird erstellt",
+    "back": "Zurück zur Rechnungsvorschau",
+    "download": "PDF herunterladen",
+    "regenerate": "PDF neu erstellen",
+    "invoicePreview": "Vorschau der Rechnungsdaten",
+    "pdfSettings": "PDF-Darstellung",
+    "pdfSettingsDescription": "Die Sprache verändert nur Beschriftungen. Der Originalinhalt bleibt unverändert.",
+    "notIdentified": "Das echte Backend hat dieses Dokument nicht erkannt.",
+    "downloadName": "Download-Dateiname",
+    "downloadSuccess": "Ihr PDF-Download wurde gestartet."
+  },
+  "validation": {
+    "valid": "Gültig",
+    "validWithWarnings": "Gültig mit Warnungen",
+    "validationFailed": "Validierung fehlgeschlagen",
+    "unsupported": "Nicht unterstütztes Format",
+    "parsingFailed": "Lesefehler"
+  },
+  "invoice": {
+    "header": "Rechnung",
+    "seller": "Verkäufer",
+    "buyer": "Käufer",
+    "details": "Rechnungsdetails",
+    "number": "Rechnungsnummer",
+    "issueDate": "Ausstellungsdatum",
+    "dueDate": "Fälligkeitsdatum",
+    "currency": "Währung",
+    "purchaseOrder": "Bestellnummer",
+    "lines": "Rechnungspositionen",
+    "description": "Beschreibung",
+    "quantity": "Menge",
+    "unitPrice": "Einzelpreis",
+    "netAmount": "Nettobetrag",
+    "tax": "Steuer",
+    "taxes": "Steueraufschlüsselung",
+    "totals": "Summen",
+    "grossAmount": "Bruttobetrag",
+    "amountDue": "Fälliger Betrag",
+    "payment": "Zahlungsinformationen",
+    "notes": "Hinweise und Referenzen",
+    "unmapped": "Weitere Quellfelder",
+    "noData": "Rechnungsdaten erscheinen hier, sobald das Backend ein lesbares Ergebnis liefert.",
+    "demoLabel": "Keine Rechnungsdaten erkannt"
+  },
+  "pdfLanguages": {
+    "en": "Englisch",
+    "fr": "Französisch",
+    "de": "Deutsch",
+    "it": "Italienisch",
+    "nl": "Niederländisch"
+  },
+  "pdfPreview": {
+    "title": "PDF-Vorschau",
+    "loading": "PDF-Vorschau wird geladen",
+    "error": "Die PDF-Vorschau konnte nicht geladen werden.",
+    "realUnavailable": "Die echte PDF-Vorschau erfordert die Backend-Implementierung in Phase 3.",
+    "privacy": "Die Vorschau ist temporär und wird beim Ersetzen oder Schließen entfernt."
+  },
+  "status": { "demo": "Demo", "error": "Fehler", "warning": "Warnung" }
+}

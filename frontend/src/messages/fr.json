@@ -1,0 +1,197 @@
+{
+  "navigation": {
+    "brand": "INVOXA",
+    "how": "Comment ça marche",
+    "formats": "Formats pris en charge",
+    "privacy": "Confidentialité et sécurité",
+    "faq": "FAQ",
+    "upload": "Convertir une facture",
+    "openMenu": "Ouvrir la navigation",
+    "closeMenu": "Fermer la navigation",
+    "language": "Langue du site"
+  },
+  "hero": {
+    "eyebrow": "Conversion de factures électroniques",
+    "title": "Rendez lisible chaque facture électronique.",
+    "description": "Téléversez votre facture électronique pour obtenir un PDF clair et lisible. Aucune connaissance XML n’est nécessaire. Les informations originales restent inchangées.",
+    "privacy": "Sans compte. Les fichiers sont traités temporairement.",
+    "formats": "Factures XML et fichiers PDF/A-3 compatibles"
+  },
+  "upload": {
+    "title": "Téléverser une facture",
+    "drop": "Déposez votre facture ici",
+    "browse": "Parcourir les fichiers",
+    "guidance": "Facture XML ou PDF/A-3 compatible contenant du XML intégré",
+    "selected": "Fichier sélectionné",
+    "remove": "Supprimer",
+    "convert": "Convertir la facture",
+    "cancel": "Annuler",
+    "processing": "Traitement de la facture",
+    "uploading": "Préparation du fichier",
+    "demoNotice": "Votre fichier est envoyé uniquement au service temporaire de traitement INVOXA.",
+    "unsupported": "Type de fichier non pris en charge.",
+    "tooLarge": "Ce fichier dépasse la limite de 25 Mo.",
+    "size": "Taille du fichier",
+    "type": "Type de fichier"
+  },
+  "how": {
+    "title": "Comment ça marche",
+    "step1Title": "Téléverser",
+    "step1Text": "Choisissez une facture électronique sur votre appareil.",
+    "step2Title": "INVOXA l’identifie",
+    "step2Text": "Le format et les informations de la facture sont vérifiés.",
+    "step3Title": "Prévisualiser et télécharger",
+    "step3Text": "Relisez les données lisibles et téléchargez le PDF."
+  },
+  "formats": {
+    "title": "Formats et pays",
+    "description": "Cibles initiales du produit. Les disponibilités ne signifient pas que les profils sont déjà implémentés.",
+    "germany": "Allemagne",
+    "france": "France",
+    "belgium": "Belgique",
+    "italy": "Italie",
+    "supported": "Pris en charge",
+    "planned": "Prévu",
+    "unavailable": "Pas encore disponible"
+  },
+  "privacy": {
+    "title": "Confidentialité et sécurité",
+    "description": "INVOXA est conçu pour un traitement temporaire et la préservation des données.",
+    "account": "Sans compte",
+    "storage": "Aucun stockage permanent des factures",
+    "temporary": "Traitement temporaire",
+    "ai": "Aucun traitement par IA",
+    "preserved": "Le contenu original n’est pas traduit",
+    "caution": "Les garanties de suppression et de traitement dépendent du backend."
+  },
+  "faq": {
+    "title": "Questions fréquentes",
+    "items": [
+      {
+        "q": "Qu’est-ce qu’une facture électronique ?",
+        "a": "Une facture électronique est un document numérique structuré contenant des informations normalisées. Ce n’est pas seulement une image numérisée."
+      },
+      {
+        "q": "Pourquoi avoir besoin d’une version PDF ?",
+        "a": "Le PDF facilite la consultation, le partage et l’archivage avec vos documents."
+      },
+      {
+        "q": "INVOXA modifie-t-il les informations ?",
+        "a": "Non. INVOXA préserve les valeurs et descriptions originales. Il présente les données sans les réécrire ni les corriger."
+      },
+      {
+        "q": "INVOXA traduit-il ma facture ?",
+        "a": "Non. La langue PDF ne traduit que les intitulés affichés. Les contenus originaux restent inchangés."
+      },
+      {
+        "q": "Quels formats sont pris en charge ?",
+        "a": "Des formats supplémentaires sont prévus. Cette interface ne confirme pas leur implémentation."
+      },
+      {
+        "q": "Puis-je remplacer l’original par le PDF ?",
+        "a": "Non. Le PDF est une représentation lisible, pas un remplacement de la facture structurée originale."
+      },
+      {
+        "q": "Un compte est-il nécessaire ?",
+        "a": "Non. INVOXA ne propose pas de comptes utilisateurs."
+      },
+      {
+        "q": "Mes factures sont-elles stockées ?",
+        "a": "Le produit est conçu sans stockage permanent et sans historique de factures."
+      },
+      {
+        "q": "Que se passe-t-il si le format n’est pas pris en charge ?",
+        "a": "Un message clair indiquera le format non pris en charge ou l’échec du traitement."
+      }
+    ]
+  },
+  "footer": {
+    "description": "Des PDF clairs à partir de factures électroniques, sans modification des informations originales.",
+    "formats": "Formats",
+    "privacy": "Confidentialité",
+    "terms": "Conditions",
+    "contact": "Contact",
+    "placeholder": "Les coordonnées seront indiquées avant le lancement public."
+  },
+  "workflow": {
+    "title": "Espace de conversion",
+    "initial": "Téléverser",
+    "processing": "Traitement",
+    "preview": "Prévisualiser",
+    "pdf": "PDF",
+    "inspect": "Inspection de la facture",
+    "identify": "Identification du format",
+    "read": "Lecture des informations",
+    "check": "Vérification de la structure",
+    "prepare": "Préparation du PDF",
+    "indeterminate": "Traitement de votre facture",
+    "demoDetection": "Résultat de démonstration",
+    "processingSuccess": "Lecture réussie",
+    "processingWarning": "Traitement avec avertissements",
+    "processingFailed": "Échec du traitement",
+    "country": "Pays",
+    "format": "Format de facture",
+    "profile": "Spécification ou profil",
+    "version": "Version",
+    "unknown": "Non identifié",
+    "generate": "Générer le PDF",
+    "generating": "Génération du PDF",
+    "back": "Retour à l’aperçu",
+    "download": "Télécharger le PDF",
+    "regenerate": "Régénérer le PDF",
+    "invoicePreview": "Aperçu des données",
+    "pdfSettings": "Présentation PDF",
+    "pdfSettingsDescription": "La langue change uniquement les intitulés. Le contenu source reste inchangé.",
+    "notIdentified": "Le backend réel n’a pas identifié ce document.",
+    "downloadName": "Nom du téléchargement",
+    "downloadSuccess": "Votre téléchargement PDF a démarré."
+  },
+  "validation": {
+    "valid": "Valide",
+    "validWithWarnings": "Valide avec avertissements",
+    "validationFailed": "Validation échouée",
+    "unsupported": "Format non pris en charge",
+    "parsingFailed": "Échec de lecture"
+  },
+  "invoice": {
+    "header": "Facture",
+    "seller": "Vendeur",
+    "buyer": "Acheteur",
+    "details": "Informations de facture",
+    "number": "Numéro",
+    "issueDate": "Date d’émission",
+    "dueDate": "Date d’échéance",
+    "currency": "Devise",
+    "purchaseOrder": "Commande",
+    "lines": "Lignes",
+    "description": "Description",
+    "quantity": "Quantité",
+    "unitPrice": "Prix unitaire",
+    "netAmount": "Montant net",
+    "tax": "Taxe",
+    "taxes": "Ventilation des taxes",
+    "totals": "Totaux",
+    "grossAmount": "Montant brut",
+    "amountDue": "Montant dû",
+    "payment": "Informations de paiement",
+    "notes": "Notes et références",
+    "unmapped": "Champs sources supplémentaires",
+    "noData": "Les données apparaîtront ici après une réponse lisible du backend.",
+    "demoLabel": "Aucune donnée de facture identifiée"
+  },
+  "pdfLanguages": {
+    "en": "Anglais",
+    "fr": "Français",
+    "de": "Allemand",
+    "it": "Italien",
+    "nl": "Néerlandais"
+  },
+  "pdfPreview": {
+    "title": "Aperçu PDF",
+    "loading": "Chargement de l’aperçu PDF",
+    "error": "Impossible de charger l’aperçu PDF.",
+    "realUnavailable": "L’aperçu réel nécessite le backend de la phase 3.",
+    "privacy": "L’aperçu est temporaire et supprimé lorsqu’il est remplacé ou fermé."
+  },
+  "status": { "demo": "Démo", "error": "Erreur", "warning": "Avertissement" }
+}

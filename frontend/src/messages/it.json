@@ -1,0 +1,194 @@
+{
+  "navigation": {
+    "brand": "INVOXA",
+    "how": "Come funziona",
+    "formats": "Formati supportati",
+    "privacy": "Privacy e sicurezza",
+    "faq": "FAQ",
+    "upload": "Converti fattura",
+    "openMenu": "Apri navigazione",
+    "closeMenu": "Chiudi navigazione",
+    "language": "Lingua del sito"
+  },
+  "hero": {
+    "eyebrow": "Conversione di fatture elettroniche",
+    "title": "Rendi leggibile ogni fattura elettronica.",
+    "description": "Carica la fattura elettronica e ottieni un PDF chiaro e leggibile. Non servono conoscenze XML. Le informazioni originali restano invariate.",
+    "privacy": "Nessun account richiesto. I file sono elaborati temporaneamente.",
+    "formats": "Fatture XML e file PDF/A-3 supportati"
+  },
+  "upload": {
+    "title": "Carica una fattura",
+    "drop": "Rilascia qui la fattura",
+    "browse": "Sfoglia i file",
+    "guidance": "Fattura XML o PDF/A-3 supportato con XML incorporato",
+    "selected": "File selezionato",
+    "remove": "Rimuovi",
+    "convert": "Converti fattura",
+    "cancel": "Annulla",
+    "processing": "Elaborazione della fattura",
+    "uploading": "Preparazione del file",
+    "demoNotice": "Il file viene inviato solo al servizio temporaneo INVOXA.",
+    "unsupported": "Tipo di file non supportato.",
+    "tooLarge": "Questo file supera il limite di 25 MB.",
+    "size": "Dimensione",
+    "type": "Tipo file"
+  },
+  "how": {
+    "title": "Come funziona",
+    "step1Title": "Carica",
+    "step1Text": "Scegli una fattura elettronica dal tuo dispositivo.",
+    "step2Title": "INVOXA la identifica",
+    "step2Text": "Il formato e le informazioni della fattura vengono verificati.",
+    "step3Title": "Anteprima e download",
+    "step3Text": "Controlla i dati leggibili e scarica il PDF."
+  },
+  "formats": {
+    "title": "Formati e paesi",
+    "description": "Obiettivi iniziali del prodotto. L’elenco non conferma che ogni profilo sia implementato.",
+    "germany": "Germania",
+    "france": "Francia",
+    "belgium": "Belgio",
+    "italy": "Italia",
+    "supported": "Supportato",
+    "planned": "Pianificato",
+    "unavailable": "Non ancora disponibile"
+  },
+  "privacy": {
+    "title": "Privacy e sicurezza",
+    "description": "INVOXA è progettato per un’elaborazione temporanea e la conservazione dei dati originali.",
+    "account": "Nessun account richiesto",
+    "storage": "Nessun archivio permanente delle fatture",
+    "temporary": "Elaborazione temporanea",
+    "ai": "Nessuna elaborazione AI",
+    "preserved": "Il contenuto originale non viene tradotto",
+    "caution": "Le garanzie dipendono dall’implementazione del backend."
+  },
+  "faq": {
+    "title": "Domande frequenti",
+    "items": [
+      {
+        "q": "Cos’è una fattura elettronica?",
+        "a": "È un documento digitale strutturato con informazioni fattura in formato standardizzato."
+      },
+      {
+        "q": "Perché serve una versione PDF?",
+        "a": "Il PDF è più semplice da controllare, condividere e archiviare."
+      },
+      {
+        "q": "INVOXA modifica i dati?",
+        "a": "No. Preserva valori e descrizioni originali senza riscriverli o correggerli."
+      },
+      {
+        "q": "INVOXA traduce la fattura?",
+        "a": "No. La lingua PDF cambia solo le etichette visualizzate."
+      },
+      {
+        "q": "Quali formati sono supportati?",
+        "a": "Altri formati sono pianificati. Questa interfaccia non conferma le implementazioni."
+      },
+      {
+        "q": "Posso usare il PDF al posto dell’originale?",
+        "a": "No. Il PDF è una rappresentazione leggibile, non sostituisce l’originale strutturato."
+      },
+      { "q": "Serve un account?", "a": "No. INVOXA non offre account utente." },
+      {
+        "q": "Le fatture vengono archiviate?",
+        "a": "Il progetto prevede elaborazione temporanea senza archivio permanente."
+      },
+      {
+        "q": "Cosa succede con un formato non supportato?",
+        "a": "Quando il backend sarà disponibile verrà mostrato un messaggio chiaro."
+      }
+    ]
+  },
+  "footer": {
+    "description": "PDF chiari dalle fatture elettroniche, preservando le informazioni originali.",
+    "formats": "Formati",
+    "privacy": "Privacy",
+    "terms": "Termini",
+    "contact": "Contatti",
+    "placeholder": "I recapiti saranno indicati prima del lancio pubblico."
+  },
+  "workflow": {
+    "title": "Area di conversione",
+    "initial": "Carica",
+    "processing": "Elaborazione",
+    "preview": "Anteprima",
+    "pdf": "PDF",
+    "inspect": "Controllo della fattura",
+    "identify": "Identificazione del formato",
+    "read": "Lettura delle informazioni",
+    "check": "Controllo della struttura",
+    "prepare": "Preparazione del PDF",
+    "indeterminate": "Elaborazione della fattura",
+    "demoDetection": "Risultato demo",
+    "processingSuccess": "Letta correttamente",
+    "processingWarning": "Elaborata con avvisi",
+    "processingFailed": "Elaborazione fallita",
+    "country": "Paese",
+    "format": "Formato fattura",
+    "profile": "Specifica o profilo",
+    "version": "Versione",
+    "unknown": "Non identificato",
+    "generate": "Genera PDF",
+    "generating": "Generazione PDF",
+    "back": "Torna all’anteprima",
+    "download": "Scarica PDF",
+    "regenerate": "Rigenera PDF",
+    "invoicePreview": "Anteprima dati fattura",
+    "pdfSettings": "Presentazione PDF",
+    "pdfSettingsDescription": "La lingua cambia solo le etichette. Il contenuto originale resta invariato.",
+    "notIdentified": "Il backend reale non ha identificato il documento.",
+    "downloadName": "Nome del file",
+    "downloadSuccess": "Il download del PDF è iniziato."
+  },
+  "validation": {
+    "valid": "Valida",
+    "validWithWarnings": "Valida con avvisi",
+    "validationFailed": "Validazione fallita",
+    "unsupported": "Formato non supportato",
+    "parsingFailed": "Lettura fallita"
+  },
+  "invoice": {
+    "header": "Fattura",
+    "seller": "Venditore",
+    "buyer": "Acquirente",
+    "details": "Dettagli fattura",
+    "number": "Numero fattura",
+    "issueDate": "Data emissione",
+    "dueDate": "Scadenza",
+    "currency": "Valuta",
+    "purchaseOrder": "Ordine",
+    "lines": "Righe fattura",
+    "description": "Descrizione",
+    "quantity": "Quantità",
+    "unitPrice": "Prezzo unitario",
+    "netAmount": "Importo netto",
+    "tax": "Imposta",
+    "taxes": "Ripartizione imposte",
+    "totals": "Totali",
+    "grossAmount": "Importo lordo",
+    "amountDue": "Importo dovuto",
+    "payment": "Informazioni di pagamento",
+    "notes": "Note e riferimenti",
+    "unmapped": "Campi sorgente aggiuntivi",
+    "noData": "Le informazioni verranno visualizzate dopo la risposta leggibile del backend.",
+    "demoLabel": "Nessun dato fattura identificato"
+  },
+  "pdfLanguages": {
+    "en": "Inglese",
+    "fr": "Francese",
+    "de": "Tedesco",
+    "it": "Italiano",
+    "nl": "Olandese"
+  },
+  "pdfPreview": {
+    "title": "Anteprima PDF",
+    "loading": "Caricamento anteprima PDF",
+    "error": "Impossibile caricare l’anteprima PDF.",
+    "realUnavailable": "L’anteprima reale richiede il backend della fase 3.",
+    "privacy": "L’anteprima è temporanea e viene rimossa quando viene sostituita o chiusa."
+  },
+  "status": { "demo": "Demo", "error": "Errore", "warning": "Avviso" }
+}
