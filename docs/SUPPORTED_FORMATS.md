@@ -1,19 +1,39 @@
-# Supported Formats
+# INVOXA Format Support
 
-The registry is centralized in `backend/app/profiles/registry.py`. Statuses are never inferred from recognition alone.
+This page describes what the repository implements, not what the named
+standards or national platforms support. Detection or parsing must not be
+interpreted as standards compliance.
 
-## Partially implemented
+## Implemented in INVOXA
 
-| Jurisdiction | Syntax | Parser | Exact limitation |
-|---|---|---|---|
-| Cross-border | UBL 2.1 / EN 16931 | UBL | Detection and source-preserving parsing implemented; official XSD/Schematron artifacts are not bundled |
-| Cross-border | UN/CEFACT CII / EN 16931 | CII | Detection and basic source-preserving parsing implemented; official validation artifacts are not bundled |
-| Cross-border | Peppol BIS Billing 3.0 | UBL | Detection only in the registry; no profile-specific conformance suite |
-| Germany | XRechnung UBL/CII | UBL/CII | Detection and basic syntax parsing; no official XSD/Schematron validation |
-| Germany | ZUGFeRD | CII | Detection and basic CII parsing; profile versions and official artifacts not integrated |
-| France | Factur-X | CII | Detection and basic CII parsing; profile versions and official artifacts not integrated |
-| Italy | FatturaPA FPR12/FPA12 | FatturaPA | Detection and basic field extraction; official XSD validation not bundled |
+| Input family | Current implementation | Important limitation |
+|---|---|---|
+| UBL XML | Basic root-based detection and normalized field extraction | No UBL XSD, EN 16931 rules, Peppol rules, or national CIUS validation |
+| UN/CEFACT CII XML | Basic root-based detection and normalized field extraction | No CII XSD, EN 16931 rules, or profile-specific validation |
+| FatturaPA XML | Basic root-based detection and field extraction | FPR12/FPA12 are not distinguished from the root element; no official XSD or SDI business-rule validation |
+| PDF/A-3 with an XML attachment | Attempts to extract an XML attachment, then processes the extracted XML as UBL/CII/FatturaPA | Attachment extraction does not establish PDF/A-3 conformance or prove that the attachment is the authoritative invoice |
+| PDF presentation | Renders the normalized model through the backend PDF pipeline | Rendering is not validation and does not create a compliant source invoice |
 
-## Planned
+The syntax parsers and renderer have unit/integration coverage, but the
+repository has no official profile conformance fixture suite. The existing
+inline UBL test is not a complete EN 16931 or UBL schema test. CII and
+FatturaPA are not backed by official profile fixture suites.
 
-Netherlands NLCIUS/SI-UBL, Poland KSeF/FA(3), Spain Facturae, Austria ebInterface, Romania RO e-Factura/RO_CIUS, Denmark OIOUBL, Norway EHF, Finland Finvoice/TEAPPSXML, Sweden Peppol/Svefaktura, Portugal CIUS-PT, Czechia ISDOC, Slovenia e-SLOG, Croatia HR CIUS/eRačun, and the remaining EU jurisdiction ecosystems remain planned until official specifications, fixtures and implementation tests are available.
+Profile names such as Peppol BIS Billing, XRechnung, ZUGFeRD, and Factur-X may
+be recognized from XML text, but the detector does not establish a reliable
+profile version or validate the profile's rules. The generic UBL/CII adapters
+may still be used to extract fields after detection; that is syntax parsing,
+not profile-specific implementation.
+
+## Planned validation work
+
+INVOXA currently bundles no official XSD, Schematron, XSLT validation, or
+code-list validation packages. This applies to EN 16931, Peppol, XRechnung,
+Factur-X/ZUGFeRD, FatturaPA, and every other national format in the European
+scope.
+
+See the [European support matrix](FORMAT_PROFILE_SUPPORT_MATRIX.md) for
+versioned specification evidence and implementation status, and the
+[validation artifact inventory](VALIDATION_ARTIFACT_INVENTORY.md) for official
+artifact sources and licensing questions. Those documents are research
+references, not a declaration that the formats are implemented.
