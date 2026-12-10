@@ -7,8 +7,8 @@ recognition or field extraction is not standards compliance.
 
 | Input family | Detection and parsing | Important limitation |
 |---|---|---|
-| UBL XML | Recognizes UBL Invoice/CreditNote roots and parses scoped invoice fields, lines, taxes, totals, payments, references, and selected unmapped values. | Generic UBL only. Exact EN 16931, Peppol, and XRechnung identifiers may be recognized, but their profile rules are not implemented. |
-| UN/CEFACT CII XML | Recognizes CII roots and parses scoped parties, lines, taxes, totals, payments, references, adjustments, and selected unmapped values. | D16B XSD and EN 16931 1.3.17 Schematron validation are implemented. D22B, Factur-X/ZUGFeRD and XRechnung remain unsupported. |
+| UBL XML | Recognizes UBL Invoice/CreditNote roots and parses scoped invoice fields, lines, taxes, totals, payments, references, and selected unmapped values. | Generic UBL, EN 16931 and XRechnung 3.0.2 CIUS validation are implemented. XRechnung Extension is UBL-Invoice-only; CVD and Peppol validation remain unsupported. |
+| UN/CEFACT CII XML | Recognizes CII roots and parses scoped parties, lines, taxes, totals, payments, references, adjustments, and selected unmapped values. | D16B XSD and EN 16931 1.3.17 validation are implemented. XRechnung 3.0.2 CIUS is implemented for CII D16B; CII Extension/CVD, D22B and Factur-X/ZUGFeRD remain unsupported. |
 | FatturaPA XML | Parses the FatturaElettronica structure in the v1.2 namespace and identifies FPR12/FPA12 when the `versione` attribute is present. | No official XSD or SDI acceptance/business-rule validation. Parser behavior is covered by synthetic tests, not official profile fixtures. |
 | ebInterface XML | Parses ebInterface **6.1** using its versioned namespace. Older recognized namespaces are reported unsupported. | No XSD or Austrian business-rule validation. Coverage uses an independently authored synthetic fixture; official fixture redistribution rights are not assumed. |
 | PDF with an XML attachment | Extracts an XML attachment and dispatches to a supported parser. | Extraction does not establish PDF/A-3 conformance, attachment authority, or XML/PDF equivalence. |

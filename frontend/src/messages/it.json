@@ -159,6 +159,9 @@
     "xsd": "XSD",
     "en16931": "EN 16931",
     "peppol": "Peppol BIS Billing 3.0",
+    "xrechnung": "XRechnung CIUS 3.0",
+    "xrechnungExtension": "Estensione XRechnung",
+    "xrechnungCvd": "XRechnung CVD",
     "codeLists": "Liste codici",
     "profile": "Profilo",
     "noFindings": "Nessun risultato di validazione"

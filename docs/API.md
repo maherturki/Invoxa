@@ -14,6 +14,9 @@ The validation object includes:
 - `xsd_status`
 - `en16931_status`
 - `peppol_status`
+- `xrechnung_status`
+- `xrechnung_extension_status`
+- `xrechnung_cvd_status`
 - `code_list_status`
 - `profile_status`
 

@@ -15,6 +15,11 @@ parse does not imply that the invoice is XSD-, EN 16931- or profile-valid.
 - Independent `peppol_status` stage. Exact Peppol UBL identifiers are detected,
   but the Peppol stage is currently `UNSUPPORTED` until redistribution terms
   and an official, release-pinned build are verified.
+- XRechnung 3.0.2 CIUS validation for UBL Invoice, UBL CreditNote and CII
+  D16B using KoSIT validator configuration `v2026-08-31`, CEN EN 16931
+  Schematron 1.3.16 and XRechnung Schematron 2.6.0.
+- Separate XRechnung Extension status for UBL Invoice only. CVD is identified
+  but remains `UNSUPPORTED`; no CII or CreditNote Extension capability is claimed.
 - Code-list bindings packaged inside the official EN 16931 XSLT bundles are
   reported through the official findings; they are not duplicated by a
   handwritten validator.
@@ -36,6 +41,10 @@ implementation; CII is not executed through a Peppol profile path.
   bundled or executed. The tag predates the latest published
   3.0.22-hotfix release and no clear machine-readable artifact license was
   established.
+- XRechnung 3.0.2 / KoSIT configuration `v2026-08-31`, full commit
+  `b436fc4bf05ad501ab5cbb4a53fdffee3d4e18be`, release archive SHA-256
+  `2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8`.
+  CEN rules 1.3.16 and XRechnung rules 2.6.0 are bundled as precompiled XSLT.
 - Artifacts are licensed and sourced as recorded in
   `PHASE8_VALIDATION_ARTIFACT_PLAN.md`.
 
@@ -47,7 +56,8 @@ Each stage returns `NOT_RUN`, `PASSED`, `FAILED`, `NOT_APPLICABLE`,
 The result includes:
 
 - Overall status.
-- Syntax, XSD, EN 16931, Peppol, code-list and profile stages.
+- Syntax, XSD, EN 16931, Peppol, XRechnung CIUS, XRechnung Extension,
+  XRechnung CVD, code-list and profile stages.
 - Detected syntax and profile.
 - Exact artifact versions.
 - Validation timestamp.
@@ -80,5 +90,5 @@ package is available. Invoice XML cannot select arbitrary schemas or resources.
 
 - CII D16B XSD validation is implemented for the D16B package.
 - Generic EN 16931 validation is not national-profile validation.
-- Profile-specific Peppol, XRechnung, Factur-X/ZUGFeRD and CIUS packages are
-  not bundled or claimed.
+- Profile-specific Peppol, Factur-X/ZUGFeRD and most national CIUS packages
+  are not bundled or claimed. XRechnung CVD is identified but unsupported.

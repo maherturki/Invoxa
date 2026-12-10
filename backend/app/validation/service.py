@@ -12,6 +12,13 @@ from app.validation.artifacts import (
     EN16931_UBL_XSLT,
     UBL_21_CREDIT_NOTE_XSD,
     UBL_21_INVOICE_XSD,
+    XRECHNUNG_CII_CIUS_XSLT,
+    XRECHNUNG_CII_INVOICE_XSD,
+    XRECHNUNG_EN16931_CII_XSLT,
+    XRECHNUNG_EN16931_UBL_XSLT,
+    XRECHNUNG_UBL_CIUS_XSLT,
+    XRECHNUNG_UBL_CREDIT_NOTE_XSD,
+    XRECHNUNG_UBL_INVOICE_XSD,
 )
 from app.validation.models import (
     OverallStatus,
@@ -21,6 +28,16 @@ from app.validation.models import (
 )
 
 SVRL_NS = {"svrl": "http://purl.oclc.org/dsdl/svrl"}
+
+XRECHNUNG_CIUS_ID = (
+    "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
+)
+XRECHNUNG_EXTENSION_ID = (
+    XRECHNUNG_CIUS_ID + "#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0"
+)
+XRECHNUNG_CVD_ID = (
+    XRECHNUNG_CIUS_ID + "#compliant#urn:xeinkauf.de:kosit:xrechnung:cvd_0.9"
+)
 
 
 def secure_xml_root(data: bytes) -> etree._Element:
@@ -54,6 +71,54 @@ def _peppol_eligible(root: etree._Element, detection: DetectionResult) -> bool:
         == "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
         and profile_id == "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0"
     )
+
+
+def _xrechnung_profile(
+    root: etree._Element,
+    detection: DetectionResult,
+) -> tuple[str | None, str | None]:
+    if detection.syntax == "UBL":
+        customization = _direct_text(root, "CustomizationID")
+        if customization == XRECHNUNG_EXTENSION_ID:
+            return "extension", etree.QName(root).localname
+        if customization == XRECHNUNG_CVD_ID:
+            return "cvd", etree.QName(root).localname
+        if customization == XRECHNUNG_CIUS_ID:
+            return "cius", etree.QName(root).localname
+        return None, etree.QName(root).localname
+
+    if detection.syntax == "UN/CEFACT CII":
+        context = next(
+            (
+                node
+                for node in root
+                if isinstance(node.tag, str)
+                and etree.QName(node).localname == "ExchangedDocumentContext"
+            ),
+            None,
+        )
+        guideline = (
+            next(
+                (
+                    node
+                    for node in context
+                    if isinstance(node.tag, str)
+                    and etree.QName(node).localname
+                    == "GuidelineSpecifiedDocumentContextParameter"
+                ),
+                None,
+            )
+            if context is not None
+            else None
+        )
+        guideline_id = _direct_text(guideline, "ID")
+        if guideline_id == XRECHNUNG_EXTENSION_ID:
+            return "extension", "CII"
+        if guideline_id == XRECHNUNG_CVD_ID:
+            return "cvd", "CII"
+        if guideline_id == XRECHNUNG_CIUS_ID:
+            return "cius", "CII"
+    return None, None
 
 
 def _validate_ubl_xsd(
@@ -134,18 +199,17 @@ def _validate_cii_xsd(
         schema = etree.XMLSchema(schema_doc)
         if schema.validate(root):
             return "PASSED", []
-        findings = []
-        for error in schema.error_log:
-            findings.append(
-                ValidationFinding(
-                    rule_id=None,
-                    severity="error",
-                    message=error.message,
-                    location=error.path or None,
-                    source_artifact="UN/CEFACT CII D16B",
-                    source_artifact_version="D16B",
-                )
+        findings = [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=error.message,
+                location=error.path or None,
+                source_artifact="UN/CEFACT CII D16B",
+                source_artifact_version="D16B",
             )
+            for error in schema.error_log
+        ]
         return "FAILED", findings
     except (etree.XMLSchemaParseError, etree.XMLSyntaxError, OSError) as exc:
         return "EXECUTION_ERROR", [
@@ -160,12 +224,80 @@ def _validate_cii_xsd(
         ]
 
 
+def _validate_xrechnung_xsd(
+    root: etree._Element,
+    syntax: str,
+) -> tuple[StageStatus, list[ValidationFinding]]:
+    root_name = etree.QName(root).localname
+    if syntax == "UBL":
+        xsd_path = (
+            XRECHNUNG_UBL_INVOICE_XSD
+            if root_name == "Invoice"
+            else XRECHNUNG_UBL_CREDIT_NOTE_XSD
+            if root_name == "CreditNote"
+            else None
+        )
+        source_artifact = "KoSIT XRechnung 3.0.2 UBL 2.1 XSD"
+    else:
+        xsd_path = XRECHNUNG_CII_INVOICE_XSD
+        source_artifact = "KoSIT XRechnung 3.0.2 CII D16B XSD"
+
+    if xsd_path is None or not xsd_path.exists():
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message="Pinned XRechnung 3.0.2 XSD package is missing.",
+                location=None,
+                source_artifact=source_artifact,
+                source_artifact_version="3.0.2",
+            )
+        ]
+
+    try:
+        parser = etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            huge_tree=False,
+            recover=False,
+        )
+        schema_doc = etree.parse(str(xsd_path), parser)
+        schema = etree.XMLSchema(schema_doc)
+        if schema.validate(root):
+            return "PASSED", []
+        findings = [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=error.message,
+                location=error.path or None,
+                source_artifact=source_artifact,
+                source_artifact_version="3.0.2",
+            )
+            for error in schema.error_log
+        ]
+        return "FAILED", findings
+    except (etree.XMLSchemaParseError, etree.XMLSyntaxError, OSError) as exc:
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=f"XRechnung 3.0.2 XSD execution error: {type(exc).__name__}",
+                location=None,
+                source_artifact=source_artifact,
+                source_artifact_version="3.0.2",
+            )
+        ]
+
+
 def _run_xslt(
     root: etree._Element,
     artifact_path: Path,
     artifact_name: str,
     artifact_version: str,
     stage_name: str = "EN 16931",
+    severity_overrides: dict[str, Literal["error", "warning", "info"]] | None = None,
 ) -> tuple[StageStatus, list[ValidationFinding]]:
     if not artifact_path.exists():
         return "EXECUTION_ERROR", [
@@ -178,7 +310,6 @@ def _run_xslt(
                 source_artifact_version=artifact_version,
             )
         ]
-
     try:
         xml_bytes = etree.tostring(root, encoding="utf-8", xml_declaration=False)
         processor = PySaxonProcessor()
@@ -198,7 +329,12 @@ def _run_xslt(
                 recover=False,
             ),
         )
-        return _parse_svrl(svrl, artifact_name, artifact_version)
+        return _parse_svrl(
+            svrl,
+            artifact_name,
+            artifact_version,
+            severity_overrides,
+        )
     except Exception as exc:
         return "EXECUTION_ERROR", [
             ValidationFinding(
@@ -212,10 +348,81 @@ def _run_xslt(
         ]
 
 
+def _run_xrechnung_schematrons(
+    root: etree._Element,
+    syntax: str,
+    profile: str = "cius",
+) -> tuple[StageStatus, list[ValidationFinding]]:
+    if syntax == "UBL":
+        cen_artifact = XRECHNUNG_EN16931_UBL_XSLT
+        xrechnung_artifact = XRECHNUNG_UBL_CIUS_XSLT
+    else:
+        cen_artifact = XRECHNUNG_EN16931_CII_XSLT
+        xrechnung_artifact = XRECHNUNG_CII_CIUS_XSLT
+
+    if syntax == "UBL" and profile == "extension":
+        xrechnung_overrides: dict[
+            str,
+            Literal["error", "warning", "info"],
+        ] = {
+            "BR-CL-10": "info",
+            "BR-CL-11": "info",
+            "BR-CL-21": "info",
+            "BR-CL-23": "warning",
+            "BR-CL-24": "info",
+            "BR-CL-25": "info",
+            "BR-CL-26": "info",
+            "BR-CO-16": "info",
+            "UBL-CR-470": "info",
+            "UBL-CR-646": "info",
+        }
+    elif syntax == "UBL":
+        xrechnung_overrides = {
+            "BR-CL-21": "warning",
+            "BR-CL-23": "warning",
+            "UBL-CR-646": "error",
+        }
+    else:
+        xrechnung_overrides = {
+            "BR-CL-21": "warning",
+            "BR-CL-23": "warning",
+            "CII-SR-452": "error",
+            "CII-SR-453": "error",
+            "CII-SR-454": "error",
+            "CII-SR-465": "error",
+            "CII-SR-466": "error",
+            "CII-SR-475": "info",
+            "CII-SR-476": "info",
+        }
+
+    cen_status, cen_findings = _run_xslt(
+        root,
+        cen_artifact.path,
+        cen_artifact.name,
+        cen_artifact.version,
+        "XRechnung 3.0.2 CEN 16931",
+    )
+    xrechnung_status, xrechnung_findings = _run_xslt(
+        root,
+        xrechnung_artifact.path,
+        xrechnung_artifact.name,
+        xrechnung_artifact.version,
+        "XRechnung 3.0.2",
+        xrechnung_overrides,
+    )
+    findings = cen_findings + xrechnung_findings
+    if "EXECUTION_ERROR" in {cen_status, xrechnung_status}:
+        return "EXECUTION_ERROR", findings
+    if "FAILED" in {cen_status, xrechnung_status}:
+        return "FAILED", findings
+    return "PASSED", findings
+
+
 def _parse_svrl(
     svrl: etree._Element,
     artifact_name: str,
     artifact_version: str,
+    severity_overrides: dict[str, Literal["error", "warning", "info"]] | None = None,
 ) -> tuple[StageStatus, list[ValidationFinding]]:
     errors: list[ValidationFinding] = []
     warnings: list[ValidationFinding] = []
@@ -234,9 +441,14 @@ def _parse_svrl(
             or "Official EN 16931 rule failed."
         )
         role = (failure.get("role") or "").lower()
-        severity: Literal["error", "warning", "info"]
-        if "warning" in role:
-            severity = "warning"
+        severity: Literal["error", "warning", "info"] = (
+            severity_overrides.get(rule_id)
+            if severity_overrides and rule_id in severity_overrides
+            else "warning"
+            if "warning" in role
+            else "error"
+        )
+        if severity == "warning":
             warnings.append(
                 ValidationFinding(
                     rule_id=rule_id,
@@ -247,12 +459,22 @@ def _parse_svrl(
                     source_artifact_version=artifact_version,
                 )
             )
-        else:
-            severity = "error"
+        elif severity == "error":
             errors.append(
                 ValidationFinding(
                     rule_id=rule_id,
                     severity=severity,
+                    message=message,
+                    location=location,
+                    source_artifact=artifact_name,
+                    source_artifact_version=artifact_version,
+                )
+            )
+        else:
+            informational.append(
+                ValidationFinding(
+                    rule_id=rule_id,
+                    severity="info",
                     message=message,
                     location=location,
                     source_artifact=artifact_name,
@@ -299,6 +521,10 @@ def validate_invoice(
         "cii-d16b-xsd": "D16B",
         "ubl21": "2.1",
         "peppol-bis-billing": "UNSUPPORTED",
+        "xrechnung": "3.0.2",
+        "xrechnung-kosit-config": "2026-08-31",
+        "xrechnung-cen-schematron": "1.3.16",
+        "xrechnung-schematron": "2.6.0",
     }
     findings_errors: list[ValidationFinding] = []
     findings_warnings: list[ValidationFinding] = []
@@ -310,6 +536,9 @@ def validate_invoice(
     code_status: StageStatus = "NOT_RUN"
     profile_status: StageStatus = "NOT_APPLICABLE"
     peppol_status: StageStatus = "NOT_RUN"
+    xrechnung_status: StageStatus = "NOT_RUN"
+    xrechnung_extension_status: StageStatus = "NOT_RUN"
+    xrechnung_cvd_status: StageStatus = "NOT_RUN"
 
     try:
         root = secure_xml_root(data)
@@ -337,13 +566,32 @@ def validate_invoice(
             warnings=[],
             informational=[],
             peppol_status="NOT_RUN",
+            xrechnung_status="NOT_RUN",
+            xrechnung_extension_status="NOT_RUN",
+            xrechnung_cvd_status="NOT_RUN",
         )
 
     profile_key = (detection.profile or "").lower()
     peppol_eligible = _peppol_eligible(root, detection)
-    if any(marker in profile_key for marker in ("xrechnung", "factur-x", "ferd")):
+    xrechnung_profile, xrechnung_document_type = _xrechnung_profile(root, detection)
+    if any(marker in profile_key for marker in ("factur-x", "ferd")):
         profile_status = "UNSUPPORTED"
         peppol_status = "NOT_APPLICABLE"
+    elif xrechnung_profile == "cius":
+        peppol_status = "NOT_APPLICABLE"
+        xrechnung_status = "NOT_RUN"
+        profile_status = "NOT_RUN"
+    elif xrechnung_profile == "extension":
+        peppol_status = "NOT_APPLICABLE"
+        xrechnung_status = "NOT_APPLICABLE"
+        xrechnung_extension_status = "NOT_RUN"
+        profile_status = "NOT_RUN"
+    elif xrechnung_profile == "cvd":
+        peppol_status = "NOT_APPLICABLE"
+        xrechnung_status = "NOT_APPLICABLE"
+        xrechnung_extension_status = "NOT_APPLICABLE"
+        xrechnung_cvd_status = "UNSUPPORTED"
+        profile_status = "UNSUPPORTED"
     elif peppol_eligible:
         profile_status = "UNSUPPORTED"
         peppol_status = "UNSUPPORTED"
@@ -368,7 +616,65 @@ def validate_invoice(
         code_status = en_status
         if peppol_eligible:
             peppol_status = "UNSUPPORTED"
-        profile_status = peppol_status
+        if xrechnung_profile == "cius" and xrechnung_document_type in {
+            "Invoice",
+            "CreditNote",
+        }:
+            xrechnung_status, xrechnung_findings = _run_xrechnung_schematrons(
+                root,
+                "UBL",
+            )
+            xr_xsd_status, xr_xsd_findings = _validate_xrechnung_xsd(root, "UBL")
+            if xr_xsd_status == "EXECUTION_ERROR":
+                xrechnung_status = "EXECUTION_ERROR"
+            elif xr_xsd_status == "FAILED":
+                xrechnung_status = "FAILED"
+            for finding in xr_xsd_findings:
+                if finding.severity == "error":
+                    findings_errors.append(finding)
+            findings_warnings.extend(
+                finding
+                for finding in xrechnung_findings
+                if finding.severity == "warning"
+            )
+            findings_info.extend(
+                finding for finding in xrechnung_findings if finding.severity == "info"
+            )
+            findings_errors.extend(
+                finding for finding in xrechnung_findings if finding.severity == "error"
+            )
+            profile_status = xrechnung_status
+        elif xrechnung_profile == "extension" and xrechnung_document_type == "Invoice":
+            xrechnung_extension_status, extension_findings = _run_xrechnung_schematrons(
+                root,
+                "UBL",
+                "extension",
+            )
+            xr_xsd_status, xr_xsd_findings = _validate_xrechnung_xsd(root, "UBL")
+            if xr_xsd_status == "EXECUTION_ERROR":
+                xrechnung_extension_status = "EXECUTION_ERROR"
+            elif xr_xsd_status == "FAILED":
+                xrechnung_extension_status = "FAILED"
+            for finding in xr_xsd_findings:
+                if finding.severity == "error":
+                    findings_errors.append(finding)
+            findings_warnings.extend(
+                finding
+                for finding in extension_findings
+                if finding.severity == "warning"
+            )
+            findings_info.extend(
+                finding for finding in extension_findings if finding.severity == "info"
+            )
+            findings_errors.extend(
+                finding for finding in extension_findings if finding.severity == "error"
+            )
+            profile_status = xrechnung_extension_status
+        elif xrechnung_profile == "extension":
+            xrechnung_extension_status = "UNSUPPORTED"
+            profile_status = "UNSUPPORTED"
+        if peppol_eligible:
+            profile_status = peppol_status
     elif detection.syntax == "UN/CEFACT CII":
         xsd_status, xsd_findings = _validate_cii_xsd(root)
         findings_errors.extend(
@@ -382,7 +688,39 @@ def validate_invoice(
         )
         code_status = en_status
         peppol_status = "NOT_APPLICABLE"
-        profile_status = "NOT_APPLICABLE"
+        if xrechnung_profile == "cius":
+            xrechnung_status, xrechnung_findings = _run_xrechnung_schematrons(
+                root,
+                "CII",
+            )
+            xr_xsd_status, xr_xsd_findings = _validate_xrechnung_xsd(root, "CII")
+            if xr_xsd_status == "EXECUTION_ERROR":
+                xrechnung_status = "EXECUTION_ERROR"
+            elif xr_xsd_status == "FAILED":
+                xrechnung_status = "FAILED"
+            for finding in xr_xsd_findings:
+                if finding.severity == "error":
+                    findings_errors.append(finding)
+            findings_warnings.extend(
+                finding
+                for finding in xrechnung_findings
+                if finding.severity == "warning"
+            )
+            findings_info.extend(
+                finding for finding in xrechnung_findings if finding.severity == "info"
+            )
+            findings_errors.extend(
+                finding for finding in xrechnung_findings if finding.severity == "error"
+            )
+            profile_status = xrechnung_status
+        elif xrechnung_profile == "extension":
+            xrechnung_extension_status = "UNSUPPORTED"
+            profile_status = "UNSUPPORTED"
+        elif xrechnung_profile == "cvd":
+            xrechnung_cvd_status = "UNSUPPORTED"
+            profile_status = "UNSUPPORTED"
+        else:
+            profile_status = "NOT_APPLICABLE"
     else:
         xsd_status = "UNSUPPORTED"
         en_status = "NOT_APPLICABLE"
@@ -401,14 +739,25 @@ def validate_invoice(
         en_status == "EXECUTION_ERROR"
         or xsd_status == "EXECUTION_ERROR"
         or peppol_status == "EXECUTION_ERROR"
+        or xrechnung_status == "EXECUTION_ERROR"
+        or xrechnung_extension_status == "EXECUTION_ERROR"
+        or xrechnung_cvd_status == "EXECUTION_ERROR"
     ):
         overall: OverallStatus = "EXECUTION_ERROR"
-    elif en_status == "FAILED" or xsd_status == "FAILED" or peppol_status == "FAILED":
+    elif (
+        en_status == "FAILED"
+        or xsd_status == "FAILED"
+        or peppol_status == "FAILED"
+        or xrechnung_status == "FAILED"
+        or xrechnung_extension_status == "FAILED"
+    ):
         overall = "FAILED"
     elif (
         en_status == "PASSED"
         and xsd_status in {"PASSED", "UNSUPPORTED"}
         and peppol_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
+        and xrechnung_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
+        and xrechnung_extension_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
     ):
         if profile_status == "UNSUPPORTED":
             overall = "PARTIALLY_VALIDATED"
@@ -425,6 +774,9 @@ def validate_invoice(
         xsd_status=xsd_status,
         en16931_status=en_status,
         peppol_status=peppol_status,
+        xrechnung_status=xrechnung_status,
+        xrechnung_extension_status=xrechnung_extension_status,
+        xrechnung_cvd_status=xrechnung_cvd_status,
         code_list_status=code_status,
         profile_status=profile_status,
         detected_syntax=detection.syntax,

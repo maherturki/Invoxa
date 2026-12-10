@@ -18,6 +18,15 @@ XRECHNUNG_CUSTOMIZATION_PREFIX = (
     "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_"
 )
 XRECHNUNG_GUIDELINE_PREFIX = "urn:xeinkauf.de:kosit:xrechnung_"
+XRECHNUNG_3_CIUS_ID = (
+    "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
+)
+XRECHNUNG_3_EXTENSION_ID = (
+    XRECHNUNG_3_CIUS_ID + "#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0"
+)
+XRECHNUNG_3_CVD_ID = (
+    XRECHNUNG_3_CIUS_ID + "#compliant#urn:xeinkauf.de:kosit:xrechnung:cvd_0.9"
+)
 FATTURAPA_NAMESPACE = "http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2"
 EBINTERFACE_NAMESPACE_PREFIX = "http://www.ebinterface.at/schema/"
 
@@ -153,14 +162,23 @@ def _detect_ubl(
             identified_specification=True,
             identified_profile=True,
         )
-    if customization_id and customization_id.startswith(XRECHNUNG_CUSTOMIZATION_PREFIX):
+    if customization_id in {
+        XRECHNUNG_3_CIUS_ID,
+        XRECHNUNG_3_EXTENSION_ID,
+        XRECHNUNG_3_CVD_ID,
+    }:
         entry = _registry_entry("XRechnung UBL")
-        profile_version = customization_id.removeprefix(XRECHNUNG_CUSTOMIZATION_PREFIX)
+        profile_version = "3.0"
+        specification = "XRechnung"
+        if customization_id == XRECHNUNG_3_EXTENSION_ID:
+            specification = "XRechnung Extension"
+        elif customization_id == XRECHNUNG_3_CVD_ID:
+            specification = "XRechnung CVD"
         return _detection(
             country="Germany",
             syntax="UBL",
             format_name="XRechnung UBL",
-            specification="XRechnung",
+            specification=specification,
             profile=customization_id,
             version=profile_version or None,
             reasons=reasons + ["XRechnung UBL customization identifier recognized"],
@@ -234,14 +252,23 @@ def _detect_cii(
             identified_specification=True,
             identified_profile=True,
         )
-    if guideline_id and guideline_id.startswith(XRECHNUNG_GUIDELINE_PREFIX):
+    if guideline_id in {
+        XRECHNUNG_3_CIUS_ID,
+        XRECHNUNG_3_EXTENSION_ID,
+        XRECHNUNG_3_CVD_ID,
+    }:
         entry = _registry_entry("XRechnung CII")
-        profile_version = guideline_id.removeprefix(XRECHNUNG_GUIDELINE_PREFIX)
+        profile_version = "3.0"
+        specification = "XRechnung"
+        if guideline_id == XRECHNUNG_3_EXTENSION_ID:
+            specification = "XRechnung Extension"
+        elif guideline_id == XRECHNUNG_3_CVD_ID:
+            specification = "XRechnung CVD"
         return _detection(
             country="Germany",
             syntax="UN/CEFACT CII",
             format_name="XRechnung CII",
-            specification="XRechnung",
+            specification=specification,
             profile=guideline_id,
             version=profile_version or None,
             reasons=reasons + ["XRechnung CII guideline identifier recognized"],

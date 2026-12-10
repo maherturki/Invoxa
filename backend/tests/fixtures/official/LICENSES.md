@@ -14,6 +14,16 @@ approval for broader redistribution or as an XSD/Schematron conformance package.
 No ebInterface ecosystem fixture is copied here. See
 `docs/OFFICIAL_FIXTURE_PROVENANCE.md` for the license limitation.
 
+The XRechnung positive fixture instances under `xrechnung/` originate from
+the official KoSIT validator configuration test suite at tag
+`v2026-08-31`, commit `b436fc4bf05ad501ab5cbb4a53fdffee3d4e18be`. The suite
+is part of the Apache-2.0 licensed KoSIT project. The placeholder
+`@xrechnung.spec.id@` was replaced by the exact XRechnung 3.0 CIUS ID
+`urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0`.
+`xrechnung-3.0.2-ubl-invoice-cius-positive.xml` is a clearly labelled synthetic
+mutation of the official UBL instance; it adds ActualDeliveryDate to satisfy
+BR-DE-TMP-32 and must not be presented as an official conformance fixture.
+
 The Peppol base example is retained as a sample fixture only. Its provenance
 must be traced to an exact official Peppol repository tag, and this repository
 does not claim that it is an official conformance fixture until that trace and

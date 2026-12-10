@@ -260,12 +260,15 @@ export function ConversionWorkspace() {
                   {result.validation.overallStatus}
                 </StatusBadge>
               </div>
-              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-5">
+              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 {[
                   [validation("syntax"), result.validation.syntaxStatus],
                   [validation("xsd"), result.validation.xsdStatus],
                   [validation("en16931"), result.validation.en16931Status],
                   [validation("peppol"), result.validation.peppolStatus],
+                  [validation("xrechnung"), result.validation.xrechnungStatus],
+                  [validation("xrechnungExtension"), result.validation.xrechnungExtensionStatus],
+                  [validation("xrechnungCvd"), result.validation.xrechnungCvdStatus],
                   [validation("codeLists"), result.validation.codeListStatus],
                   [validation("profile"), result.validation.profileStatus],
                 ].map(([label, value]) => (

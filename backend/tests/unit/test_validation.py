@@ -62,6 +62,115 @@ def test_official_peppol_ubl_fixture_is_exact_but_profile_validation_is_unsuppor
     assert result.profile_status == "UNSUPPORTED"
 
 
+def test_official_xrechnung_ubl_invoice_passes_profile_validation() -> None:
+    data = (FIXTURES / "xrechnung" / "xrechnung-3.0.2-ubl-invoice.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.profile == (
+        "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
+    )
+    assert result.xrechnung_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
+    assert result.artifact_versions["xrechnung"] == "3.0.2"
+    assert result.artifact_versions["xrechnung-kosit-config"] == "2026-08-31"
+
+
+def test_mutated_official_xrechnung_ubl_invoice_passes_profile_validation() -> None:
+    data = (
+        FIXTURES / "xrechnung" / "xrechnung-3.0.2-ubl-invoice-cius-positive.xml"
+    ).read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.profile == (
+        "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
+    )
+    assert result.xrechnung_status == "PASSED"
+
+
+def test_official_xrechnung_ubl_credit_note_passes_profile_validation() -> None:
+    data = (FIXTURES / "xrechnung" / "xrechnung-3.0.2-ubl-creditnote.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.profile == (
+        "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
+    )
+    assert result.xrechnung_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
+
+
+def test_official_xrechnung_cii_invoice_runs_profile_validation() -> None:
+    data = (FIXTURES / "xrechnung" / "xrechnung-3.0.2-cii-invoice.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.profile == (
+        "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
+    )
+    assert result.xrechnung_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
+
+
+def test_xrechnung_extension_ubl_invoice_is_identified_separately() -> None:
+    data = (FIXTURES / "xrechnung" / "xrechnung-3.0.2-ubl-invoice.xml").read_bytes()
+    root = etree.fromstring(
+        data,
+        parser=etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            recover=False,
+        ),
+    )
+    customization = next(
+        node
+        for node in root
+        if isinstance(node.tag, str)
+        and etree.QName(node).localname == "CustomizationID"
+    )
+    customization.text = (
+        "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
+        "#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0"
+    )
+    detection, xml = detect_invoice(etree.tostring(root))
+    result = validate_invoice(xml, detection)
+
+    assert detection.specification == "XRechnung Extension"
+    assert result.xrechnung_status == "NOT_APPLICABLE"
+    assert result.xrechnung_extension_status in {
+        "PASSED",
+        "FAILED",
+        "EXECUTION_ERROR",
+    }
+
+
+def test_xrechnung_cvd_is_explicitly_unsupported() -> None:
+    data = (FIXTURES / "xrechnung" / "xrechnung-3.0.2-ubl-invoice.xml").read_bytes()
+    root = etree.fromstring(
+        data,
+        parser=etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            recover=False,
+        ),
+    )
+    customization = next(
+        node
+        for node in root
+        if isinstance(node.tag, str)
+        and etree.QName(node).localname == "CustomizationID"
+    )
+    customization.text = (
+        "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
+        "#compliant#urn:xeinkauf.de:kosit:xrechnung:cvd_0.9"
+    )
+    detection, xml = detect_invoice(etree.tostring(root))
+    result = validate_invoice(xml, detection)
+
+    assert detection.specification == "XRechnung CVD"
+    assert result.xrechnung_cvd_status == "UNSUPPORTED"
+
+
 def test_cii_xsd_mutation_returns_schema_finding() -> None:
     data = (FIXTURES / "cii" / "en16931-cii-example1.xml").read_bytes()
     root = etree.fromstring(

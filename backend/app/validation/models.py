@@ -36,6 +36,9 @@ class ValidationResult(BaseModel):
     xsd_status: StageStatus
     en16931_status: StageStatus
     peppol_status: StageStatus = "NOT_RUN"
+    xrechnung_status: StageStatus = "NOT_RUN"
+    xrechnung_extension_status: StageStatus = "NOT_RUN"
+    xrechnung_cvd_status: StageStatus = "NOT_RUN"
     code_list_status: StageStatus
     profile_status: StageStatus
     detected_syntax: str | None = None
