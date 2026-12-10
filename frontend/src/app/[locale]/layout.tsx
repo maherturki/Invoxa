@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { isLocale, locales } from "@/i18n/request";
 
@@ -18,7 +19,21 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function LocaleLayout({
+export default function LocaleLayout({
+  children,
+  params,
+}: Readonly<{
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}>) {
+  return (
+    <Suspense fallback={null}>
+      <LocaleContent params={params}>{children}</LocaleContent>
+    </Suspense>
+  );
+}
+
+async function LocaleContent({
   children,
   params,
 }: Readonly<{

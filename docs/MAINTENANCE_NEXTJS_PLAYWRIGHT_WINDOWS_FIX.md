@@ -2,7 +2,7 @@
 
 ## Summary
 
-This maintenance change addresses the Next.js metadata prerender warning and a
+This maintenance change addresses Next.js route-data prerender warnings and a
 Windows-only FastAPI startup failure when Playwright starts its managed
 Chromium renderer. It does not change invoice parsing, validation, supported
 formats, or production deployment.
@@ -22,6 +22,12 @@ unchanged, and `alternates.languages` statically lists the five existing locale
 paths (`en`, `fr`, `de`, `it`, and `nl`). `generateStaticParams`, locale
 routing, Cache Components, and Partial Prefetching remain enabled. The root
 route continues to redirect to `/en`.
+
+The development log also exposed a separate URL-data warning from the
+localized layout's top-level `await params`, reported as
+`instant-shell-url-data`. Locale validation and message loading now happen in
+an async child under a React Suspense boundary. This defers only the
+locale-dependent content and keeps it within the existing prerendering model.
 
 ### Windows Playwright subprocess startup
 
@@ -75,12 +81,8 @@ Partial Prefetching.
 - The running local development server returned the expected `307 /en` for
   `/`, and `200` for `/en`, `/fr`, `/de`, `/it`, and `/nl`. Each localized
   response contained the unchanged title and description plus all five
-  hreflang targets. Its development log contained no blocking-route or
-  URL-dependent metadata warning.
-- A second development server could not be started because a Next.js
-  development process was already holding the workspace `.next` lock. That
-  existing process was left running and was used for the development route
-  checks above.
+  hreflang targets. The development log contained no URL-data prerender
+  warnings after the locale content was placed under Suspense.
 
 ### Backend
 
@@ -104,8 +106,6 @@ Partial Prefetching.
 ## Remaining limitations
 
 Windows development reload remains unsupported by design. Start with
-`python run_dev.py` and restart manually. The workspace already had a local
-Next.js development server, so a second instance could not be launched; the
-active server and production build were both verified instead. Repository-wide
-Ruff format checking remains blocked by the four unrelated pre-existing
-formatting issues listed above.
+`python run_dev.py` and restart manually. Repository-wide Ruff format checking
+remains blocked by the four unrelated pre-existing formatting issues listed
+above.
