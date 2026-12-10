@@ -117,6 +117,18 @@ def _xrechnung_profile(
         if guideline_id == XRECHNUNG_CVD_ID:
             return "cvd", "CII"
         if guideline_id == XRECHNUNG_CIUS_ID:
+            document = next(
+                (
+                    node
+                    for node in root
+                    if isinstance(node.tag, str)
+                    and etree.QName(node).localname == "ExchangedDocument"
+                ),
+                None,
+            )
+            type_code = _direct_text(document, "TypeCode")
+            if type_code == "381":
+                return "cius-credit-note-unverified", "CII"
             return "cius", "CII"
     return None, None
 
@@ -581,6 +593,10 @@ def validate_invoice(
         peppol_status = "NOT_APPLICABLE"
         xrechnung_status = "NOT_RUN"
         profile_status = "NOT_RUN"
+    elif xrechnung_profile == "cius-credit-note-unverified":
+        peppol_status = "NOT_APPLICABLE"
+        xrechnung_status = "UNSUPPORTED"
+        profile_status = "UNSUPPORTED"
     elif xrechnung_profile == "extension":
         peppol_status = "NOT_APPLICABLE"
         xrechnung_status = "NOT_APPLICABLE"
@@ -713,6 +729,9 @@ def validate_invoice(
                 finding for finding in xrechnung_findings if finding.severity == "error"
             )
             profile_status = xrechnung_status
+        elif xrechnung_profile == "cius-credit-note-unverified":
+            xrechnung_status = "UNSUPPORTED"
+            profile_status = "UNSUPPORTED"
         elif xrechnung_profile == "extension":
             xrechnung_extension_status = "UNSUPPORTED"
             profile_status = "UNSUPPORTED"

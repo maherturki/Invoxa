@@ -20,9 +20,13 @@ the official KoSIT validator configuration test suite at tag
 is part of the Apache-2.0 licensed KoSIT project. The placeholder
 `@xrechnung.spec.id@` was replaced by the exact XRechnung 3.0 CIUS ID
 `urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0`.
-`xrechnung-3.0.2-ubl-invoice-cius-positive.xml` is a clearly labelled synthetic
-mutation of the official UBL instance; it adds ActualDeliveryDate to satisfy
-BR-DE-TMP-32 and must not be presented as an official conformance fixture.
+The three original XML files directly under `xrechnung/` contain KoSIT's
+`@xrechnung.spec.id@` placeholders and are retained byte-for-byte. They are
+processing-valid test instances, not rewritten official positive fixtures.
+Files under `xrechnung/synthetic/` replace the placeholder with the exact
+XRechnung 3.0 CIUS ID and are synthetic processed test inputs. The UBL Invoice
+mutation additionally adds `ActualDeliveryDate` to satisfy BR-DE-TMP-32.
+These synthetic files must not be presented as official conformance fixtures.
 
 The Peppol base example is retained as a sample fixture only. Its provenance
 must be traced to an exact official Peppol repository tag, and this repository

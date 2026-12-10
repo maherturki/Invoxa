@@ -16,7 +16,7 @@ parse does not imply that the invoice is XSD-, EN 16931- or profile-valid.
   but the Peppol stage is currently `UNSUPPORTED` until redistribution terms
   and an official, release-pinned build are verified.
 - XRechnung 3.0.2 CIUS validation for UBL Invoice, UBL CreditNote and CII
-  D16B using KoSIT validator configuration `v2026-08-31`, CEN EN 16931
+  D16B Invoice using KoSIT validator configuration `v2026-08-31`, CEN EN 16931
   Schematron 1.3.16 and XRechnung Schematron 2.6.0.
 - Separate XRechnung Extension status for UBL Invoice only. CVD is identified
   but remains `UNSUPPORTED`; no CII or CreditNote Extension capability is claimed.
@@ -90,5 +90,7 @@ package is available. Invoice XML cannot select arbitrary schemas or resources.
 
 - CII D16B XSD validation is implemented for the D16B package.
 - Generic EN 16931 validation is not national-profile validation.
+- CII CreditNote XRechnung CIUS is not claimed: no authoritative positive
+  fixture or conformance test established support in this release.
 - Profile-specific Peppol, Factur-X/ZUGFeRD and most national CIUS packages
   are not bundled or claimed. XRechnung CVD is identified but unsupported.

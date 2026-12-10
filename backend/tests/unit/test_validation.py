@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 
 from lxml import etree
@@ -62,8 +63,26 @@ def test_official_peppol_ubl_fixture_is_exact_but_profile_validation_is_unsuppor
     assert result.profile_status == "UNSUPPORTED"
 
 
-def test_official_xrechnung_ubl_invoice_passes_profile_validation() -> None:
-    data = (FIXTURES / "xrechnung" / "xrechnung-3.0.2-ubl-invoice.xml").read_bytes()
+def test_xrechnung_official_fixture_checksums_match_kosit_release() -> None:
+    expected = {
+        "xrechnung-3.0.2-ubl-invoice.xml": "430E0063B8CFFB27EFF5BC6334C0CAD4F3EE311B5F27232C8DFB986D01A0F34A",
+        "xrechnung-3.0.2-ubl-creditnote.xml": "66E43EE817945F8EA724EDBE1397EBB2DDE44E76D8DB847FCE4CD6381B8171F7",
+        "xrechnung-3.0.2-cii-invoice.xml": "9700C538E5727538D8E9FC47DBB948D01F00454F98FA6324AED36CB963A3C2A3",
+    }
+    for filename, checksum in expected.items():
+        actual = hashlib.sha256(
+            (FIXTURES / "xrechnung" / filename).read_bytes()
+        ).hexdigest()
+        assert actual.upper() == checksum
+
+
+def test_processed_xrechnung_ubl_invoice_passes_profile_validation() -> None:
+    data = (
+        FIXTURES
+        / "xrechnung"
+        / "synthetic"
+        / "xrechnung-3.0.2-ubl-invoice-cius-positive.xml"
+    ).read_bytes()
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -75,9 +94,9 @@ def test_official_xrechnung_ubl_invoice_passes_profile_validation() -> None:
     assert result.artifact_versions["xrechnung-kosit-config"] == "2026-08-31"
 
 
-def test_mutated_official_xrechnung_ubl_invoice_passes_profile_validation() -> None:
+def test_processed_xrechnung_ubl_credit_note_runs_profile_validation() -> None:
     data = (
-        FIXTURES / "xrechnung" / "xrechnung-3.0.2-ubl-invoice-cius-positive.xml"
+        FIXTURES / "xrechnung" / "synthetic" / "xrechnung-3.0.2-ubl-creditnote-cius.xml"
     ).read_bytes()
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
@@ -85,11 +104,13 @@ def test_mutated_official_xrechnung_ubl_invoice_passes_profile_validation() -> N
     assert detection.profile == (
         "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
     )
-    assert result.xrechnung_status == "PASSED"
+    assert result.xrechnung_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
 
 
-def test_official_xrechnung_ubl_credit_note_passes_profile_validation() -> None:
-    data = (FIXTURES / "xrechnung" / "xrechnung-3.0.2-ubl-creditnote.xml").read_bytes()
+def test_processed_xrechnung_cii_invoice_runs_profile_validation() -> None:
+    data = (
+        FIXTURES / "xrechnung" / "synthetic" / "xrechnung-3.0.2-cii-invoice-cius.xml"
+    ).read_bytes()
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -99,15 +120,18 @@ def test_official_xrechnung_ubl_credit_note_passes_profile_validation() -> None:
     assert result.xrechnung_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
 
 
-def test_official_xrechnung_cii_invoice_runs_profile_validation() -> None:
-    data = (FIXTURES / "xrechnung" / "xrechnung-3.0.2-cii-invoice.xml").read_bytes()
+def test_xrechnung_cii_credit_note_remains_unverified() -> None:
+    data = (
+        FIXTURES / "xrechnung" / "synthetic" / "xrechnung-3.0.2-cii-creditnote-cius.xml"
+    ).read_bytes()
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
     assert detection.profile == (
         "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
     )
-    assert result.xrechnung_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
+    assert result.xrechnung_status == "UNSUPPORTED"
+    assert result.profile_status == "UNSUPPORTED"
 
 
 def test_xrechnung_extension_ubl_invoice_is_identified_separately() -> None:

@@ -27,3 +27,8 @@ Exact Peppol UBL profile identifiers produce `UNSUPPORTED` for the Peppol
 stage until an officially sourced, licensed and pinned rules package is
 bundled. Ordinary UBL and CII documents use `NOT_APPLICABLE` for the Peppol
 stage. CII Peppol CII validation is not claimed.
+
+XRechnung CIUS supports UBL Invoice, UBL CreditNote and CII D16B Invoice.
+CII D16B CreditNote is `UNSUPPORTED` until an authoritative fixture and
+scenario test verify it. XRechnung Extension is UBL-Invoice-only. CVD is
+identified but unsupported.
