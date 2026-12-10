@@ -209,7 +209,7 @@ def test_pdf_conversion_distinguishes_supported_unsupported_and_malformed_files(
     malformed_xml_pdf = _pdf_with_attachments(
         ("factur-x.xml", b"<CrossIndustryInvoice")
     )
-    unsupported_xml_pdf = _pdf_with_attachments(("invoice.xml", FACTURX_CII_INVOICE))
+    unsupported_xml_pdf = _pdf_with_attachments(("invoice.xml", CII_INVOICE))
     ambiguous_pdf = _pdf_with_attachments(
         ("factur-x.xml", FACTURX_CII_INVOICE),
         ("ZUGFeRD-invoice.xml", FACTURX_CII_INVOICE),
@@ -260,3 +260,77 @@ def test_pdf_conversion_distinguishes_supported_unsupported_and_malformed_files(
                 client.delete(f"/api/conversions/{body['session_id']}").status_code
                 == 204
             )
+
+
+def test_noncanonical_facturx_attachment_parses_and_renders_pdf() -> None:
+    hybrid_pdf = _pdf_with_attachments(
+        ("invoice_01_RE-202601-7300.xml", FACTURX_CII_INVOICE)
+    )
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/conversions",
+            files={"file": ("invoice.pdf", hybrid_pdf, "application/pdf")},
+        )
+        assert response.status_code == 200
+        body = response.json()
+        detection = body["detection"]
+        assert body["validation_status"] != "unsupported_format"
+        assert detection["hybrid_pdf"] is True
+        assert detection["embedded_xml_detected"] is True
+        assert detection["syntax"] == "UN/CEFACT CII"
+        assert detection["format"] == "Factur-X/ZUGFeRD CII"
+        assert detection["profile"] == "urn:factur-x.eu:1p0:en16931"
+        assert detection["identified_specification"] is True
+        assert detection["identified_profile"] is True
+        assert detection["successfully_parsed"] is True
+        assert body["invoice"]["invoice_number"] == "CII-API-1"
+        assert body["validation"]["facturx_status"] == "UNSUPPORTED"
+        assert body["validation"]["pdfa3_status"] == "UNSUPPORTED"
+
+        pdf_response = client.post(
+            f"/api/conversions/{body['session_id']}/pdf",
+            json={"language": "en"},
+        )
+        assert pdf_response.status_code == 200
+        assert pdf_response.content.startswith(b"%PDF-")
+        rendered_text = PdfReader(BytesIO(pdf_response.content)).pages[0].extract_text()
+        assert "CII-API-1" in rendered_text
+
+        assert (
+            client.delete(f"/api/conversions/{body['session_id']}").status_code == 204
+        )
+
+
+def test_unknown_facturx_profile_returns_a_specific_unsupported_reason() -> None:
+    unsupported_xml = FACTURX_CII_INVOICE.replace(
+        b"urn:factur-x.eu:1p0:en16931",
+        b"urn:factur-x.eu:9p9:future",
+    )
+    hybrid_pdf = _pdf_with_attachments(("invoice.xml", unsupported_xml))
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/conversions",
+            files={"file": ("invoice.pdf", hybrid_pdf, "application/pdf")},
+        )
+        assert response.status_code == 200
+        body = response.json()
+        detection = body["detection"]
+        assert body["validation_status"] == "unsupported_format"
+        assert detection["hybrid_pdf"] is True
+        assert detection["embedded_xml_detected"] is True
+        assert detection["syntax"] == "UN/CEFACT CII"
+        assert detection["profile"] == "urn:factur-x.eu:9p9:future"
+        assert detection["recognized_syntax"] is True
+        assert detection["identified_specification"] is True
+        assert detection["identified_profile"] is False
+        assert detection["successfully_parsed"] is False
+        assert any(
+            "Unsupported Factur-X/ZUGFeRD version or profile" in reason
+            for reason in detection["reasons"]
+        )
+        assert body["invoice"]["invoice_number"] is None
+        assert (
+            client.delete(f"/api/conversions/{body['session_id']}").status_code == 204
+        )

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from pypdf import PdfWriter
+from pypdf.generic import ArrayObject, NameObject
 
 from app.detection.detector import detect_invoice, parse_xml_secure
 from app.formats.cii import parse_cii
@@ -322,18 +323,32 @@ def test_facturx_profile_identification_is_exact() -> None:
     assert detection.identified_profile is True
 
 
-def _pdf_with_attachments(*attachments: tuple[str, bytes]) -> bytes:
+def _pdf_with_attachments(
+    *attachments: tuple[str, bytes],
+    associated: bool = False,
+    names_tree: bool = True,
+) -> bytes:
     writer = PdfWriter()
     writer.add_blank_page(width=200, height=200)
+    associated_files = ArrayObject()
     for name, content in attachments:
-        writer.add_attachment(name, content)
+        embedded_file = writer.add_attachment(name, content)
+        if associated:
+            embedded_file.associated_file_relationship = NameObject("/Alternative")
+            embedded_file.subtype = NameObject("/text#2fxml")
+            associated_files.append(embedded_file.pdf_object.indirect_reference)
+    if associated:
+        writer.root_object[NameObject("/AF")] = associated_files
+    if not names_tree:
+        del writer.root_object[NameObject("/Names")]
     stream = BytesIO()
     writer.write(stream)
     return stream.getvalue()
 
 
-def test_hybrid_pdf_extracts_single_facturx_attachment() -> None:
-    pdf = _pdf_with_attachments(("factur-x.xml", FACTURX_CII_INVOICE))
+@pytest.mark.parametrize("filename", ["factur-x.xml", "ZUGFeRD-invoice.xml"])
+def test_hybrid_pdf_extracts_single_facturx_attachment(filename: str) -> None:
+    pdf = _pdf_with_attachments((filename, FACTURX_CII_INVOICE))
 
     detection, extracted = detect_invoice(pdf)
 
@@ -359,8 +374,23 @@ def test_ordinary_pdf_without_invoice_xml_is_not_detected_as_hybrid() -> None:
     assert extracted == pdf
 
 
-def test_embedded_xml_with_unsupported_filename_is_reported_but_not_extracted() -> None:
+def test_noncanonical_name_with_supported_facturx_profile_is_extracted() -> None:
     pdf = _pdf_with_attachments(("invoice.xml", FACTURX_CII_INVOICE))
+
+    detection, extracted = detect_invoice(pdf)
+
+    assert detection.hybrid_pdf is True
+    assert detection.embedded_xml_detected is True
+    assert detection.recognized_syntax is True
+    assert detection.specification == "Factur-X/ZUGFeRD"
+    assert detection.profile == "urn:factur-x.eu:1p0:en16931"
+    assert detection.successfully_parsed is False
+    assert detection.parser_adapter == "cii"
+    assert extracted == FACTURX_CII_INVOICE
+
+
+def test_noncanonical_xml_without_facturx_profile_is_not_extracted() -> None:
+    pdf = _pdf_with_attachments(("invoice.xml", CII_INVOICE))
 
     detection, extracted = detect_invoice(pdf)
 
@@ -368,9 +398,51 @@ def test_embedded_xml_with_unsupported_filename_is_reported_but_not_extracted() 
     assert detection.embedded_xml_detected is True
     assert detection.recognized_syntax is False
     assert detection.successfully_parsed is False
-    assert detection.capability_status == "NOT_SUPPORTED"
-    assert any("filename is not a supported" in reason for reason in detection.reasons)
+    assert detection.reasons == [
+        "Embedded XML attachment has no canonical Factur-X/ZUGFeRD filename "
+        "or recognized supported profile."
+    ]
     assert extracted == pdf
+
+
+@pytest.mark.parametrize("names_tree", [True, False])
+def test_catalog_associated_xml_is_extracted_once(names_tree: bool) -> None:
+    pdf = _pdf_with_attachments(
+        ("invoice.data", FACTURX_CII_INVOICE),
+        associated=True,
+        names_tree=names_tree,
+    )
+
+    detection, extracted = detect_invoice(pdf)
+
+    assert detection.hybrid_pdf is True
+    assert detection.embedded_xml_detected is True
+    assert detection.specification == "Factur-X/ZUGFeRD"
+    assert detection.recognized_syntax is True
+    assert extracted == FACTURX_CII_INVOICE
+
+
+def test_unsupported_facturx_profile_is_reported_without_parser_support() -> None:
+    unsupported_xml = FACTURX_CII_INVOICE.replace(
+        b"urn:factur-x.eu:1p0:en16931",
+        b"urn:factur-x.eu:9p9:future",
+    )
+    detection, _ = detect_invoice(
+        _pdf_with_attachments(("invoice.xml", unsupported_xml))
+    )
+
+    assert detection.syntax == "UN/CEFACT CII"
+    assert detection.specification == "Factur-X/ZUGFeRD"
+    assert detection.profile == "urn:factur-x.eu:9p9:future"
+    assert detection.recognized_syntax is True
+    assert detection.identified_specification is True
+    assert detection.identified_profile is False
+    assert detection.parser_adapter is None
+    assert detection.capability_status == "NOT_SUPPORTED"
+    assert any(
+        "Unsupported Factur-X/ZUGFeRD version or profile" in reason
+        for reason in detection.reasons
+    )
 
 
 def test_malformed_embedded_xml_is_not_reported_as_detected() -> None:
@@ -409,3 +481,16 @@ def test_hybrid_pdf_rejects_ambiguous_xml_attachments() -> None:
     assert detection.recognized_syntax is False
     assert detection.successfully_parsed is False
     assert any("Multiple ambiguous" in reason for reason in detection.reasons)
+
+
+def test_oversized_xml_attachment_is_rejected() -> None:
+    oversized_xml = b"x" * (25 * 1024 * 1024 + 1)
+
+    detection, _ = detect_invoice(
+        _pdf_with_attachments(("factur-x.xml", oversized_xml))
+    )
+
+    assert detection.embedded_xml_detected is False
+    assert detection.recognized_syntax is False
+    assert detection.successfully_parsed is False
+    assert detection.reasons == ["Embedded XML attachment exceeds the 25 MB limit"]

@@ -136,15 +136,16 @@ class DetectionResult(BaseModel):
     hybrid_pdf: bool = Field(
         default=False,
         description=(
-            "The PDF container contains at least one embedded file. This does not "
-            "assert that an invoice XML attachment was found or parsed."
+            "An embedded file was discovered in the PDF name tree or document-level "
+            "/AF array. This does not assert that invoice XML was found or parsed."
         ),
     )
     embedded_xml_detected: bool = Field(
         default=False,
         description=(
-            "A well-formed XML payload was read from an embedded .xml attachment. "
-            "This does not assert that its invoice syntax is supported."
+            "A well-formed XML payload was read from an embedded file identified "
+            "as XML by its filename or MIME type. This does not assert that its "
+            "invoice syntax is supported."
         ),
     )
     confidence: Literal["high", "medium", "low"]

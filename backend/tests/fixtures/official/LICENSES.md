@@ -41,9 +41,11 @@ NOTICE file; they are retained as examples only and are not claimed as
 redistribution-cleared conformance fixtures.
 
 No Factur-X/ZUGFeRD official PDF or XML conformance fixture is bundled.
-The PDF extraction tests use synthetic PDFs created locally. Factur-X profile
-identification uses exact guideline URNs and attachment filenames; it does not
-establish D22B/D25A XSD, Schematron, or PDF/A-3 conformance.
+The PDF extraction tests use synthetic PDFs created locally. Extraction accepts
+canonical attachment names or a noncanonical XML attachment with an exact
+supported Factur-X profile URN (or a document-level `/AF` alternative with the
+EN 16931 identifier); this does not establish D22B/D25A XSD, Schematron, or
+PDF/A-3 conformance.
 
 FatturaPA public XML examples remain parser/PDF fixtures, not XSD or SdI
 acceptance fixtures. No FatturaPA 1.2.4 XSD is bundled because the source page

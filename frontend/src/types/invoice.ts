@@ -107,9 +107,9 @@ export interface DetectionResult {
   profile: string | null;
   version: string | null;
   syntax: string;
-  /** The PDF contains an embedded file; this does not assert invoice XML. */
+  /** A file was found in the PDF name tree or document-level /AF array. */
   hybridPdf: boolean;
-  /** A well-formed XML payload was read from an embedded .xml attachment. */
+  /** A well-formed XML payload was read from an embedded file identified as XML. */
   embeddedXmlDetected: boolean;
   confidence: "high" | "medium" | "low";
   reasons: string[];

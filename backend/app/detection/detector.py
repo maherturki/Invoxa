@@ -2,8 +2,9 @@ from dataclasses import dataclass
 from io import BytesIO
 
 from lxml import etree
-from pypdf import PdfReader
-from pypdf.errors import PdfReadError
+from pypdf import PdfReader, get_configuration
+from pypdf.errors import PdfReadError, PyPdfError
+from pypdf.generic import ArrayObject, DictionaryObject, NullObject
 
 from app.normalization.invoice_model import CapabilityStatus, DetectionResult
 from app.profiles.registry import REGISTRY, FormatRegistryEntry
@@ -59,6 +60,26 @@ class _PdfExtraction:
     hybrid_pdf: bool
     embedded_xml_detected: bool
     reasons: tuple[str, ...]
+
+
+@dataclass
+class _PdfFileSpec:
+    value: DictionaryObject
+    names: set[str]
+    associated: bool
+
+
+@dataclass(frozen=True)
+class _PdfAttachment:
+    names: tuple[str, ...]
+    content: bytes
+    mime_type: str | None
+    relationship: str
+    associated: bool
+
+
+class _PdfAttachmentOutputLimit(Exception):
+    pass
 
 
 def _registry_entry(format_name: str) -> FormatRegistryEntry:
@@ -141,6 +162,148 @@ def _detection(
     )
 
 
+def _resolve_pdf_object(value: object) -> object:
+    get_object = getattr(value, "get_object", None)
+    return get_object() if callable(get_object) else value
+
+
+def _pdf_file_spec_key(
+    reference: object, value: DictionaryObject
+) -> tuple[object, ...]:
+    indirect = (
+        reference
+        if hasattr(reference, "idnum")
+        else getattr(value, "indirect_reference", None)
+    )
+    if indirect is not None and hasattr(indirect, "idnum"):
+        return ("indirect", indirect.idnum, indirect.generation)
+    return ("direct", id(value))
+
+
+def _pdf_file_spec_names(value: DictionaryObject) -> set[str]:
+    names: set[str] = set()
+    for key in ("/UF", "/F"):
+        name = value.get(key)
+        if name is not None and not isinstance(name, NullObject):
+            names.add(str(name))
+    return names
+
+
+def _collect_pdf_attachments(reader: PdfReader) -> list[_PdfAttachment]:
+    file_specs: dict[tuple[object, ...], _PdfFileSpec] = {}
+    total_output_bytes = 0
+    maximum_output_bytes = get_configuration().embedded_files_maximum_output_length
+
+    def add_file_spec(reference: object, name: str | None, associated: bool) -> None:
+        value = _resolve_pdf_object(reference)
+        if not isinstance(value, DictionaryObject):
+            raise PdfReadError("Embedded file specification is malformed.")
+        key = _pdf_file_spec_key(reference, value)
+        record = file_specs.get(key)
+        if record is None:
+            record = _PdfFileSpec(value=value, names=set(), associated=associated)
+            file_specs[key] = record
+        else:
+            record.associated = record.associated or associated
+        record.names.update(_pdf_file_spec_names(value))
+        if name:
+            record.names.add(name)
+
+    for attachment in reader.attachment_list:
+        add_file_spec(attachment.pdf_object, attachment.name, associated=False)
+
+    associated_files = reader.root_object.get("/AF")
+    if associated_files is not None and not isinstance(associated_files, NullObject):
+        associated_files = _resolve_pdf_object(associated_files)
+        if not isinstance(associated_files, ArrayObject):
+            raise PdfReadError("PDF associated-file entry is malformed.")
+        for file_spec in associated_files:
+            if isinstance(file_spec, NullObject):
+                continue
+            add_file_spec(file_spec, None, associated=True)
+
+    attachments: list[_PdfAttachment] = []
+    for record in file_specs.values():
+        embedded_files = record.value.get("/EF")
+        if embedded_files is None or isinstance(embedded_files, NullObject):
+            raise PdfReadError("Embedded file data is missing.")
+        embedded_files = _resolve_pdf_object(embedded_files)
+        if not isinstance(embedded_files, DictionaryObject):
+            raise PdfReadError("Embedded file data is malformed.")
+        stream = next(
+            (
+                _resolve_pdf_object(embedded_files[key])
+                for key in ("/UF", "/F")
+                if key in embedded_files
+                and not isinstance(embedded_files[key], NullObject)
+            ),
+            None,
+        )
+        if stream is None or not callable(getattr(stream, "get_data", None)):
+            raise PdfReadError("Embedded file stream is missing.")
+        content = stream.get_data()
+        total_output_bytes += len(content)
+        if total_output_bytes > maximum_output_bytes:
+            raise _PdfAttachmentOutputLimit
+        subtype = stream.get("/Subtype")
+        relationship = record.value.get("/AFRelationship")
+        attachments.append(
+            _PdfAttachment(
+                names=tuple(sorted(record.names)),
+                content=content,
+                mime_type=(
+                    str(subtype)
+                    if subtype is not None and not isinstance(subtype, NullObject)
+                    else None
+                ),
+                relationship=(
+                    str(relationship)
+                    if relationship is not None
+                    and not isinstance(relationship, NullObject)
+                    else "/Unspecified"
+                ),
+                associated=record.associated,
+            )
+        )
+    return attachments
+
+
+def _is_xml_mime_type(mime_type: str | None) -> bool:
+    normalized = (mime_type or "").casefold().lstrip("/").replace("#2f", "/")
+    return normalized in {"text/xml", "application/xml"} or normalized.endswith("+xml")
+
+
+def _has_xml_name(names: tuple[str, ...]) -> bool:
+    return any(name.casefold().endswith(".xml") for name in names)
+
+
+def _canonical_facturx_name(names: tuple[str, ...]) -> str | None:
+    for name in names:
+        basename = name.replace("\\", "/").rsplit("/", 1)[-1].casefold()
+        if basename in FACTURX_ATTACHMENT_NAMES:
+            return basename
+    return None
+
+
+def _cii_guideline_id(root: etree._Element) -> str | None:
+    context = _direct_child(root, "ExchangedDocumentContext")
+    guideline = _direct_child(context, "GuidelineSpecifiedDocumentContextParameter")
+    return _text(guideline, "ID") if guideline is not None else None
+
+
+def _is_facturx_guideline(guideline_id: str | None) -> bool:
+    if not guideline_id:
+        return False
+    return guideline_id.startswith(
+        (
+            "urn:factur-x.eu:",
+            "urn:ferd:CrossIndustryDocument:",
+            "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:",
+            "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:",
+        )
+    )
+
+
 def extract_hybrid_xml(data: bytes) -> _PdfExtraction:
     """Inspect PDF attachments; the flags do not imply successful invoice parsing."""
     if not data.startswith(b"%PDF"):
@@ -151,64 +314,92 @@ def extract_hybrid_xml(data: bytes) -> _PdfExtraction:
             return _PdfExtraction(
                 None, False, False, ("Encrypted PDF documents are not supported.",)
             )
-        attachments = reader.attachments
+        attachments = _collect_pdf_attachments(reader)
         hybrid_pdf = bool(attachments)
-        candidates: list[tuple[str, bytes]] = []
-        supported_attachment_count = 0
+        candidates: list[tuple[_PdfAttachment, bytes]] = []
+        unsupported_profile_candidates: list[tuple[_PdfAttachment, bytes]] = []
         embedded_xml_detected = False
         malformed_xml = False
         oversized_xml = False
         unsupported_xml_name = False
         unsupported_xml_syntax = False
-        for name, contents in attachments.items():
-            supported_name = name.casefold() in FACTURX_ATTACHMENT_NAMES
-            embedded_files = contents if isinstance(contents, list) else [contents]
-            if supported_name:
-                supported_attachment_count += len(embedded_files)
-            if not name.casefold().endswith(".xml"):
+        canonical_xml_attachments = 0
+        for attachment in attachments:
+            canonical_name = _canonical_facturx_name(attachment.names)
+            supported_name = canonical_name is not None
+            is_xml = _has_xml_name(attachment.names) or _is_xml_mime_type(
+                attachment.mime_type
+            )
+            if not is_xml:
                 continue
-            for content in embedded_files:
-                if not isinstance(content, bytes):
-                    continue
-                if len(content) > 25 * 1024 * 1024:
-                    oversized_xml = True
-                    continue
-                try:
-                    root = parse_xml_secure(content)
-                except etree.XMLSyntaxError:
-                    malformed_xml = True
-                    continue
-                embedded_xml_detected = True
-                if not supported_name:
-                    unsupported_xml_name = True
-                    continue
-                if etree.QName(root).localname not in CII_ROOTS:
-                    unsupported_xml_syntax = True
-                    continue
-                candidates.append((name, content))
-        if supported_attachment_count > 1:
+            if supported_name:
+                canonical_xml_attachments += 1
+            if len(attachment.content) > 25 * 1024 * 1024:
+                oversized_xml = True
+                continue
+            try:
+                root = parse_xml_secure(attachment.content)
+            except etree.XMLSyntaxError:
+                malformed_xml = True
+                continue
+            embedded_xml_detected = True
+            if etree.QName(root).localname not in CII_ROOTS or not (
+                etree.QName(root).namespace or ""
+            ).startswith(CII_NAMESPACE_PREFIX):
+                unsupported_xml_syntax = True
+                continue
+            guideline_id = _cii_guideline_id(root)
+            explicit_supported_profile = (
+                guideline_id in FACTURX_PROFILES
+                and guideline_id != EN16931_CUSTOMIZATION_ID
+            )
+            unsupported_profile = _is_facturx_guideline(guideline_id) and (
+                guideline_id not in FACTURX_PROFILES
+            )
+            associated_alternative = (
+                attachment.associated
+                and attachment.relationship == "/Alternative"
+                and guideline_id == EN16931_CUSTOMIZATION_ID
+            )
+            if supported_name or explicit_supported_profile or associated_alternative:
+                candidates.append((attachment, attachment.content))
+            elif unsupported_profile:
+                unsupported_profile_candidates.append((attachment, attachment.content))
+            else:
+                unsupported_xml_name = True
+
+        if (
+            canonical_xml_attachments > 1
+            or len(candidates) + len(unsupported_profile_candidates) > 1
+        ):
             return _PdfExtraction(
                 None,
                 hybrid_pdf,
                 embedded_xml_detected,
                 ("Multiple ambiguous Factur-X/ZUGFeRD XML attachments detected",),
             )
-        if len(candidates) == 1:
+        if candidates:
+            canonical_name = _canonical_facturx_name(candidates[0][0].names)
             return _PdfExtraction(
                 candidates[0][1],
                 hybrid_pdf,
                 embedded_xml_detected,
                 (
-                    f"Embedded XML attachment detected: {candidates[0][0]}",
+                    f"Embedded XML attachment detected: {canonical_name}"
+                    if canonical_name
+                    else (
+                        "Embedded CII XML matched an exact supported "
+                        "Factur-X/ZUGFeRD profile identifier."
+                    ),
                     "PDF/A-3 conformance remains unverified",
                 ),
             )
-        if len(candidates) > 1:
+        if unsupported_profile_candidates:
             return _PdfExtraction(
-                None,
+                unsupported_profile_candidates[0][1],
                 hybrid_pdf,
                 embedded_xml_detected,
-                ("Multiple ambiguous Factur-X/ZUGFeRD XML attachments detected",),
+                ("Factur-X/ZUGFeRD CII attachment requires profile detection.",),
             )
         if oversized_xml:
             reason = "Embedded XML attachment exceeds the 25 MB limit"
@@ -218,8 +409,8 @@ def extract_hybrid_xml(data: bytes) -> _PdfExtraction:
             reason = "Embedded XML attachment is not a supported CII invoice."
         elif unsupported_xml_name:
             reason = (
-                "Embedded XML attachment filename is not a supported "
-                "Factur-X/ZUGFeRD name."
+                "Embedded XML attachment has no canonical Factur-X/ZUGFeRD "
+                "filename or recognized supported profile."
             )
         else:
             reason = "No embedded XML attachment detected"
@@ -229,7 +420,14 @@ def extract_hybrid_xml(data: bytes) -> _PdfExtraction:
             embedded_xml_detected,
             (reason,),
         )
-    except PdfReadError:
+    except _PdfAttachmentOutputLimit:
+        return _PdfExtraction(
+            None,
+            True,
+            False,
+            ("PDF embedded-file output limit exceeded.",),
+        )
+    except PyPdfError:
         return _PdfExtraction(None, False, False, ("Malformed PDF document.",))
 
 
@@ -491,24 +689,19 @@ def _detect_cii(
             identified_specification=True,
             identified_profile=True,
         )
-    if guideline_id and (
-        guideline_id.startswith("urn:factur-x.eu:")
-        or guideline_id.startswith("urn:ferd:CrossIndustryDocument:")
-    ):
-        entry = _registry_entry("Factur-X/ZUGFeRD CII")
+    if _is_facturx_guideline(guideline_id):
         return _detection(
             syntax="UN/CEFACT CII",
             format_name="Factur-X/ZUGFeRD CII",
             specification="Factur-X/ZUGFeRD",
-            profile=guideline_id,
-            reasons=reasons + ["Factur-X/ZUGFeRD guideline identifier recognized"],
+            profile=guideline_id[:160] if guideline_id else None,
+            reasons=reasons
+            + ["Unsupported Factur-X/ZUGFeRD version or profile identifier"],
             confidence="high",
             recognized_syntax=True,
             hybrid_pdf=hybrid_pdf,
-            parser_adapter=entry.parser_adapter,
-            capability_status=entry.capability_status,
+            capability_status="NOT_SUPPORTED",
             identified_specification=True,
-            identified_profile=True,
         )
 
     entry = _registry_entry("UN/CEFACT CII")
