@@ -8,6 +8,8 @@
   not claimed.
 - FatturaPA and ebInterface national XSD/business validation is unsupported.
 - CII CreditNote support for XRechnung is not claimed.
+- Peppol 3.1.0 profile rules are blocked until license/redistribution and an
+  official artifact package are established.
 
 ## Operational limitations
 

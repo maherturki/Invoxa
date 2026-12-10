@@ -270,6 +270,7 @@ export function ConversionWorkspace() {
                   [validation("peppolProfile"), result.validation.peppolProfile || "NOT_APPLICABLE"],
                   [validation("peppolRelease"), result.validation.peppolRelease || "NOT_APPLICABLE"],
                   [validation("peppolDocumentType"), result.validation.peppolDocumentType || "NOT_APPLICABLE"],
+                  [validation("peppolBlockReason"), result.validation.peppolBlockReason || "NOT_APPLICABLE"],
                   [validation("xrechnung"), result.validation.xrechnungStatus],
                   [validation("xrechnungExtension"), result.validation.xrechnungExtensionStatus],
                   [validation("xrechnungCvd"), result.validation.xrechnungCvdStatus],

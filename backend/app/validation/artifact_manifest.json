@@ -1,5 +1,20 @@
 {
   "manifest_version": "1.0",
+  "blocked_releases": [
+    {
+      "id": "peppol-bis-3.1.0",
+      "standard": "Peppol BIS Billing 3.0",
+      "specification_release": "3.1.0",
+      "source_tag": "3.1.0",
+      "source_commit": "35f81dfd97a01043af84e4c546686fd6ff824877",
+      "status": "LICENSE_REVIEW_REQUIRED",
+      "license_status": "LICENSE_REVIEW_REQUIRED",
+      "commercial_use_status": "UNKNOWN",
+      "redistribution_status": "LICENSE_REVIEW_REQUIRED",
+      "block_reason": "No clear license or NOTICE file was established for the repository/build package.",
+      "verification_date": "2026-12-10"
+    }
+  ],
   "artifacts": [
     {
       "id": "ubl21-invoice-xsd",

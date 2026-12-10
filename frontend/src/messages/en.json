@@ -167,6 +167,7 @@
     "peppolProfile": "Peppol profile",
     "peppolRelease": "Peppol release",
     "peppolDocumentType": "Document type",
+    "peppolBlockReason": "Peppol validation blocker",
     "xrechnung": "XRechnung CIUS 3.0",
     "xrechnungExtension": "XRechnung Extension",
     "xrechnungCvd": "XRechnung CVD",

@@ -88,3 +88,13 @@ def test_missing_artifact_is_not_verified(tmp_path) -> None:
 
     assert valid is False
     assert reason == "missing"
+
+
+def test_peppol_3_1_0_is_recorded_as_blocked() -> None:
+    manifest = load_manifest()
+    blocked = manifest.get("blocked_releases", [])
+    peppol = next(release for release in blocked if release["id"] == "peppol-bis-3.1.0")
+
+    assert peppol["source_tag"] == "3.1.0"
+    assert peppol["status"] == "LICENSE_REVIEW_REQUIRED"
+    assert peppol["redistribution_status"] == "LICENSE_REVIEW_REQUIRED"

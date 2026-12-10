@@ -80,6 +80,9 @@ def load_manifest(path: Path | None = None) -> dict:
 
     if not isinstance(data, dict) or not isinstance(data.get("artifacts"), list):
         raise ArtifactManifestError("Validation artifact manifest format is invalid.")
+    blocked = data.get("blocked_releases", [])
+    if not isinstance(blocked, list):
+        raise ArtifactManifestError("Blocked releases must be a list.")
 
     ids: set[str] = set()
     root = artifact_root().resolve()

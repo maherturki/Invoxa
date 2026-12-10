@@ -156,6 +156,7 @@ export interface ValidationResult {
   peppolValidationStatus: ValidationStageStatus;
   peppolRelease?: string;
   peppolDocumentType?: string;
+  peppolBlockReason?: string;
   xrechnungStatus: ValidationStageStatus;
   xrechnungExtensionStatus: ValidationStageStatus;
   xrechnungCvdStatus: ValidationStageStatus;

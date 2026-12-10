@@ -164,6 +164,7 @@
     "peppolProfile": "Profilo Peppol",
     "peppolRelease": "Versione Peppol",
     "peppolDocumentType": "Tipo di documento",
+    "peppolBlockReason": "Motivo di blocco Peppol",
     "xrechnung": "XRechnung CIUS 3.0",
     "xrechnungExtension": "Estensione XRechnung",
     "xrechnungCvd": "XRechnung CVD",

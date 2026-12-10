@@ -40,6 +40,7 @@ class ValidationResult(BaseModel):
     peppol_validation_status: StageStatus = "NOT_RUN"
     peppol_release: str | None = None
     peppol_document_type: str | None = None
+    peppol_block_reason: str | None = None
     xrechnung_status: StageStatus = "NOT_RUN"
     xrechnung_extension_status: StageStatus = "NOT_RUN"
     xrechnung_cvd_status: StageStatus = "NOT_RUN"

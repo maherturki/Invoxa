@@ -211,6 +211,7 @@ async def get_conversion_validation(session_id: str):
                     "peppol_validation_status": "NOT_RUN",
                     "peppol_release": None,
                     "peppol_document_type": None,
+                    "peppol_block_reason": None,
                     "xrechnung_status": "NOT_RUN",
                     "xrechnung_extension_status": "NOT_RUN",
                     "xrechnung_cvd_status": "NOT_RUN",

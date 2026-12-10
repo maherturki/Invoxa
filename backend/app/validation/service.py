@@ -690,6 +690,7 @@ def validate_invoice(
     peppol_validation_status: StageStatus = "NOT_RUN"
     peppol_release: str | None = None
     peppol_document_type: str | None = None
+    peppol_block_reason: str | None = None
     xrechnung_status: StageStatus = "NOT_RUN"
     xrechnung_extension_status: StageStatus = "NOT_RUN"
     xrechnung_cvd_status: StageStatus = "NOT_RUN"
@@ -733,6 +734,7 @@ def validate_invoice(
             peppol_validation_status="NOT_RUN",
             peppol_release=None,
             peppol_document_type=None,
+            peppol_block_reason=None,
             xrechnung_status="NOT_RUN",
             xrechnung_extension_status="NOT_RUN",
             xrechnung_cvd_status="NOT_RUN",
@@ -797,6 +799,10 @@ def validate_invoice(
         peppol_validation_status = "UNSUPPORTED"
         peppol_release = "3.1.0"
         peppol_document_type = etree.QName(root).localname
+        peppol_block_reason = (
+            "Official Peppol 3.1.0 validation artifacts are blocked: "
+            "no clear license or NOTICE/redistribution evidence was established."
+        )
     else:
         profile_status = "NOT_APPLICABLE"
         peppol_status = "NOT_APPLICABLE"
@@ -1016,6 +1022,7 @@ def validate_invoice(
         peppol_validation_status=peppol_validation_status,
         peppol_release=peppol_release,
         peppol_document_type=peppol_document_type,
+        peppol_block_reason=peppol_block_reason,
         xrechnung_status=xrechnung_status,
         xrechnung_extension_status=xrechnung_extension_status,
         xrechnung_cvd_status=xrechnung_cvd_status,

@@ -22,7 +22,7 @@ support boundaries.
 | CII D16B XSD | EN 16931 | ConnectingEurope tag `validation-1.3.17`, commit `6e35e0ab8...` | EUPL-1.2; VERIFIED/redistribution recorded | Bundled |
 | EN 16931 UBL/CII XSLT | EN 16931 | 1.3.17 | EUPL-1.2 | Bundled |
 | XRechnung configuration | Germany | KoSIT `v2026-08-31`, commit `b436fc4b...`; XSLT 2.6.0 | Apache-2.0/CEN/EUPL components; commercial review required for redistribution | Bundled |
-| Peppol 3.1.0 rules and code lists | Cross-border | Tag `3.1.0`, commit `35f81dfd...` | Official source; license/NOTICE unclear | Not bundled |
+| Peppol 3.1.0 rules and code lists | Cross-border | Tag `3.1.0`, commit `35f81dfd97a01043af84e4c546686fd6ff824877` | LICENSE_REVIEW_REQUIRED; no clear repository LICENSE/NOTICE/redistribution evidence | Not bundled |
 | Factur-X 1.09.2/ZUGFeRD 2.5.2 | France/Germany | 2026-08-04 joint release | Gated package; redistribution unclear | Not bundled |
 | Factur-X 1.10/ZUGFeRD 2.6 | France/Germany | 2026-12-08 | Gated package; archive/checksum unverified | Not bundled |
 | FatturaPA XSD | Italy | 1.2.4 from 2027-01-11 | Official public download; redistribution unclear | Not bundled |

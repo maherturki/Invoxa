@@ -78,6 +78,7 @@ def test_official_peppol_ubl_fixture_is_exact_but_profile_validation_is_unsuppor
     assert result.peppol_validation_status == "UNSUPPORTED"
     assert result.peppol_release == "3.1.0"
     assert result.peppol_document_type == "Invoice"
+    assert "license" in (result.peppol_block_reason or "").lower()
 
 
 def test_official_peppol_profile02_invoice_is_unsupported_but_identified() -> None:

@@ -3,8 +3,8 @@
 ## Peppol BIS Billing 3.1.0
 
 Status: profile identification only.
-Blockers: redistribution-cleared XSLT/package, exact build provenance and
-checksum verification.
+Blockers: redistribution-cleared XSLT/package, exact build provenance,
+checksum verification and a clear repository LICENSE/NOTICE.
 
 ## NLCIUS/SI-UBL
 
