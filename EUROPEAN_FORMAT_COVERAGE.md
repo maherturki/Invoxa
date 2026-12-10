@@ -25,3 +25,12 @@ Profile 02 identification is implemented.
 
 Factur-X/ZUGFeRD provides exact profile and attachment identification only.
 Profile rules and PDF/A-3 remain unsupported.
+
+## Detailed inventories
+
+- [Country inventory](EUROPEAN_COUNTRY_COVERAGE_INVENTORY.md)
+- [Format and profile catalog](EUROPEAN_FORMAT_PROFILE_CATALOG.md)
+- [Validation artifact catalog](EUROPEAN_VALIDATION_ARTIFACT_CATALOG.md)
+- [Language and localization matrix](EUROPEAN_LANGUAGE_LOCALIZATION_MATRIX.md)
+- [Expansion roadmap](EUROPEAN_EXPANSION_ROADMAP.md)
+- [Architecture gap analysis](EUROPEAN_ARCHITECTURE_GAP_ANALYSIS.md)

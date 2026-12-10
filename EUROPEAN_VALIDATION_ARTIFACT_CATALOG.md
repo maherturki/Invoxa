@@ -1,0 +1,48 @@
+# European Validation Artifact Catalog
+
+**Evidence date:** 2026-12-10
+
+## Classification
+
+- **VERIFIED_REDISTRIBUTABLE**: source, commit/tag, checksum and license are evidenced.
+- **OFFICIAL_REDISTRIBUTION_UNCLEAR**: official source exists but reuse terms are unclear.
+- **RESTRICTED**: redistribution or runtime use is not established.
+- **UNAVAILABLE**: official machine-readable package could not be identified.
+
+## Catalog
+
+| Family/artifact | Country/profile | Version/source | License/classification | INVOXA runtime |
+|---|---|---|---|---|
+| UBL 2.1 schema | Cross-Europe | OASIS UBL 2.1 | VERIFIED_REDIStribution_UNCLEAR, OASIS notice review required | Bundled |
+| CII D16B XSD | EN 16931 | ConnectingEurope tag `validation-1.3.17`, commit `6e35e0ab8...` | EUPL-1.2; VERIFIED/redistribution recorded | Bundled |
+| EN 16931 UBL/CII XSLT | EN 16931 | 1.3.17 | EUPL-1.2 | Bundled |
+| XRechnung configuration | Germany | KoSIT `v2026-08-31`, commit `b436fc4b...`; XSLT 2.6.0 | Apache-2.0/CEN/EUPL components; commercial review required for redistribution | Bundled |
+| Peppol 3.1.0 rules and code lists | Cross-border | Tag `3.1.0`, commit `35f81dfd...` | Official source; license/NOTICE unclear | Not bundled |
+| Factur-X 1.09.2/ZUGFeRD 2.5.2 | France/Germany | 2026-08-04 joint release | Gated package; redistribution unclear | Not bundled |
+| Factur-X 1.10/ZUGFeRD 2.6 | France/Germany | 2026-12-08 | Gated package; archive/checksum unverified | Not bundled |
+| FatturaPA XSD | Italy | 1.2.4 from 2027-01-11 | Official public download; redistribution unclear | Not bundled |
+| ebInterface 6.1 XSD | Austria | Master commit `f7e4e4e...` | Official source; clear repository notice/license not established | Not bundled |
+| KSeF FA(3) | Poland | 2025-06-25 | Official but exact redistribution/rules not verified | Unavailable for runtime |
+| Facturae | Spain | Unknown | Official package not pinned | Unavailable |
+| NLCIUS/SI-UBL | Netherlands | Unknown | Official release package not pinned | Unavailable |
+| OIOUBL/Danish Peppol CIUS | Denmark | OIOUBL unknown; Peppol CIUS 1.17.1 | Package/license review required | Unavailable |
+| EHF | Norway | Unknown | Package/provenance unknown | Unavailable |
+| Finvoice/TEAPPSXML | Finland | Finvoice 3.0 | Public materials; exact machine-readable package/license unknown | Unavailable |
+| CIUS-PT | Portugal | Unknown | Official artifact unknown | Unavailable |
+| ISDOC | Czechia | 6.0.2 archive | Redistribution review required | Unavailable |
+| e-SLOG | Slovenia | 2.0 identified | Exact archive/license unknown | Unavailable |
+| HR CIUS/eRačun | Croatia | Unknown | Exact package unknown | Unavailable |
+| RO_CIUS/RO e-Factura | Romania | Unknown | Exact package unknown | Unavailable |
+
+## Fixture requirements
+
+Future implementations must retain:
+
+- Original filename.
+- Original bytes or precise source commit.
+- SHA-256 checksum.
+- Syntax and document type.
+- Profile.
+- Release/effective date.
+- Expected and actual XSD/Schematron outcome.
+- Official versus synthetic/mutated label.

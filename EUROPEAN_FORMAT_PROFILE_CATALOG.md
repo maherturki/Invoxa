@@ -1,0 +1,52 @@
+# European Format and Profile Catalog
+
+**Evidence date:** 2026-12-10
+
+## Shared standards
+
+| Format/profile | Country scope | Syntax/underlying standard | Document types | Current INVOXA stage | Official source |
+|---|---|---|---|---|---|
+| EN 16931 | EU/EEA | Semantic model with UBL 2.1 and CII D16B bindings | Invoice/CreditNote depending syntax | UBL/CII XSD and Schematron 1.3.17 implemented | [EC artifact registry](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467108974/Registry+of+supporting+artefacts+to+implement+EN16931) |
+| OASIS UBL 2.1 | EU/EEA and national profiles | UBL syntax | Invoice/CreditNote | Parsing and XSD implemented | [OASIS UBL](https://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.html) |
+| UN/CEFACT CII D16B | EU/EEA | CII D16B syntax | Invoice; credit-note support not comprehensively confirmed | Parsing and D16B XSD/EN 1.3.17 implemented | [UNECE](https://unece.org/trade/uncefact) |
+| Peppol BIS Billing 3.0 | Cross-border; many European public/private sectors | UBL 2.1 CIUS | Invoice and CreditNote | Exact identification implemented; validation unsupported | [OpenPeppol](https://docs.peppol.eu/poacc/billing/3.0/) |
+
+## Existing profile implementations
+
+| Profile | Countries | Syntax | Profile ID evidence | INVOXA capability |
+|---|---|---|---|---|
+| XRechnung 3.0.2 | Germany | UBL Invoice/CreditNote and CII D16B | CustomizationID or Guideline ID | UBL Invoice/CreditNote CIUS and CII D16B Invoice; CII CreditNote, CVD and unsupported combinations remain restricted |
+| Peppol BIS 3.1.0 | Cross-border | UBL 2.1 | CustomizationID and ProfileID 01/02 | Identification supported; validation unsupported |
+| Factur-X/ZUGFeRD | France/Germany | CII + PDF/A-3 hybrid | Guideline ID and exact attachment filename | Identification and generic CII parsing; no profile XSD/Schematron/PDF/A-3 |
+| FatturaPA | Italy | FatturaPA XML | `FPA12`/`FPR12` `versione` | Parsing/PDF; national XSD and SdI validation unsupported |
+| ebInterface | Austria | ebInterface XML | 6.1 namespace | Parsing/PDF; national XSD/business rules unsupported |
+
+## National formats requiring future implementation
+
+| Format/profile | Countries | Underlying syntax | Implementation status | Primary blocker |
+|---|---|---|---|---|
+| KSeF FA(3) | Poland | KSeF XML/schema distinct from UBL/CII | UNSUPPORTED | Exact parser/model and clearance API scope |
+| Facturae | Spain | Spanish national XML with XMLDSig/XAdES | UNSUPPORTED | Exact current schema/package and license |
+| NLCIUS/SI-UBL | Netherlands | UBL 2.1 profile | UNSUPPORTED | Exact release and machine-readable rules |
+| OIOUBL/Danish Peppol CIUS | Denmark | UBL; separate OIOUBL legacy profile | UNSUPPORTED | Exact OIOUBL and NemHandel releases |
+| EHF | Norway | Peppol BIS/UBL | UNSUPPORTED | Exact national package and fixture |
+| Finvoice/TEAPPSXML | Finland | National XML | UNSUPPORTED | Exact package and license |
+| Svefaktura | Sweden | National/legacy XML | UNSUPPORTED | Current applicability unknown |
+| CIUS-PT | Portugal | UBL/CII EN CIUS | UNSUPPORTED | Official artifacts unknown |
+| ISDOC | Czechia | ISDOC XML | UNSUPPORTED | Exact XSD/license/parser scope |
+| e-SLOG | Slovenia | UBL/national profile | UNSUPPORTED | Exact release/package |
+| Croatian eRačun/HR CIUS | Croatia | UBL/CII under platform policy | UNSUPPORTED | Exact national CIUS package |
+| RO_CIUS/RO e-Factura | Romania | UBL 2.1 | UNSUPPORTED | Exact machine-readable package |
+| UBL-TR/e-Fatura | Turkey | UBL 2.1 variant | UNSUPPORTED | Tax authority package and document scope |
+| SEF | Serbia | National platform format | UNSUPPORTED | Exact publication and artifacts |
+| FatturaEU | Italy | UBL/CII with Italian SdI constraints | UNSUPPORTED | Machine-readable profile package |
+
+## Capability status interpretation
+
+- **IDENTIFICATION_SUPPORTED**: exact official identifiers can be recognized.
+- **PARSING_SUPPORTED**: source XML can be converted into INVOXA's normalized model.
+- **SOURCE_PRESERVATION_VERIFIED**: tests confirm source values and unmapped fields.
+- **XSD_VALIDATION_SUPPORTED**: an exact pinned XSD stage passes or fails correctly.
+- **EN16931_VALIDATION_SUPPORTED**: official EN rules execute for the syntax.
+- **NATIONAL_RULE_VALIDATION_SUPPORTED**: national/CIUS rules execute separately.
+- **FULLY_TESTED**: official positive/negative fixtures and a documented release exist.

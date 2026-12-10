@@ -27,3 +27,11 @@ capture them. It is not a byte-for-byte XML round-trip model.
 
 A generated PDF is not proof of standards conformance, PDF/A-3 conformance,
 national acceptance, or legal validity.
+
+## European coverage limitations
+
+- The European country inventory is a research baseline, not a verified
+  implementation matrix.
+- Many national mandates, versions and machine-readable artifacts remain
+  unknown or require authority-confirmed updates.
+- Country-specific legal applicability is not implementation approval.
