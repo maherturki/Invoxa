@@ -18,27 +18,27 @@ export const formatGroups = [
   {
     countryKey: "formats.germany",
     formats: [
-      { name: "XRechnung", status: "planned" },
-      { name: "ZUGFeRD", status: "planned" },
+      { name: "XRechnung", status: "partial" },
+      { name: "ZUGFeRD", status: "partial" },
     ],
   },
   {
     countryKey: "formats.france",
     formats: [
-      { name: "Factur-X", status: "planned" },
-      { name: "UBL", status: "planned" },
-      { name: "CII", status: "planned" },
+      { name: "Factur-X", status: "partial" },
+      { name: "UBL", status: "supported" },
+      { name: "CII", status: "supported" },
     ],
   },
   {
     countryKey: "formats.belgium",
     formats: [
-      { name: "Peppol BIS Billing 3.0", status: "planned" },
-      { name: "UBL", status: "planned" },
+      { name: "Peppol BIS Billing 3.0", status: "partial" },
+      { name: "UBL", status: "supported" },
     ],
   },
   {
     countryKey: "formats.italy",
-    formats: [{ name: "FatturaPA", status: "planned" }],
+    formats: [    { name: "FatturaPA", status: "partial" }],
   },
 ] as const;

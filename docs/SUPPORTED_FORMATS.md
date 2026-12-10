@@ -59,7 +59,9 @@ SI-UBL/NLCIUS, Svefaktura, ISDOC, e-SLOG, HR CIUS/eRačun, RO_CIUS, and CIUS-PT.
 Parsing a shared UBL or CII syntax does not make an unsupported national
 profile supported.
 
-INVOXA currently bundles no official XSD, Schematron, XSLT validation, or
-code-list validation packages. See the [European support matrix](FORMAT_PROFILE_SUPPORT_MATRIX.md)
-and [validation artifact inventory](VALIDATION_ARTIFACT_INVENTORY.md) for
-versioned specification evidence and artifact requirements.
+INVOXA bundles pinned official UBL 2.1, CII D16B, EN 16931 1.3.17 and
+XRechnung 3.0.2 runtime artifacts where redistribution is established. Peppol
+3.1.0, Factur-X/ZUGFeRD, FatturaPA national XSD and ebInterface national XSD
+remain identification-only or unsupported until redistributable pinned packages
+are established. See the [European support matrix](FORMAT_PROFILE_SUPPORT_MATRIX.md)
+and [validation artifact inventory](VALIDATION_ARTIFACT_INVENTORY.md).

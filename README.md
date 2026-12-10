@@ -80,17 +80,20 @@ multiple workers.
 Settings may be supplied as environment variables (see
 `backend/.env.example`): upload limit, session TTL, temporary root, PDF page
 margin, rendering timeout, and maximum concurrent render jobs.
+Set `CORS_ORIGINS` to the exact comma-separated browser origins allowed to call
+the backend in non-local deployments.
 
 ## Current implementation and limits
 
 The backend recognizes and parses generic UBL, UN/CEFACT CII, FatturaPA v1.2,
 and ebInterface 6.1 to the extent listed in
-[supported formats](docs/SUPPORTED_FORMATS.md). Profile identifiers can be
-recognized without implementing their validation rules. Official
-schema/profile validation artifacts are not bundled, and every parsed
-document reports `NOT_VALIDATED`. PDF generation renders normalized invoice
-data through a controlled Jinja2 template and Playwright's Chromium. It does
-not modify the source invoice.
+[supported formats](docs/SUPPORTED_FORMATS.md). Parsing is distinct from profile
+conformance. Pinned UBL/CII/EN 16931 and XRechnung stages are implemented where
+documented; Peppol, Factur-X/ZUGFeRD, FatturaPA national XSD and ebInterface
+national XSD remain unsupported or identification-only. PDF generation renders
+normalized invoice data through a controlled Jinja2 template and Playwright's
+Chromium. It does not modify the source invoice or establish legal/compliance
+conformance.
 
 There is no application database, cloud storage, account system, authentication,
 or external document-processing API. Processing uses local temporary sessions

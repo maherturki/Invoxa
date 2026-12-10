@@ -65,7 +65,9 @@ export function FormatsSection() {
                     className="flex items-center justify-between gap-3 text-sm"
                   >
                     <span className="text-[#26332F]">{format.name}</span>
-                    <StatusBadge tone="neutral">{t("planned")}</StatusBadge>
+                    <StatusBadge tone="neutral">
+                      {t(format.status as "supported" | "partial" | "planned")}
+                    </StatusBadge>
                   </li>
                 ))}
               </ul>
