@@ -96,8 +96,11 @@
       <tbody>
         {% for line in invoice.lines %}
         <tr>
-          <td>{{ line.position or loop.index }}</td>
-          <td class="breakable">{{ line.description }}{% if line.tax_rate is not none %}<br><small>{{ labels.tax }}: {{ line.tax_rate|amount }}%</small>{% endif %}</td>
+          <td>{{ line.position }}</td>
+          <td class="breakable">{{ line.description }}
+            {% for identifier in line.product_identifiers %}<br><small>{{ labels.productIdentifiers }}: {{ identifier }}</small>{% endfor %}
+            {% if line.tax_rate is not none %}<br><small>{{ labels.tax }}: {{ line.tax_rate|amount }}%</small>{% endif %}
+          </td>
           <td>{{ line.quantity }}{% if line.unit %} {{ line.unit }}{% endif %}</td>
           <td class="num">{{ line.unit_price|money(invoice.currency) }}</td><td class="num">{{ line.net_amount|money(invoice.currency) }}</td><td class="num">{{ line.tax_amount|money(invoice.currency) }}</td>
         </tr>
@@ -133,14 +136,19 @@
       {% if invoice.totals.amount_due is not none %}<tr><td>{{ labels.dueAmount }}</td><td class="num">{{ invoice.totals.amount_due|money(invoice.currency) }}</td></tr>{% endif %}
     </tbody></table>
 
-    {% if invoice.payment.iban or invoice.payment.bic or invoice.payment.reference or invoice.payment.terms %}
+    {% if invoice.payments or invoice.payment.iban or invoice.payment.bic or invoice.payment.reference or invoice.payment.terms %}
     <h2>{{ labels.payment }}</h2>
-    <div class="panel breakable">
-      {% if invoice.payment.iban %}<p>{{ labels.iban }}: {{ invoice.payment.iban }}</p>{% endif %}
-      {% if invoice.payment.bic %}<p>{{ labels.bic }}: {{ invoice.payment.bic }}</p>{% endif %}
-      {% if invoice.payment.reference %}<p>{{ labels.paymentReference }}: {{ invoice.payment.reference }}</p>{% endif %}
-      {% if invoice.payment.terms %}<p>{{ labels.paymentTerms }}: {{ invoice.payment.terms }}</p>{% endif %}
-    </div>
+    {% set payment_details = invoice.payments if invoice.payments else [invoice.payment] %}
+    {% for payment in payment_details %}
+      {% if payment.iban or payment.bic or payment.reference or payment.terms %}
+      <div class="panel breakable">
+        {% if payment.iban %}<p>{{ labels.iban }}: {{ payment.iban }}</p>{% endif %}
+        {% if payment.bic %}<p>{{ labels.bic }}: {{ payment.bic }}</p>{% endif %}
+        {% if payment.reference %}<p>{{ labels.paymentReference }}: {{ payment.reference }}</p>{% endif %}
+        {% if payment.terms %}<p>{{ labels.paymentTerms }}: {{ payment.terms }}</p>{% endif %}
+      </div>
+      {% endif %}
+    {% endfor %}
     {% endif %}
 
     {% if invoice.notes or invoice.references or invoice.supporting_documents %}

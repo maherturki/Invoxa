@@ -2,6 +2,8 @@ import type {
   DetectionResult,
   InvoicePreviewData,
   Party,
+  Payment,
+  ValidationStatus,
 } from "@/types/invoice";
 
 const API_BASE_URL =
@@ -12,12 +14,13 @@ export interface ConversionResult {
   detection: DetectionResult;
   invoice: InvoicePreviewData;
   demo: false;
-  validationStatus: string;
+  validationStatus: ValidationStatus;
   findings: Array<{
     stage: string;
     severity: string;
     code: string;
     message: string;
+    source_path?: string | null;
   }>;
 }
 
@@ -33,15 +36,46 @@ interface RawParty {
   tax_id?: string | null;
   vat_id?: string | null;
   email?: string | null;
+  phone?: string | null;
+  country_code?: string | null;
+}
+
+interface RawPayment {
+  iban?: string | null;
+  bic?: string | null;
+  reference?: string | null;
+  terms?: string | null;
+}
+
+interface RawDetectionResult {
+  country: string | null;
+  format: string | null;
+  specification: string | null;
+  profile: string | null;
+  version: string | null;
+  syntax: string;
+  hybrid_pdf: boolean;
+  embedded_xml_detected: boolean;
+  confidence: "high" | "medium" | "low";
+  reasons: string[];
+  recognized_syntax: boolean;
+  identified_specification: boolean;
+  identified_profile: boolean;
+  successfully_parsed: boolean;
+  capability_status: DetectionResult["capabilityStatus"];
+  validation_level: DetectionResult["validationLevel"];
+  parser_adapter: string | null;
 }
 
 interface RawInvoice {
   document_title?: string | null;
   invoice_number?: string | null;
+  invoice_type?: string | null;
   issue_date?: string | null;
   due_date?: string | null;
   currency?: string | null;
   purchase_order?: string | null;
+  contract_reference?: string | null;
   seller?: RawParty;
   buyer?: RawParty;
   lines?: Array<{
@@ -53,6 +87,13 @@ interface RawInvoice {
     net_amount?: string | number | null;
     tax_rate?: string | number | null;
     tax_amount?: string | number | null;
+    product_identifiers?: string[];
+  }>;
+  adjustments?: Array<{
+    kind: "discount" | "charge";
+    reason?: string | null;
+    amount?: string | number | null;
+    tax_rate?: string | number | null;
   }>;
   taxes?: Array<{
     category?: string | null;
@@ -66,13 +107,14 @@ interface RawInvoice {
     gross_amount?: string | number | null;
     amount_due?: string | number | null;
   };
-  payment?: {
-    iban?: string | null;
-    bic?: string | null;
-    reference?: string | null;
-    terms?: string | null;
-  };
+  payment?: RawPayment;
+  payments?: RawPayment[];
   notes?: string[];
+  references?: string[];
+  supporting_documents?: Array<{
+    identifier?: string | null;
+    description?: string | null;
+  }>;
   unmapped_fields?: Array<{
     label: string;
     value: string;
@@ -80,12 +122,28 @@ interface RawInvoice {
   }>;
 }
 
+function stringValue(value?: string | number | null): string | undefined {
+  return value === null || value === undefined ? undefined : String(value);
+}
+
 function normalizeParty(party?: RawParty): Party {
   return {
     name: party?.name || undefined,
     address: party?.address_lines || undefined,
-    taxId: party?.tax_id || party?.vat_id || undefined,
+    taxId: party?.tax_id || undefined,
+    vatId: party?.vat_id || undefined,
     email: party?.email || undefined,
+    phone: party?.phone || undefined,
+    countryCode: party?.country_code || undefined,
+  };
+}
+
+function normalizePayment(payment: RawPayment): Payment {
+  return {
+    iban: payment.iban || undefined,
+    bic: payment.bic || undefined,
+    reference: payment.reference || undefined,
+    terms: payment.terms || undefined,
   };
 }
 
@@ -93,10 +151,12 @@ function normalizeInvoice(raw: RawInvoice): InvoicePreviewData {
   return {
     documentTitle: raw.document_title || undefined,
     invoiceNumber: raw.invoice_number || undefined,
+    invoiceType: raw.invoice_type || undefined,
     issueDate: raw.issue_date || undefined,
     dueDate: raw.due_date || undefined,
     currency: raw.currency || undefined,
     purchaseOrder: raw.purchase_order || undefined,
+    contractReference: raw.contract_reference || undefined,
     seller: normalizeParty(raw.seller),
     buyer: normalizeParty(raw.buyer),
     lines: (raw.lines || []).map((line) => ({
@@ -104,68 +164,42 @@ function normalizeInvoice(raw: RawInvoice): InvoicePreviewData {
       description: line.description,
       quantity: line.quantity || undefined,
       unit: line.unit || undefined,
-      unitPrice:
-        line.unit_price === null || line.unit_price === undefined
-          ? undefined
-          : String(line.unit_price),
-      netAmount:
-        line.net_amount === null || line.net_amount === undefined
-          ? undefined
-          : String(line.net_amount),
-      taxRate:
-        line.tax_rate === null || line.tax_rate === undefined
-          ? undefined
-          : String(line.tax_rate),
-      taxAmount:
-        line.tax_amount === null || line.tax_amount === undefined
-          ? undefined
-          : String(line.tax_amount),
+      unitPrice: stringValue(line.unit_price),
+      netAmount: stringValue(line.net_amount),
+      taxRate: stringValue(line.tax_rate),
+      taxAmount: stringValue(line.tax_amount),
+      productIdentifiers: line.product_identifiers || [],
+    })),
+    adjustments: (raw.adjustments || []).map((adjustment) => ({
+      kind: adjustment.kind,
+      reason: adjustment.reason || undefined,
+      amount: stringValue(adjustment.amount),
+      taxRate: stringValue(adjustment.tax_rate),
     })),
     taxes: (raw.taxes || []).map((tax) => ({
       category: tax.category || undefined,
-      taxRate:
-        tax.tax_rate === null || tax.tax_rate === undefined
-          ? undefined
-          : String(tax.tax_rate),
-      taxableAmount:
-        tax.taxable_amount === null || tax.taxable_amount === undefined
-          ? undefined
-          : String(tax.taxable_amount),
-      taxAmount:
-        tax.tax_amount === null || tax.tax_amount === undefined
-          ? undefined
-          : String(tax.tax_amount),
+      taxRate: stringValue(tax.tax_rate),
+      taxableAmount: stringValue(tax.taxable_amount),
+      taxAmount: stringValue(tax.tax_amount),
     })),
     totals: {
-      netAmount:
-        raw.totals?.net_amount === null || raw.totals?.net_amount === undefined
-          ? undefined
-          : String(raw.totals.net_amount),
-      taxAmount:
-        raw.totals?.tax_amount === null || raw.totals?.tax_amount === undefined
-          ? undefined
-          : String(raw.totals.tax_amount),
-      grossAmount:
-        raw.totals?.gross_amount === null ||
-        raw.totals?.gross_amount === undefined
-          ? undefined
-          : String(raw.totals.gross_amount),
-      amountDue:
-        raw.totals?.amount_due === null || raw.totals?.amount_due === undefined
-          ? undefined
-          : String(raw.totals.amount_due),
+      netAmount: stringValue(raw.totals?.net_amount),
+      taxAmount: stringValue(raw.totals?.tax_amount),
+      grossAmount: stringValue(raw.totals?.gross_amount),
+      amountDue: stringValue(raw.totals?.amount_due),
     },
-    payment: raw.payment
-      ? {
-          iban: raw.payment.iban || undefined,
-          bic: raw.payment.bic || undefined,
-          terms: raw.payment.terms || raw.payment.reference || undefined,
-        }
-      : undefined,
+    payment: raw.payment ? normalizePayment(raw.payment) : undefined,
+    payments: (raw.payments || []).map(normalizePayment),
     notes: raw.notes || undefined,
+    references: raw.references || undefined,
+    supportingDocuments: (raw.supporting_documents || []).map((document) => ({
+      identifier: document.identifier || undefined,
+      description: document.description || undefined,
+    })),
     unmappedFields: (raw.unmapped_fields || []).map((field) => ({
       label: field.label,
       value: field.value,
+      sourcePath: field.source_path,
     })),
   };
 }
@@ -194,22 +228,42 @@ export async function requestConversion(
 
   const raw = (await response.json()) as {
     session_id: string;
-    detection: DetectionResult;
+    detection: RawDetectionResult;
     invoice: RawInvoice;
-    validation_status: string;
+    validation_status: ValidationStatus;
     findings: ConversionResult["findings"];
+  };
+  const detection: DetectionResult = {
+    country: raw.detection.country,
+    format: raw.detection.format,
+    specification: raw.detection.specification,
+    profile: raw.detection.profile,
+    version: raw.detection.version,
+    syntax: raw.detection.syntax,
+    hybridPdf: raw.detection.hybrid_pdf,
+    embeddedXmlDetected: raw.detection.embedded_xml_detected,
+    confidence: raw.detection.confidence,
+    reasons: raw.detection.reasons,
+    recognizedSyntax: raw.detection.recognized_syntax,
+    identifiedSpecification: raw.detection.identified_specification,
+    identifiedProfile: raw.detection.identified_profile,
+    successfullyParsed: raw.detection.successfully_parsed,
+    capabilityStatus: raw.detection.capability_status,
+    validationLevel: raw.detection.validation_level,
+    parserAdapter: raw.detection.parser_adapter,
+    processing: raw.detection.successfully_parsed
+      ? "success"
+      : raw.detection.recognized_syntax
+        ? "warning"
+        : "failed",
+    validation: raw.validation_status,
+    warnings: raw.findings
+      .filter((finding) => finding.severity === "warning")
+      .map((finding) => finding.message),
   };
   return {
     sessionId: raw.session_id,
-    detection: {
-      ...raw.detection,
-      format: raw.detection.format,
-      processing: raw.detection.successfully_parsed ? "success" : "warning",
-      validation: raw.validation_status as DetectionResult["validation"],
-      warnings: raw.findings
-        .filter((finding) => finding.severity === "warning")
-        .map((finding) => finding.message),
-    },
+    detection,
     invoice: normalizeInvoice(raw.invoice),
     demo: false,
     validationStatus: raw.validation_status,

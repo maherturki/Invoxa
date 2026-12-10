@@ -1,0 +1,192 @@
+from decimal import Decimal
+
+from app.detection.detector import detect_invoice, parse_xml_secure
+from app.formats.cii import parse_cii
+from app.formats.ebinterface import parse_ebinterface
+from app.formats.fatturapa import parse_fatturapa
+
+UBL_GENERIC = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:ID>INV-1</cbc:ID><cbc:Note>Germany Peppol XRechnung</cbc:Note>
+ <cac:AccountingSupplierParty><cac:Party><cac:PartyName>
+  <cbc:Name>Seller</cbc:Name></cac:PartyName></cac:Party></cac:AccountingSupplierParty>
+ <cac:AccountingCustomerParty><cac:Party><cac:PartyName>
+  <cbc:Name>Buyer</cbc:Name></cac:PartyName></cac:Party></cac:AccountingCustomerParty>
+</Invoice>"""
+
+UBL_PEPPOL = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>
+</Invoice>"""
+
+CII_INVOICE = """<rsm:CrossIndustryInvoice
+ xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
+ xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"
+ xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">
+ <rsm:ExchangedDocument><ram:ID>CII-001</ram:ID><ram:TypeCode>380</ram:TypeCode>
+  <ram:IssueDateTime><udt:DateTimeString format="102">20261209</udt:DateTimeString></ram:IssueDateTime>
+  <ram:IncludedNote><ram:Content>Source note</ram:Content></ram:IncludedNote>
+ </rsm:ExchangedDocument>
+ <rsm:SupplyChainTradeTransaction>
+  <ram:IncludedSupplyChainTradeLineItem>
+   <ram:AssociatedDocumentLineDocument><ram:LineID>1</ram:LineID></ram:AssociatedDocumentLineDocument>
+   <ram:SpecifiedTradeProduct><ram:Name>Café</ram:Name><ram:SellerAssignedID>SKU-01</ram:SellerAssignedID></ram:SpecifiedTradeProduct>
+   <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>12.3400</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
+   <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="C62">2</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
+   <ram:SpecifiedLineTradeSettlement>
+    <ram:ApplicableTradeTax><ram:CategoryCode>S</ram:CategoryCode><ram:RateApplicablePercent>20</ram:RateApplicablePercent><ram:CalculatedAmount>4.936</ram:CalculatedAmount></ram:ApplicableTradeTax>
+    <ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>24.6800</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation>
+    <ram:SpecifiedTradeAllowanceCharge><ram:ChargeIndicator><udt:Indicator>false</udt:Indicator></ram:ChargeIndicator><ram:ActualAmount>1.00</ram:ActualAmount><ram:Reason>Discount</ram:Reason></ram:SpecifiedTradeAllowanceCharge>
+   </ram:SpecifiedLineTradeSettlement>
+  </ram:IncludedSupplyChainTradeLineItem>
+  <ram:ApplicableHeaderTradeAgreement>
+   <ram:SellerTradeParty><ram:Name>Seller</ram:Name><ram:PostalTradeAddress><ram:LineOne>First Street</ram:LineOne><ram:CountryID>AT</ram:CountryID></ram:PostalTradeAddress><ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">ATU123</ram:ID></ram:SpecifiedTaxRegistration></ram:SellerTradeParty>
+   <ram:BuyerTradeParty><ram:Name>Buyer</ram:Name><ram:PostalTradeAddress><ram:LineOne>Second Street</ram:LineOne></ram:PostalTradeAddress></ram:BuyerTradeParty>
+   <ram:BuyerOrderReferencedDocument><ram:IssuerAssignedID>PO-1</ram:IssuerAssignedID></ram:BuyerOrderReferencedDocument>
+  </ram:ApplicableHeaderTradeAgreement>
+  <ram:ApplicableHeaderTradeDelivery><ram:ShipToTradeParty><ram:Name>Delivery destination</ram:Name></ram:ShipToTradeParty></ram:ApplicableHeaderTradeDelivery>
+  <ram:ApplicableHeaderTradeSettlement>
+   <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
+   <ram:SpecifiedTradeSettlementPaymentMeans><ram:PayeePartyCreditorFinancialAccount><ram:IBANID>AT123</ram:IBANID></ram:PayeePartyCreditorFinancialAccount><ram:PaymentReference>PAY-1</ram:PaymentReference></ram:SpecifiedTradeSettlementPaymentMeans>
+   <ram:SpecifiedTradePaymentTerms><ram:Description>Net 30</ram:Description><ram:DueDateDateTime><udt:DateTimeString format="102">20270108</udt:DateTimeString></ram:DueDateDateTime></ram:SpecifiedTradePaymentTerms>
+   <ram:ApplicableTradeTax><ram:CategoryCode>S</ram:CategoryCode><ram:RateApplicablePercent>20</ram:RateApplicablePercent><ram:BasisAmount>24.68</ram:BasisAmount><ram:CalculatedAmount>4.936</ram:CalculatedAmount></ram:ApplicableTradeTax>
+   <ram:SpecifiedTradeSettlementHeaderMonetarySummation><ram:TaxBasisTotalAmount>24.6800</ram:TaxBasisTotalAmount><ram:TaxTotalAmount>4.936</ram:TaxTotalAmount><ram:GrandTotalAmount>29.6160</ram:GrandTotalAmount><ram:DuePayableAmount>29.6160</ram:DuePayableAmount></ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+  </ram:ApplicableHeaderTradeSettlement>
+ </rsm:SupplyChainTradeTransaction>
+</rsm:CrossIndustryInvoice>""".encode("utf-8")
+
+FATTURAPA_INVOICE = b"""<FatturaElettronica xmlns="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" versione="FPR12">
+ <FatturaElettronicaHeader>
+  <CedentePrestatore><DatiAnagrafici><IdFiscaleIVA><IdCodice>IT123</IdCodice></IdFiscaleIVA><Anagrafica><Denominazione>Seller Italia</Denominazione></Anagrafica></DatiAnagrafici><Sede><Indirizzo>Via Uno</Indirizzo><CAP>00100</CAP><Comune>Roma</Comune><Nazione>IT</Nazione></Sede></CedentePrestatore>
+  <CessionarioCommittente><DatiAnagrafici><Anagrafica><Denominazione>Buyer Italia</Denominazione></Anagrafica></DatiAnagrafici><Sede><Indirizzo>Via Due</Indirizzo><Nazione>IT</Nazione></Sede></CessionarioCommittente>
+ </FatturaElettronicaHeader>
+ <FatturaElettronicaBody>
+  <DatiGenerali><DatiGeneraliDocumento><TipoDocumento> TD01 </TipoDocumento><Divisa>EUR</Divisa><Data>2026-12-09</Data><Numero>IT-001</Numero><ImportoTotaleDocumento>29.6160</ImportoTotaleDocumento><Causale>Source note</Causale></DatiGeneraliDocumento><DatiOrdineAcquisto><IdDocumento>PO-IT-1</IdDocumento></DatiOrdineAcquisto></DatiGenerali>
+  <DatiBeniServizi>
+   <DettaglioLinee><NumeroLinea>1</NumeroLinea><Descrizione>Servizio</Descrizione><Quantita>2.0000</Quantita><UnitaMisura>EA</UnitaMisura><PrezzoUnitario>12.3400</PrezzoUnitario><PrezzoTotale>24.6800</PrezzoTotale><AliquotaIVA>20.00</AliquotaIVA><CodiceArticolo><CodiceTipo>SKU</CodiceTipo><CodiceValore>AB-1</CodiceValore></CodiceArticolo><ScontoMaggiorazione><Tipo>SC</Tipo><Importo>1.00</Importo></ScontoMaggiorazione><AltriDatiGestionali><TipoDato>REF</TipoDato><RiferimentoTesto>Original custom value</RiferimentoTesto></AltriDatiGestionali></DettaglioLinee>
+   <DatiRiepilogo><AliquotaIVA>20.00</AliquotaIVA><ImponibileImporto>24.6800</ImponibileImporto><Imposta>4.9360</Imposta></DatiRiepilogo>
+  </DatiBeniServizi>
+  <DatiPagamento><CondizioniPagamento>TP02</CondizioniPagamento><DettaglioPagamento><ModalitaPagamento>MP05</ModalitaPagamento><DataScadenzaPagamento>2027-01-08</DataScadenzaPagamento><IBAN>IT123</IBAN><BIC>BANKIT</BIC><RiferimentoPagamento>REF-IT</RiferimentoPagamento></DettaglioPagamento></DatiPagamento>
+  <Allegati><Allegato><NomeAttachment>terms.pdf</NomeAttachment><DescrizioneAttachment>Contract terms</DescrizioneAttachment></Allegato></Allegati>
+ </FatturaElettronicaBody>
+</FatturaElettronica>"""
+
+EBINTERFACE_INVOICE = """<Invoice xmlns="http://www.ebinterface.at/schema/6p1/" InvoiceCurrency="EUR" DocumentType="Invoice" DocumentTitle="Test invoice" GeneratingSystem="Test system" Language="de">
+ <InvoiceNumber>AT-001</InvoiceNumber><InvoiceDate>2026-12-09</InvoiceDate>
+ <Biller><VATIdentificationNumber>ATU123</VATIdentificationNumber><Address><Name>Seller Austria</Name><Street>Main Street</Street><Town>Wien</Town><ZIP>1010</ZIP><Country CountryCode="AT"/></Address></Biller>
+ <InvoiceRecipient><VATIdentificationNumber>ATU456</VATIdentificationNumber><Address><Name>Buyer Austria</Name></Address></InvoiceRecipient>
+ <Details><ItemList><ListLineItem><PositionNumber>1</PositionNumber><Description>International café</Description><Quantity Unit="C62">2</Quantity><UnitPrice BaseQuantity="1">12.3400</UnitPrice><LineItemAmount>24.6800</LineItemAmount><TaxItem><TaxableAmount>24.6800</TaxableAmount><TaxPercent TaxCategoryCode="S">20</TaxPercent><TaxAmount>4.936</TaxAmount><Comment>Source tax comment</Comment></TaxItem><ArticleNumber ArticleNumberType="EAN">900123</ArticleNumber><AdditionalInformation>Unmodeled line data</AdditionalInformation></ListLineItem></ItemList></Details>
+ <Tax><TaxItem><TaxPercent TaxCategoryCode="S">20</TaxPercent><TaxableAmount>24.6800</TaxableAmount><TaxAmount>4.936</TaxAmount></TaxItem></Tax>
+ <PaymentMethod><UniversalBankTransaction><PaymentReference>AT-REF</PaymentReference><BeneficiaryAccount><IBAN>AT123</IBAN><BIC>BKAUATWW</BIC></BeneficiaryAccount></UniversalBankTransaction></PaymentMethod>
+ <TotalGrossAmount>29.6160</TotalGrossAmount><PrepaidAmount>0.00</PrepaidAmount><PayableAmount>29.6160</PayableAmount>
+ <AdditionalInformation><Information>Original extra content</Information></AdditionalInformation>
+</Invoice>""".encode("utf-8")
+
+
+def test_ubl_detection_uses_profile_identifiers_not_invoice_text() -> None:
+    generic, _ = detect_invoice(UBL_GENERIC)
+    peppol, _ = detect_invoice(UBL_PEPPOL)
+
+    assert generic.format == "UBL XML"
+    assert generic.country is None
+    assert generic.profile is None
+    assert generic.version is None
+    assert generic.parser_adapter == "ubl"
+    assert peppol.specification == "Peppol BIS Billing"
+    assert peppol.version == "3.0"
+    assert peppol.identified_profile is True
+    assert peppol.capability_status == "PARTIALLY_SUPPORTED"
+
+
+def test_cii_parser_scopes_values_and_preserves_source_precision() -> None:
+    invoice = parse_cii(parse_xml_secure(CII_INVOICE))
+
+    assert invoice.invoice_number == "CII-001"
+    assert invoice.issue_date == "20261209"
+    assert invoice.due_date == "20270108"
+    assert invoice.seller.name == "Seller"
+    assert invoice.seller.address_lines == ["First Street"]
+    assert invoice.seller.country_code == "AT"
+    assert invoice.seller.vat_id == "ATU123"
+    assert invoice.buyer.name == "Buyer"
+    assert invoice.lines[0].description == "Café"
+    assert invoice.lines[0].unit_price == Decimal("12.3400")
+    assert invoice.lines[0].net_amount == Decimal("24.6800")
+    assert invoice.payment.iban == "AT123"
+    assert invoice.payment.reference == "PAY-1"
+    assert invoice.payments[0].iban == "AT123"
+    assert invoice.adjustments[0].kind == "discount"
+    assert invoice.totals.gross_amount == Decimal("29.6160")
+    assert invoice.unmapped_fields[0].label == "ApplicableHeaderTradeDelivery"
+
+
+def test_fatturapa_parser_preserves_party_line_and_extra_values() -> None:
+    detection, _ = detect_invoice(FATTURAPA_INVOICE)
+    invoice = parse_fatturapa(parse_xml_secure(FATTURAPA_INVOICE))
+
+    assert detection.profile == "FPR12"
+    assert detection.version == "1.2"
+    assert invoice.invoice_number == "IT-001"
+    assert invoice.invoice_type == " TD01 "
+    assert invoice.seller.name == "Seller Italia"
+    assert invoice.seller.vat_id == "IT123"
+    assert invoice.buyer.name == "Buyer Italia"
+    assert invoice.purchase_order == "PO-IT-1"
+    assert invoice.lines[0].unit_price == Decimal("12.3400")
+    assert invoice.lines[0].product_identifiers == ["SKU:AB-1"]
+    assert invoice.adjustments[0].amount == Decimal("1.00")
+    assert invoice.taxes[0].tax_amount == Decimal("4.9360")
+    assert invoice.payment.iban == "IT123"
+    assert invoice.due_date == "2027-01-08"
+    assert invoice.supporting_documents[0].identifier == "terms.pdf"
+    assert any(
+        "Original custom value" in field.value for field in invoice.unmapped_fields
+    )
+
+
+def test_ebinterface_61_parser_and_detection_retain_unmapped_content() -> None:
+    detection, _ = detect_invoice(EBINTERFACE_INVOICE)
+    invoice = parse_ebinterface(parse_xml_secure(EBINTERFACE_INVOICE))
+
+    assert detection.format == "ebInterface"
+    assert detection.version == "6.1"
+    assert detection.parser_adapter == "ebinterface"
+    assert invoice.invoice_number == "AT-001"
+    assert invoice.document_title == "Test invoice"
+    assert invoice.seller.name == "Seller Austria"
+    assert invoice.seller.country_code == "AT"
+    assert invoice.lines[0].description == "International café"
+    assert invoice.lines[0].unit_price == Decimal("12.3400")
+    assert invoice.lines[0].tax_rate == Decimal("20")
+    assert invoice.taxes[0].taxable_amount == Decimal("24.6800")
+    assert invoice.payment.iban == "AT123"
+    assert invoice.totals.amount_due == Decimal("29.6160")
+    assert any(
+        field.label == "AdditionalInformation" for field in invoice.unmapped_fields
+    )
+    assert any(
+        field.label == "UnitPrice.BaseQuantity" for field in invoice.unmapped_fields
+    )
+    assert any(field.label == "PrepaidAmount" for field in invoice.unmapped_fields)
+
+
+def test_ebinterface_older_version_is_recognized_but_not_dispatched() -> None:
+    source = b'<Invoice xmlns="http://www.ebinterface.at/schema/6p0/"/>'
+    detection, _ = detect_invoice(source)
+
+    assert detection.recognized_syntax is True
+    assert detection.version == "6.0"
+    assert detection.parser_adapter is None
+    assert detection.capability_status == "NOT_SUPPORTED"
+
+
+def test_xml_parser_does_not_resolve_external_entities() -> None:
+    source = b"""<!DOCTYPE Invoice [<!ENTITY external SYSTEM "http://127.0.0.1:9/private">]>
+    <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+      xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+      <cbc:Note>&external;</cbc:Note>
+    </Invoice>"""
+    root = parse_xml_secure(source)
+
+    assert root[0].text is None

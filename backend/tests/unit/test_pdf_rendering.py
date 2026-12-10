@@ -13,6 +13,8 @@ from app.normalization.invoice_model import (
     InvoiceModel,
     MonetaryTotals,
     Party,
+    Payment,
+    UnmappedField,
 )
 from app.rendering.pdf_generator import (
     LABELS,
@@ -37,6 +39,7 @@ def sample_invoice() -> InvoiceModel:
                 unit_price=Decimal("1234.5000"),
                 net_amount=Decimal("1234.5000"),
                 tax_rate=Decimal("21.00"),
+                product_identifiers=["EAN:900123"],
             )
         ],
         totals=MonetaryTotals(
@@ -45,6 +48,17 @@ def sample_invoice() -> InvoiceModel:
             gross_amount=Decimal("1493.7450"),
             amount_due=Decimal("1493.7450"),
         ),
+        payments=[
+            Payment(iban="AT123", reference="PAY-1"),
+            Payment(iban="DE456", reference="PAY-2"),
+        ],
+        unmapped_fields=[
+            UnmappedField(
+                label="Extra",
+                value="<source>Keep & show</source>",
+                source_path="/Invoice/Extra",
+            )
+        ],
     )
 
 
@@ -60,6 +74,8 @@ def test_template_escapes_invoice_content_and_formats_decimals() -> None:
     assert "&lt;img" in html
     assert "&lt;script&gt;" in html
     assert '<img src="https://invalid.example/pixel"' not in html
+    assert "&lt;source&gt;Keep &amp; show&lt;/source&gt;" in html
+    assert "<source>Keep & show</source>" not in html
     assert "1234.5000 EUR" in html
     assert "script-src 'none'" in html
     assert "connect-src 'none'" in html
@@ -75,15 +91,19 @@ def test_chromium_generates_valid_unicode_pdfs_in_all_languages() -> None:
                 pdf = await renderer.render(sample_invoice(), language)
                 reader = PdfReader(BytesIO(pdf))
                 assert pdf.startswith(b"%PDF-")
-                assert len(reader.pages) == 1
+                assert len(reader.pages) >= 1
                 assert round(reader.pages[0].mediabox.width) == 595
                 assert round(reader.pages[0].mediabox.height) == 842
-                text = reader.pages[0].extract_text()
+                text = "\n".join(page.extract_text() for page in reader.pages)
                 assert labels["invoice"] in text
                 assert "Zoë García" in text
                 assert "Café service" in text
+                assert "900123" in text
+                assert "AT123" in text
+                assert "DE456" in text
+                assert "Keep & show" in text
                 assert "1234.5000 EUR" in text
-                assert "1 / 1" in text
+                assert f"{len(reader.pages)} / {len(reader.pages)}" in text
             assert renderer._browser is browser
         finally:
             await renderer.close()

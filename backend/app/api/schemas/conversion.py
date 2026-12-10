@@ -1,14 +1,19 @@
 from pydantic import BaseModel
 
-from app.normalization.invoice_model import DetectionResult, InvoiceModel
+from app.normalization.invoice_model import (
+    DetectionResult,
+    InvoiceModel,
+    ValidationFinding,
+    ValidationStatus,
+)
 
 
 class ConversionResponse(BaseModel):
     session_id: str
     detection: DetectionResult
     invoice: InvoiceModel
-    validation_status: str
-    findings: list[dict]
+    validation_status: ValidationStatus
+    findings: list[ValidationFinding]
 
 
 class PdfRequest(BaseModel):

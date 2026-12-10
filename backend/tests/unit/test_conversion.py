@@ -20,6 +20,25 @@ UBL_INVOICE = b"""<?xml version="1.0" encoding="UTF-8"?>
  <cac:InvoiceLine><cbc:ID>1</cbc:ID><cbc:InvoicedQuantity>2</cbc:InvoicedQuantity><cbc:LineExtensionAmount currencyID="EUR">100.00</cbc:LineExtensionAmount><cac:Item><cbc:Description>Consulting service</cbc:Description></cac:Item><cac:Price><cbc:PriceAmount currencyID="EUR">50.00</cbc:PriceAmount></cac:Price></cac:InvoiceLine>
 </Invoice>"""
 
+CII_INVOICE = b"""<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
+ xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100">
+ <rsm:ExchangedDocument><ram:ID>CII-API-1</ram:ID></rsm:ExchangedDocument>
+ <rsm:SupplyChainTradeTransaction>
+  <ram:ApplicableHeaderTradeAgreement><ram:SellerTradeParty><ram:Name>Seller</ram:Name></ram:SellerTradeParty><ram:BuyerTradeParty><ram:Name>Buyer</ram:Name></ram:BuyerTradeParty></ram:ApplicableHeaderTradeAgreement>
+  <ram:ApplicableHeaderTradeSettlement><ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode><ram:SpecifiedTradeSettlementHeaderMonetarySummation><ram:GrandTotalAmount>1.00</ram:GrandTotalAmount></ram:SpecifiedTradeSettlementHeaderMonetarySummation></ram:ApplicableHeaderTradeSettlement>
+ </rsm:SupplyChainTradeTransaction>
+</rsm:CrossIndustryInvoice>"""
+
+FATTURAPA_INVOICE = b"""<FatturaElettronica xmlns="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" versione="FPA12">
+ <FatturaElettronicaHeader/>
+ <FatturaElettronicaBody><DatiGenerali><DatiGeneraliDocumento><Numero>FPA-API-1</Numero></DatiGeneraliDocumento></DatiGenerali></FatturaElettronicaBody>
+</FatturaElettronica>"""
+
+EBINTERFACE_INVOICE = b"""<Invoice xmlns="http://www.ebinterface.at/schema/6p1/" InvoiceCurrency="EUR">
+ <InvoiceNumber>EBI-API-1</InvoiceNumber><Biller/><InvoiceRecipient/>
+ <Details/><TotalGrossAmount>1.00</TotalGrossAmount>
+</Invoice>"""
+
 
 def test_ubl_conversion_and_pdf() -> None:
     with TestClient(app) as client:
@@ -30,10 +49,13 @@ def test_ubl_conversion_and_pdf() -> None:
         assert response.status_code == 200
         body = response.json()
         assert body["detection"]["recognized_syntax"] is True
-        assert body["detection"]["syntax"] == "UBL 2.1"
+        assert body["detection"]["syntax"] == "UBL"
+        assert body["detection"]["capability_status"] == "PARSING_AND_PDF_TESTED"
+        assert body["detection"]["validation_level"] == "NOT_VALIDATED"
         assert body["invoice"]["invoice_number"] == "INV-2026-001"
         assert body["invoice"]["lines"][0]["description"] == "Consulting service"
         assert body["validation_status"] == "valid_with_warnings"
+        assert body["findings"][0]["code"] == "OFFICIAL_VALIDATION_UNAVAILABLE"
 
         pdf_response = client.post(
             f"/api/conversions/{body['session_id']}/pdf",
@@ -68,6 +90,40 @@ def test_malformed_xml_is_parsing_failed() -> None:
         )
         assert response.status_code == 200
         assert response.json()["validation_status"] == "parsing_failed"
+
+
+def test_conversion_dispatches_registered_cii_and_national_adapters() -> None:
+    with TestClient(app) as client:
+        for data, filename, expected_number, adapter in (
+            (CII_INVOICE, "cii.xml", "CII-API-1", "cii"),
+            (FATTURAPA_INVOICE, "fatturapa.xml", "FPA-API-1", "fatturapa"),
+            (EBINTERFACE_INVOICE, "ebinterface.xml", "EBI-API-1", "ebinterface"),
+        ):
+            response = client.post(
+                "/api/conversions",
+                files={"file": (filename, data, "application/xml")},
+            )
+            assert response.status_code == 200
+            body = response.json()
+            assert body["detection"]["parser_adapter"] == adapter
+            assert body["detection"]["successfully_parsed"] is True
+            assert body["detection"]["validation_level"] == "NOT_VALIDATED"
+            assert body["invoice"]["invoice_number"] == expected_number
+
+
+def test_unsupported_ebinterface_version_is_not_parsed() -> None:
+    source = b'<Invoice xmlns="http://www.ebinterface.at/schema/6p0/"/>'
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/conversions",
+            files={"file": ("old.xml", source, "application/xml")},
+        )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["validation_status"] == "unsupported_format"
+    assert body["detection"]["version"] == "6.0"
+    assert body["detection"]["successfully_parsed"] is False
 
 
 def test_upload_limit_rejects_oversized_documents() -> None:

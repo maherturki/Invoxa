@@ -3,18 +3,28 @@ from pathlib import PurePath
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import Response
+from lxml import etree
+from pydantic import ValidationError
 
 from app.api.schemas.conversion import ConversionResponse, PdfRequest
 from app.core.config import settings
 from app.detection.detector import detect_invoice, parse_xml_secure
+from app.formats.base import InvoiceParser
 from app.formats.cii import parse_cii
+from app.formats.ebinterface import parse_ebinterface
 from app.formats.fatturapa import parse_fatturapa
 from app.formats.ubl import parse_ubl
-from app.normalization.invoice_model import InvoiceModel
+from app.normalization.invoice_model import InvoiceModel, ValidationFinding
 from app.rendering.pdf_generator import PdfRenderError, generate_pdf
 from app.storage.sessions import SessionStore
 
 router = APIRouter(prefix="/api/conversions", tags=["conversions"])
+PARSER_ADAPTERS: dict[str, InvoiceParser] = {
+    "ubl": parse_ubl,
+    "cii": parse_cii,
+    "fatturapa": parse_fatturapa,
+    "ebinterface": parse_ebinterface,
+}
 store = SessionStore(
     root=settings.temp_root or None,
     ttl_seconds=settings.session_ttl_seconds,
@@ -38,7 +48,7 @@ async def create_conversion(file: UploadFile = File(...)):  # noqa: B008
     if not data:
         raise HTTPException(status_code=400, detail="The uploaded file is empty.")
     detection, xml_data = detect_invoice(data)
-    if not detection.recognized_syntax:
+    if not detection.recognized_syntax or detection.parser_adapter is None:
         malformed = any("Malformed XML" in reason for reason in detection.reasons)
         status = "parsing_failed" if malformed else "unsupported_format"
         message = (
@@ -46,49 +56,51 @@ async def create_conversion(file: UploadFile = File(...)):  # noqa: B008
             if malformed
             else "The invoice syntax was not recognized or is not a supported implementation."
         )
+        finding = ValidationFinding(
+            stage="syntax" if malformed else "unsupported",
+            severity="error" if malformed else "warning",
+            code="PARSE_FAILED" if malformed else "FORMAT_NOT_SUPPORTED",
+            message=message,
+        )
         session = store.create(
-            file.filename or "invoice.bin", data, InvoiceModel(), detection, status, []
+            file.filename or "invoice.bin",
+            data,
+            InvoiceModel(),
+            detection,
+            status,
+            [finding.model_dump()],
         )
         return ConversionResponse(
             session_id=session.id,
             detection=detection,
             invoice=InvoiceModel(),
             validation_status=status,
-            findings=[
-                {
-                    "stage": "syntax" if malformed else "unsupported",
-                    "severity": "error" if malformed else "warning",
-                    "code": "PARSE_FAILED" if malformed else "FORMAT_NOT_SUPPORTED",
-                    "message": message,
-                }
-            ],
+            findings=[finding],
         )
     try:
         root = parse_xml_secure(xml_data)
-        if detection.syntax == "UBL 2.1":
-            invoice = parse_ubl(root)
-        elif detection.syntax == "UN/CEFACT CII":
-            invoice = parse_cii(root)
-        elif detection.syntax == "FatturaPA":
-            invoice = parse_fatturapa(root)
-        else:
-            raise ValueError("Unsupported parsed syntax")
+        parser = PARSER_ADAPTERS.get(detection.parser_adapter)
+        if parser is None:
+            raise ValueError("No parser adapter is registered for the detected syntax.")
+        invoice = parser(root)
         detection.successfully_parsed = True
-        findings = [
-            {
-                "stage": "unsupported",
-                "severity": "warning",
-                "code": "OFFICIAL_VALIDATION_UNAVAILABLE",
-                "message": "Official XSD/Schematron validation artifacts are not installed for this profile.",
-            }
-        ]
+        finding = ValidationFinding(
+            stage="unsupported",
+            severity="warning",
+            code="OFFICIAL_VALIDATION_UNAVAILABLE",
+            message=(
+                "Parsing succeeded, but no XSD, Schematron, or profile validation "
+                "was performed."
+            ),
+        )
+        findings = [finding]
         session = store.create(
             file.filename or "invoice.xml",
             data,
             invoice,
             detection,
             "valid_with_warnings",
-            findings,
+            [item.model_dump() for item in findings],
         )
         return ConversionResponse(
             session_id=session.id,
@@ -97,22 +109,22 @@ async def create_conversion(file: UploadFile = File(...)):  # noqa: B008
             validation_status="valid_with_warnings",
             findings=findings,
         )
-    except Exception:
-        findings = [
-            {
-                "stage": "syntax",
-                "severity": "error",
-                "code": "PARSE_FAILED",
-                "message": "The invoice could not be parsed safely.",
-            }
-        ]
+    except (ValueError, etree.XMLSyntaxError, ValidationError):
+        detection.successfully_parsed = False
+        finding = ValidationFinding(
+            stage="syntax",
+            severity="error",
+            code="PARSE_FAILED",
+            message="The invoice could not be parsed safely.",
+        )
+        findings = [finding]
         session = store.create(
             file.filename or "invoice.bin",
             data,
             InvoiceModel(),
             detection,
             "parsing_failed",
-            findings,
+            [item.model_dump() for item in findings],
         )
         return ConversionResponse(
             session_id=session.id,

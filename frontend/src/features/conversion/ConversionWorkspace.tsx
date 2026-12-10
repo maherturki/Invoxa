@@ -135,14 +135,17 @@ export function ConversionWorkspace() {
     setDownloaded(true);
   }
 
-  const validationLabel = result?.detection.validation
+  const capabilityLabel = result?.detection.capabilityStatus
     ? {
-        valid: validation("valid"),
-        valid_with_warnings: validation("validWithWarnings"),
-        validation_failed: validation("validationFailed"),
-        unsupported_format: validation("unsupported"),
-        parsing_failed: validation("parsingFailed"),
-      }[result.detection.validation]
+        DETECTED: validation("detectedOnly"),
+        PARSING_SUPPORTED: validation("parseSupported"),
+        PARSING_AND_PDF_TESTED: validation("parseSupported"),
+        PARTIALLY_SUPPORTED: validation("partiallySupported"),
+        NOT_SUPPORTED: validation("unsupportedCapability"),
+      }[result.detection.capabilityStatus]
+    : "";
+  const validationLabel = result
+    ? validation("notValidated")
     : "";
 
   return (
@@ -209,13 +212,14 @@ export function ConversionWorkspace() {
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <StatusBadge
                 tone={
-                  result.detection.processing === "success"
+                  result.detection.successfullyParsed
                     ? "success"
                     : "warning"
                 }
               >
-                {validationLabel}
+                {capabilityLabel}
               </StatusBadge>
+              <StatusBadge tone="warning">{validationLabel}</StatusBadge>
             </div>
             <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
               {[
@@ -232,12 +236,6 @@ export function ConversionWorkspace() {
                 </div>
               ))}
             </dl>
-            {result.detection.error && (
-              <p className="mt-4 flex items-start gap-2 border-t border-[#EEF1EF] pt-4 text-sm text-[#65736D]">
-                <AlertCircle className="mt-0.5 size-4 shrink-0 text-[#A52A2A]" />
-                {result.detection.error}
-              </p>
-            )}
           </div>
 
           <InvoicePreview invoice={result.invoice} />

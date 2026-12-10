@@ -3,10 +3,33 @@ from io import BytesIO
 from lxml import etree
 from pypdf import PdfReader
 
-from app.normalization.invoice_model import DetectionResult
+from app.normalization.invoice_model import CapabilityStatus, DetectionResult
+from app.profiles.registry import REGISTRY, FormatRegistryEntry
 
 UBL_ROOTS = {"Invoice", "CreditNote"}
 CII_ROOTS = {"CrossIndustryInvoice"}
+UBL_NAMESPACE_PREFIX = "urn:oasis:names:specification:ubl:schema:xsd:"
+CII_NAMESPACE_PREFIX = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:"
+PEPPOL_CUSTOMIZATION_ID = (
+    "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
+)
+EN16931_CUSTOMIZATION_ID = "urn:cen.eu:en16931:2017"
+XRECHNUNG_CUSTOMIZATION_PREFIX = (
+    "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_"
+)
+XRECHNUNG_GUIDELINE_PREFIX = "urn:xeinkauf.de:kosit:xrechnung_"
+FATTURAPA_NAMESPACE = "http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2"
+EBINTERFACE_NAMESPACE_PREFIX = "http://www.ebinterface.at/schema/"
+
+
+def _registry_entry(format_name: str) -> FormatRegistryEntry:
+    entry = next(
+        (item for item in REGISTRY if item.format_name == format_name),
+        None,
+    )
+    if entry is None:
+        raise RuntimeError(f"No format registry entry exists for {format_name}.")
+    return entry
 
 
 def parse_xml_secure(data: bytes) -> etree._Element:
@@ -20,173 +43,347 @@ def parse_xml_secure(data: bytes) -> etree._Element:
     return etree.fromstring(data, parser)
 
 
-def local_name(tag: str) -> str:
-    return etree.QName(tag).localname
+def _direct_child(parent: etree._Element | None, name: str) -> etree._Element | None:
+    if parent is None:
+        return None
+    return next(
+        (
+            node
+            for node in parent
+            if isinstance(node.tag, str) and etree.QName(node).localname == name
+        ),
+        None,
+    )
+
+
+def _text(parent: etree._Element | None, name: str) -> str | None:
+    node = _direct_child(parent, name)
+    if node is None or node.text is None:
+        return None
+    value = node.text.strip()
+    return value or None
+
+
+def _detection(
+    *,
+    syntax: str,
+    reasons: list[str],
+    confidence: str,
+    recognized_syntax: bool,
+    format_name: str | None = None,
+    specification: str | None = None,
+    profile: str | None = None,
+    version: str | None = None,
+    country: str | None = None,
+    hybrid_pdf: bool = False,
+    parser_adapter: str | None = None,
+    capability_status: CapabilityStatus = "NOT_SUPPORTED",
+    identified_specification: bool = False,
+    identified_profile: bool = False,
+) -> DetectionResult:
+    return DetectionResult(
+        country=country,
+        format=format_name,
+        specification=specification,
+        profile=profile,
+        version=version,
+        syntax=syntax,
+        hybrid_pdf=hybrid_pdf,
+        embedded_xml_detected=hybrid_pdf,
+        confidence=confidence,
+        reasons=reasons,
+        recognized_syntax=recognized_syntax,
+        identified_specification=identified_specification,
+        identified_profile=identified_profile,
+        successfully_parsed=False,
+        capability_status=capability_status,
+        validation_level="NOT_VALIDATED",
+        parser_adapter=parser_adapter,
+    )
 
 
 def extract_hybrid_xml(data: bytes) -> tuple[bytes | None, list[str]]:
-    reasons: list[str] = []
     if not data.startswith(b"%PDF"):
-        return None, reasons
+        return None, []
     try:
         reader = PdfReader(BytesIO(data), strict=True)
-        names = reader.attachments
-        for name, content in names:
-            if name.lower().endswith(".xml") or content[:1] in (b"<", b"\xef"):
-                if len(content) > 25 * 1024 * 1024:
-                    continue
-                reasons.append("Embedded XML attachment detected")
-                return content, reasons
+        for name, content in reader.attachments:
+            if len(content) > 25 * 1024 * 1024:
+                continue
+            if name.lower().endswith(".xml") or content.lstrip().startswith(b"<"):
+                return content, ["Embedded XML attachment detected"]
     except Exception:
         return None, ["Invalid or malformed PDF/A-3"]
     return None, ["No embedded XML attachment detected"]
 
 
+def _detect_ubl(
+    root: etree._Element, *, hybrid_pdf: bool, reasons: list[str]
+) -> DetectionResult:
+    root_name = etree.QName(root).localname
+    namespace = etree.QName(root).namespace or ""
+    expected_suffix = f":{root_name}-2"
+    if not namespace.startswith(UBL_NAMESPACE_PREFIX) or not namespace.endswith(
+        expected_suffix
+    ):
+        return _detection(
+            syntax="unknown",
+            reasons=reasons + ["UBL-like root has an unrecognized namespace"],
+            confidence="low",
+            recognized_syntax=False,
+            hybrid_pdf=hybrid_pdf,
+        )
+
+    customization_id = _text(root, "CustomizationID")
+    if customization_id == PEPPOL_CUSTOMIZATION_ID:
+        entry = _registry_entry("Peppol BIS Billing")
+        return _detection(
+            syntax="UBL",
+            format_name="Peppol BIS Billing",
+            specification="Peppol BIS Billing",
+            profile=customization_id,
+            version="3.0",
+            reasons=reasons + ["Exact Peppol BIS Billing 3.0 identifier recognized"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            identified_specification=True,
+            identified_profile=True,
+        )
+    if customization_id and customization_id.startswith(XRECHNUNG_CUSTOMIZATION_PREFIX):
+        entry = _registry_entry("XRechnung UBL")
+        profile_version = customization_id.removeprefix(XRECHNUNG_CUSTOMIZATION_PREFIX)
+        return _detection(
+            country="Germany",
+            syntax="UBL",
+            format_name="XRechnung UBL",
+            specification="XRechnung",
+            profile=customization_id,
+            version=profile_version or None,
+            reasons=reasons + ["XRechnung UBL customization identifier recognized"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            identified_specification=True,
+            identified_profile=True,
+        )
+    if customization_id == EN16931_CUSTOMIZATION_ID:
+        entry = _registry_entry("EN 16931 UBL")
+        return _detection(
+            syntax="UBL",
+            format_name="EN 16931 UBL",
+            specification="EN 16931",
+            profile=customization_id,
+            reasons=reasons + ["EN 16931 UBL customization identifier recognized"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            identified_specification=True,
+            identified_profile=True,
+        )
+
+    entry = _registry_entry("UBL XML")
+    return _detection(
+        syntax="UBL",
+        format_name="UBL XML",
+        reasons=reasons + ["UBL root and namespace recognized"],
+        confidence="high",
+        recognized_syntax=True,
+        hybrid_pdf=hybrid_pdf,
+        parser_adapter=entry.parser_adapter,
+        capability_status=entry.capability_status,
+    )
+
+
+def _detect_cii(
+    root: etree._Element, *, hybrid_pdf: bool, reasons: list[str]
+) -> DetectionResult:
+    namespace = etree.QName(root).namespace or ""
+    if not namespace.startswith(CII_NAMESPACE_PREFIX):
+        return _detection(
+            syntax="unknown",
+            reasons=reasons + ["CII-like root has an unrecognized namespace"],
+            confidence="low",
+            recognized_syntax=False,
+            hybrid_pdf=hybrid_pdf,
+        )
+
+    context = _direct_child(root, "ExchangedDocumentContext")
+    guideline = _direct_child(context, "GuidelineSpecifiedDocumentContextParameter")
+    guideline_id = _text(guideline, "ID") if guideline is not None else None
+    if guideline_id == EN16931_CUSTOMIZATION_ID:
+        entry = _registry_entry("EN 16931 CII")
+        return _detection(
+            syntax="UN/CEFACT CII",
+            format_name="EN 16931 CII",
+            specification="EN 16931",
+            profile=guideline_id,
+            reasons=reasons + ["EN 16931 CII guideline identifier recognized"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            identified_specification=True,
+            identified_profile=True,
+        )
+    if guideline_id and guideline_id.startswith(XRECHNUNG_GUIDELINE_PREFIX):
+        entry = _registry_entry("XRechnung CII")
+        profile_version = guideline_id.removeprefix(XRECHNUNG_GUIDELINE_PREFIX)
+        return _detection(
+            country="Germany",
+            syntax="UN/CEFACT CII",
+            format_name="XRechnung CII",
+            specification="XRechnung",
+            profile=guideline_id,
+            version=profile_version or None,
+            reasons=reasons + ["XRechnung CII guideline identifier recognized"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            identified_specification=True,
+            identified_profile=True,
+        )
+    if guideline_id and (
+        guideline_id.startswith("urn:factur-x.eu:")
+        or guideline_id.startswith("urn:ferd:CrossIndustryDocument:")
+    ):
+        entry = _registry_entry("Factur-X/ZUGFeRD CII")
+        return _detection(
+            syntax="UN/CEFACT CII",
+            format_name="Factur-X/ZUGFeRD CII",
+            specification="Factur-X/ZUGFeRD",
+            profile=guideline_id,
+            reasons=reasons + ["Factur-X/ZUGFeRD guideline identifier recognized"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            identified_specification=True,
+            identified_profile=True,
+        )
+
+    entry = _registry_entry("UN/CEFACT CII")
+    return _detection(
+        syntax="UN/CEFACT CII",
+        format_name="UN/CEFACT CII",
+        reasons=reasons + ["CII root and namespace recognized"],
+        confidence="high",
+        recognized_syntax=True,
+        hybrid_pdf=hybrid_pdf,
+        parser_adapter=entry.parser_adapter,
+        capability_status=entry.capability_status,
+    )
+
+
 def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
-    hybrid = data.startswith(b"%PDF")
+    hybrid_pdf = data.startswith(b"%PDF")
     xml_data = data
     reasons: list[str] = []
-    if hybrid:
-        extracted, reasons = extract_hybrid_xml(data)
-        if extracted is None:
-            return DetectionResult(
-                country=None,
-                format=None,
-                specification=None,
-                profile=None,
-                version=None,
-                syntax="unknown",
-                hybrid_pdf=True,
-                confidence="low",
-                reasons=reasons,
-                recognized_syntax=False,
-                identified_specification=False,
-                identified_profile=False,
-                successfully_parsed=False,
-            ), data
-        xml_data = extracted
+    if hybrid_pdf:
+        xml_data, reasons = extract_hybrid_xml(data)
+        if xml_data is None:
+            return (
+                _detection(
+                    syntax="unknown",
+                    reasons=reasons,
+                    confidence="low",
+                    recognized_syntax=False,
+                    hybrid_pdf=True,
+                ),
+                data,
+            )
 
     try:
         root = parse_xml_secure(xml_data)
     except etree.XMLSyntaxError as exc:
-        return DetectionResult(
-            country=None,
-            format=None,
-            specification=None,
-            profile=None,
-            version=None,
-            syntax="unknown",
-            hybrid_pdf=hybrid,
-            confidence="low",
-            reasons=reasons + [f"Malformed XML: {exc.msg[:160]}"],
-            recognized_syntax=False,
-            identified_specification=False,
-            identified_profile=False,
-            successfully_parsed=False,
-        ), xml_data
+        return (
+            _detection(
+                syntax="unknown",
+                reasons=reasons + [f"Malformed XML: {exc.msg[:160]}"],
+                confidence="low",
+                recognized_syntax=False,
+                hybrid_pdf=hybrid_pdf,
+            ),
+            xml_data,
+        )
 
-    root_name = local_name(root.tag)
-    root.nsmap.get(None) or next(iter(root.nsmap.values()), "")
-    text = etree.tostring(root, encoding="unicode")
-
-    if root_name in UBL_ROOTS:
-        syntax = "UBL 2.1"
-        format_name = "EN 16931 UBL"
-        specification = "EN 16931"
-        profile = None
-        country = None
-        if "peppol" in text.lower() or "urn:cen.eu:en16931" in text:
-            format_name = "Peppol BIS Billing 3.0"
-            specification = "Peppol BIS Billing"
-            profile = "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
-            version = "3.0"
-        else:
-            version = "2.1"
-        if "Germany" in text or "DE" in text:
-            country = "Germany"
-        if "XRechnung" in text:
-            format_name = "XRechnung UBL"
-            specification = "XRechnung"
-            country = "Germany"
-        return DetectionResult(
-            country=country,
-            format=format_name,
-            specification=specification,
-            profile=profile,
-            version=version,
-            syntax=syntax,
-            hybrid_pdf=hybrid,
-            embedded_xml_detected=hybrid,
-            confidence="medium",
-            reasons=reasons + ["UBL root element and namespace recognized"],
-            recognized_syntax=True,
-            identified_specification=profile is not None,
-            identified_profile=profile is not None,
-            successfully_parsed=False,
-        ), xml_data
-
+    root_name = etree.QName(root).localname
+    namespace = etree.QName(root).namespace or ""
+    if root_name in UBL_ROOTS and namespace.startswith(UBL_NAMESPACE_PREFIX):
+        return _detect_ubl(root, hybrid_pdf=hybrid_pdf, reasons=reasons), xml_data
     if root_name in CII_ROOTS:
-        profile = "ZUGFeRD" if "ZUGFeRD" in text or "zugferd" in text.lower() else None
-        profile = (
-            "Factur-X" if "Factur-X" in text or "factur-x" in text.lower() else profile
+        return _detect_cii(root, hybrid_pdf=hybrid_pdf, reasons=reasons), xml_data
+    if root_name == "FatturaElettronica" and namespace == FATTURAPA_NAMESPACE:
+        entry = _registry_entry("FatturaPA")
+        profile = root.get("versione")
+        known_profile = profile in {"FPR12", "FPA12"}
+        return (
+            _detection(
+                country="Italy",
+                syntax="FatturaPA",
+                format_name="FatturaPA",
+                specification="FatturaPA",
+                profile=profile,
+                version="1.2",
+                reasons=reasons + ["FatturaPA root and v1.2 namespace recognized"],
+                confidence="high",
+                recognized_syntax=True,
+                hybrid_pdf=hybrid_pdf,
+                parser_adapter=entry.parser_adapter,
+                capability_status=(
+                    entry.capability_status if known_profile else "PARTIALLY_SUPPORTED"
+                ),
+                identified_specification=True,
+                identified_profile=known_profile,
+            ),
+            xml_data,
         )
-        country = (
-            "Germany"
-            if profile == "ZUGFeRD"
-            else "France"
-            if profile == "Factur-X"
-            else None
+    if root_name == "Invoice" and namespace.startswith(EBINTERFACE_NAMESPACE_PREFIX):
+        entry = _registry_entry("ebInterface")
+        version = namespace.rsplit("/", 2)[-2].replace("p", ".")
+        is_61 = namespace.endswith("/6p1/")
+        return (
+            _detection(
+                country="Austria",
+                syntax="ebInterface XML",
+                format_name="ebInterface",
+                specification="ebInterface",
+                version=version,
+                reasons=reasons
+                + [
+                    "ebInterface namespace recognized"
+                    if is_61
+                    else "ebInterface version is recognized but not supported"
+                ],
+                confidence="high",
+                recognized_syntax=True,
+                hybrid_pdf=hybrid_pdf,
+                parser_adapter=entry.parser_adapter if is_61 else None,
+                capability_status=(
+                    entry.capability_status if is_61 else "NOT_SUPPORTED"
+                ),
+                identified_specification=True,
+            ),
+            xml_data,
         )
-        return DetectionResult(
-            country=country,
-            format="UN/CEFACT CII",
-            specification="EN 16931"
-            if "urn:cen.eu:en16931" in text
-            else profile or "UN/CEFACT CII",
-            profile=profile,
-            version=None,
-            syntax="UN/CEFACT CII",
-            hybrid_pdf=hybrid,
-            embedded_xml_detected=hybrid,
-            confidence="medium",
-            reasons=reasons + ["CII CrossIndustryInvoice root recognized"],
-            recognized_syntax=True,
-            identified_specification=profile is not None,
-            identified_profile=profile is not None,
-            successfully_parsed=False,
-        ), xml_data
 
-    if root_name == "FatturaElettronica":
-        return DetectionResult(
-            country="Italy",
-            format="FatturaPA",
-            specification="FatturaPA",
-            profile=root_name,
-            version="FPR12/FPA12",
-            syntax="FatturaPA",
-            hybrid_pdf=hybrid,
-            embedded_xml_detected=hybrid,
-            confidence="high",
-            reasons=reasons + ["FatturaPA root element recognized"],
-            recognized_syntax=True,
-            identified_specification=True,
-            identified_profile=True,
-            successfully_parsed=False,
-        ), xml_data
-
-    return DetectionResult(
-        country=None,
-        format=None,
-        specification=None,
-        profile=None,
-        version=None,
-        syntax=root_name,
-        hybrid_pdf=hybrid,
-        embedded_xml_detected=hybrid,
-        confidence="low",
-        reasons=reasons + ["XML root is not a currently supported invoice syntax"],
-        recognized_syntax=False,
-        identified_specification=False,
-        identified_profile=False,
-        successfully_parsed=False,
-    ), xml_data
+    return (
+        _detection(
+            syntax=root_name,
+            reasons=reasons + ["XML root is not a currently supported invoice syntax"],
+            confidence="low",
+            recognized_syntax=False,
+            hybrid_pdf=hybrid_pdf,
+        ),
+        xml_data,
+    )

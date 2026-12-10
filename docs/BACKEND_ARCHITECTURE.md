@@ -18,13 +18,24 @@ No service may introduce persistent invoice storage or a database for implementa
 
 ## Implemented processing
 
-- Detection and parser adapters for UBL, CII and FatturaPA.
-- Versioned format registry with explicit implementation status.
+- Namespace- and identifier-based detection with parser adapters for UBL, CII,
+  FatturaPA v1.2 (FPR12/FPA12 markers), and ebInterface 6.1.
+- Typed capability and validation-level reporting. Generic syntax parsing is
+  distinct from profile recognition and no current adapter performs official
+  XSD, Schematron, CIUS, or code-list validation.
+- Parent-scoped parser paths, `Decimal` monetary values, and selected
+  unmapped-source fields. The original upload remains in its temporary session
+  for the configured TTL.
 - Local cryptographically random temporary conversion sessions.
 - Session expiry and abandoned-session cleanup.
 - Jinja2 HTML templates rendered to PDF by a managed Playwright Chromium process.
 - Independent presentation-language labels; source invoice values remain data.
 - FastAPI conversion, PDF and session deletion endpoints.
+
+The adapters do not rewrite source descriptions or translate invoice content.
+Profile identifiers can be recognized without claiming that the associated
+profile rules are implemented; consult [supported formats](SUPPORTED_FORMATS.md)
+for exact coverage and limitations.
 
 The application lifespan owns the browser process. Render jobs use isolated
 contexts, blocked network requests, a bounded concurrency semaphore, and a

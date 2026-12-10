@@ -3,6 +3,20 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+CapabilityStatus = Literal[
+    "DETECTED",
+    "PARSING_SUPPORTED",
+    "PARSING_AND_PDF_TESTED",
+    "PARTIALLY_SUPPORTED",
+    "NOT_SUPPORTED",
+]
+ValidationLevel = Literal[
+    "NOT_VALIDATED",
+    "XSD_VALIDATED",
+    "SCHEMATRON_VALIDATED",
+    "FULL_PROFILE_VALIDATION_COMPLETED",
+]
+
 
 class Party(BaseModel):
     name: str | None = None
@@ -10,6 +24,8 @@ class Party(BaseModel):
     tax_id: str | None = None
     vat_id: str | None = None
     email: str | None = None
+    phone: str | None = None
+    country_code: str | None = None
 
 
 class InvoiceLine(BaseModel):
@@ -21,6 +37,7 @@ class InvoiceLine(BaseModel):
     net_amount: Decimal | None = None
     tax_rate: Decimal | None = None
     tax_amount: Decimal | None = None
+    product_identifiers: list[str] = Field(default_factory=list)
 
 
 class TaxBreakdown(BaseModel):
@@ -78,6 +95,7 @@ class InvoiceModel(BaseModel):
     taxes: list[TaxBreakdown] = Field(default_factory=list)
     totals: MonetaryTotals = Field(default_factory=MonetaryTotals)
     payment: Payment = Field(default_factory=Payment)
+    payments: list[Payment] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
     references: list[str] = Field(default_factory=list)
     supporting_documents: list[SupportingDocument] = Field(default_factory=list)
@@ -116,3 +134,6 @@ class DetectionResult(BaseModel):
     identified_specification: bool
     identified_profile: bool
     successfully_parsed: bool
+    capability_status: CapabilityStatus = "NOT_SUPPORTED"
+    validation_level: ValidationLevel = "NOT_VALIDATED"
+    parser_adapter: str | None = None

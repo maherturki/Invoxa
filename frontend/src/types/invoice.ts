@@ -1,8 +1,24 @@
+export type CapabilityStatus =
+  | "DETECTED"
+  | "PARSING_SUPPORTED"
+  | "PARSING_AND_PDF_TESTED"
+  | "PARTIALLY_SUPPORTED"
+  | "NOT_SUPPORTED";
+
+export type ValidationLevel =
+  | "NOT_VALIDATED"
+  | "XSD_VALIDATED"
+  | "SCHEMATRON_VALIDATED"
+  | "FULL_PROFILE_VALIDATION_COMPLETED";
+
 export interface Party {
   name?: string;
   address?: string[];
   taxId?: string;
+  vatId?: string;
   email?: string;
+  phone?: string;
+  countryCode?: string;
 }
 
 export interface InvoiceLine {
@@ -14,6 +30,7 @@ export interface InvoiceLine {
   netAmount?: string;
   taxRate?: string;
   taxAmount?: string;
+  productIdentifiers?: string[];
 }
 
 export interface TaxBreakdown {
@@ -23,16 +40,31 @@ export interface TaxBreakdown {
   taxAmount?: string;
 }
 
+export interface Payment {
+  iban?: string;
+  bic?: string;
+  reference?: string;
+  terms?: string;
+}
+
 export interface InvoicePreviewData {
   documentTitle?: string;
   invoiceNumber?: string;
+  invoiceType?: string;
   issueDate?: string;
   dueDate?: string;
   currency?: string;
   purchaseOrder?: string;
+  contractReference?: string;
   seller: Party;
   buyer: Party;
   lines: InvoiceLine[];
+  adjustments: Array<{
+    kind: "discount" | "charge";
+    reason?: string;
+    amount?: string;
+    taxRate?: string;
+  }>;
   taxes: TaxBreakdown[];
   totals: {
     netAmount?: string;
@@ -40,13 +72,19 @@ export interface InvoicePreviewData {
     grossAmount?: string;
     amountDue?: string;
   };
-  payment?: {
-    iban?: string;
-    bic?: string;
-    terms?: string;
-  };
+  payment?: Payment;
+  payments: Payment[];
   notes?: string[];
-  unmappedFields?: Array<{ label: string; value: string }>;
+  references?: string[];
+  supportingDocuments?: Array<{
+    identifier?: string;
+    description?: string;
+  }>;
+  unmappedFields?: Array<{
+    label: string;
+    value: string;
+    sourcePath: string;
+  }>;
 }
 
 export type ValidationStatus =
@@ -59,13 +97,22 @@ export type ValidationStatus =
 export interface DetectionResult {
   country: string | null;
   format: string | null;
-  specification?: string | null;
-  syntax?: string;
-  successfully_parsed?: boolean;
+  specification: string | null;
   profile: string | null;
   version: string | null;
+  syntax: string;
+  hybridPdf: boolean;
+  embeddedXmlDetected: boolean;
+  confidence: "high" | "medium" | "low";
+  reasons: string[];
+  recognizedSyntax: boolean;
+  identifiedSpecification: boolean;
+  identifiedProfile: boolean;
+  successfullyParsed: boolean;
+  capabilityStatus: CapabilityStatus;
+  validationLevel: ValidationLevel;
+  parserAdapter: string | null;
   processing: "success" | "warning" | "failed";
   validation: ValidationStatus;
   warnings: string[];
-  error?: string;
 }

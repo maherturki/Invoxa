@@ -21,9 +21,17 @@ No secrets or environment details are exposed.
 Send multipart field `file`. The response contains:
 
 - `session_id`
-- detection evidence
+- detection evidence, including `parser_adapter`, `capability_status`, and
+  `validation_level`
 - normalized source-preserving invoice data
 - validation status and findings
+
+Capability values describe detection/parsing/PDF test coverage only.
+`validation_level` is currently `NOT_VALIDATED` for every parsed document:
+successful extraction is not XSD, EN 16931, Peppol, or national-profile
+validation. Findings explicitly report when official validation was not run.
+The legacy `validation_status` field remains for compatibility and is not a
+compliance verdict.
 
 ### Read conversion
 

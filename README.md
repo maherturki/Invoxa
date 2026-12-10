@@ -83,11 +83,14 @@ margin, rendering timeout, and maximum concurrent render jobs.
 
 ## Current implementation and limits
 
-The backend recognizes and parses UBL, UN/CEFACT CII, and FatturaPA to the
-extent listed in [supported formats](docs/SUPPORTED_FORMATS.md). Official
-schema/profile validation artifacts are not bundled. PDF generation renders
-normalized invoice data through a controlled Jinja2 template and Playwright's
-Chromium. It does not modify the source invoice.
+The backend recognizes and parses generic UBL, UN/CEFACT CII, FatturaPA v1.2,
+and ebInterface 6.1 to the extent listed in
+[supported formats](docs/SUPPORTED_FORMATS.md). Profile identifiers can be
+recognized without implementing their validation rules. Official
+schema/profile validation artifacts are not bundled, and every parsed
+document reports `NOT_VALIDATED`. PDF generation renders normalized invoice
+data through a controlled Jinja2 template and Playwright's Chromium. It does
+not modify the source invoice.
 
 There is no application database, cloud storage, account system, authentication,
 or external document-processing API. Processing uses local temporary sessions
