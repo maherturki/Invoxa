@@ -188,6 +188,7 @@ async def get_conversion_validation(session_id: str):
                     "syntax_status": "NOT_RUN",
                     "xsd_status": "NOT_RUN",
                     "en16931_status": "NOT_RUN",
+                    "peppol_status": "NOT_RUN",
                     "code_list_status": "NOT_RUN",
                     "profile_status": "UNSUPPORTED",
                     "detected_syntax": None,

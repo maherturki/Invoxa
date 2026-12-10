@@ -21,13 +21,13 @@ def test_official_ubl_fixture_passes_xsd_and_en16931() -> None:
     assert result.artifact_versions["ubl21"] == "2.1"
 
 
-def test_official_cii_fixture_runs_en16931_but_xsd_is_explicitly_unavailable() -> None:
+def test_official_cii_fixture_passes_d16b_xsd_and_runs_en16931() -> None:
     data = (FIXTURES / "cii" / "en16931-cii-example1.xml").read_bytes()
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
     assert result.syntax_status == "PASSED"
-    assert result.xsd_status == "UNSUPPORTED"
+    assert result.xsd_status == "PASSED"
     assert result.en16931_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
     assert result.overall_status in {
         "PASSED",
@@ -35,6 +35,63 @@ def test_official_cii_fixture_runs_en16931_but_xsd_is_explicitly_unavailable() -
         "PARTIALLY_VALIDATED",
         "EXECUTION_ERROR",
     }
+
+
+def test_ordinary_ubl_is_not_treated_as_peppol() -> None:
+    data = (FIXTURES / "ubl" / "en16931-ubl-example1.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert result.profile_status == "NOT_APPLICABLE"
+    assert result.peppol_status == "NOT_APPLICABLE"
+
+
+def test_official_peppol_ubl_fixture_is_exact_but_profile_validation_is_unsupported() -> (
+    None
+):
+    data = (FIXTURES / "peppol" / "peppol-bis-3.1.0-base-example.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.profile == (
+        "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
+    )
+    assert result.xsd_status == "PASSED"
+    assert result.en16931_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
+    assert result.peppol_status == "UNSUPPORTED"
+    assert result.profile_status == "UNSUPPORTED"
+
+
+def test_cii_xsd_mutation_returns_schema_finding() -> None:
+    data = (FIXTURES / "cii" / "en16931-cii-example1.xml").read_bytes()
+    root = etree.fromstring(
+        data,
+        parser=etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            recover=False,
+        ),
+    )
+    root_name = etree.QName(root).localname
+    assert root_name == "CrossIndustryInvoice"
+    header = next(
+        node
+        for node in root
+        if isinstance(node.tag, str)
+        and etree.QName(node).localname == "ExchangedDocument"
+    )
+    document_id = next(
+        node
+        for node in header
+        if isinstance(node.tag, str) and etree.QName(node).localname == "ID"
+    )
+    header.remove(document_id)
+    detection, xml = detect_invoice(etree.tostring(root))
+    result = validate_invoice(xml, detection)
+
+    assert result.xsd_status == "FAILED"
+    assert result.errors
 
 
 def test_malformed_xml_is_syntax_failure() -> None:

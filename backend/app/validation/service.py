@@ -7,6 +7,7 @@ from saxonche import PySaxonProcessor
 
 from app.normalization.invoice_model import DetectionResult
 from app.validation.artifacts import (
+    CII_D16B_INVOICE_XSD,
     EN16931_CII_XSLT,
     EN16931_UBL_XSLT,
     UBL_21_CREDIT_NOTE_XSD,
@@ -31,6 +32,28 @@ def secure_xml_root(data: bytes) -> etree._Element:
         recover=False,
     )
     return etree.fromstring(data, parser)
+
+
+def _direct_text(parent: etree._Element | None, name: str) -> str | None:
+    if parent is None:
+        return None
+    for node in parent:
+        if isinstance(node.tag, str) and etree.QName(node).localname == name:
+            if node.text and node.text.strip():
+                return node.text.strip()
+    return None
+
+
+def _peppol_eligible(root: etree._Element, detection: DetectionResult) -> bool:
+    if detection.syntax != "UBL":
+        return False
+    customization = _direct_text(root, "CustomizationID")
+    profile_id = _direct_text(root, "ProfileID")
+    return (
+        customization
+        == "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
+        and profile_id == "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0"
+    )
 
 
 def _validate_ubl_xsd(
@@ -85,18 +108,71 @@ def _validate_ubl_xsd(
         ]
 
 
+def _validate_cii_xsd(
+    root: etree._Element,
+) -> tuple[StageStatus, list[ValidationFinding]]:
+    if not CII_D16B_INVOICE_XSD.exists():
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message="Pinned CII D16B XSD package is missing.",
+                location=None,
+                source_artifact="UN/CEFACT CII D16B",
+                source_artifact_version="D16B",
+            )
+        ]
+    try:
+        parser = etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            huge_tree=False,
+            recover=False,
+        )
+        schema_doc = etree.parse(str(CII_D16B_INVOICE_XSD), parser)
+        schema = etree.XMLSchema(schema_doc)
+        if schema.validate(root):
+            return "PASSED", []
+        findings = []
+        for error in schema.error_log:
+            findings.append(
+                ValidationFinding(
+                    rule_id=None,
+                    severity="error",
+                    message=error.message,
+                    location=error.path or None,
+                    source_artifact="UN/CEFACT CII D16B",
+                    source_artifact_version="D16B",
+                )
+            )
+        return "FAILED", findings
+    except (etree.XMLSchemaParseError, etree.XMLSyntaxError, OSError) as exc:
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=f"CII D16B XSD execution error: {type(exc).__name__}",
+                location=None,
+                source_artifact="UN/CEFACT CII D16B",
+                source_artifact_version="D16B",
+            )
+        ]
+
+
 def _run_xslt(
     root: etree._Element,
     artifact_path: Path,
     artifact_name: str,
     artifact_version: str,
+    stage_name: str = "EN 16931",
 ) -> tuple[StageStatus, list[ValidationFinding]]:
     if not artifact_path.exists():
         return "EXECUTION_ERROR", [
             ValidationFinding(
                 rule_id=None,
                 severity="error",
-                message="Pinned EN 16931 validation artifact is missing.",
+                message=f"Pinned {stage_name} validation artifact is missing.",
                 location=None,
                 source_artifact=artifact_name,
                 source_artifact_version=artifact_version,
@@ -128,7 +204,7 @@ def _run_xslt(
             ValidationFinding(
                 rule_id=None,
                 severity="error",
-                message=f"EN 16931 rule execution error: {type(exc).__name__}",
+                message=f"{stage_name} rule execution error: {type(exc).__name__}",
                 location=None,
                 source_artifact=artifact_name,
                 source_artifact_version=artifact_version,
@@ -220,7 +296,9 @@ def validate_invoice(
     artifact_versions = {
         "en16931-ubl": EN16931_UBL_XSLT.version,
         "en16931-cii": EN16931_CII_XSLT.version,
+        "cii-d16b-xsd": "D16B",
         "ubl21": "2.1",
+        "peppol-bis-billing": "UNSUPPORTED",
     }
     findings_errors: list[ValidationFinding] = []
     findings_warnings: list[ValidationFinding] = []
@@ -230,15 +308,8 @@ def validate_invoice(
     xsd_status: StageStatus = "NOT_RUN"
     en_status: StageStatus = "NOT_RUN"
     code_status: StageStatus = "NOT_RUN"
-    profile_status: StageStatus
-
-    profile_key = (detection.profile or "").lower()
-    if any(
-        marker in profile_key for marker in ("peppol", "xrechnung", "factur-x", "ferd")
-    ):
-        profile_status = "UNSUPPORTED"
-    else:
-        profile_status = "NOT_APPLICABLE"
+    profile_status: StageStatus = "NOT_APPLICABLE"
+    peppol_status: StageStatus = "NOT_RUN"
 
     try:
         root = secure_xml_root(data)
@@ -265,7 +336,20 @@ def validate_invoice(
             errors=[finding],
             warnings=[],
             informational=[],
+            peppol_status="NOT_RUN",
         )
+
+    profile_key = (detection.profile or "").lower()
+    peppol_eligible = _peppol_eligible(root, detection)
+    if any(marker in profile_key for marker in ("xrechnung", "factur-x", "ferd")):
+        profile_status = "UNSUPPORTED"
+        peppol_status = "NOT_APPLICABLE"
+    elif peppol_eligible:
+        profile_status = "UNSUPPORTED"
+        peppol_status = "UNSUPPORTED"
+    else:
+        profile_status = "NOT_APPLICABLE"
+        peppol_status = "NOT_APPLICABLE"
 
     if detection.syntax == "UBL":
         xsd_status, xsd_findings = _validate_ubl_xsd(root)
@@ -282,8 +366,14 @@ def validate_invoice(
             EN16931_UBL_XSLT.version,
         )
         code_status = en_status
+        if peppol_eligible:
+            peppol_status = "UNSUPPORTED"
+        profile_status = peppol_status
     elif detection.syntax == "UN/CEFACT CII":
-        xsd_status = "UNSUPPORTED"
+        xsd_status, xsd_findings = _validate_cii_xsd(root)
+        findings_errors.extend(
+            finding for finding in xsd_findings if finding.severity == "error"
+        )
         en_status, en_findings = _run_xslt(
             root,
             EN16931_CII_XSLT.path,
@@ -291,6 +381,8 @@ def validate_invoice(
             EN16931_CII_XSLT.version,
         )
         code_status = en_status
+        peppol_status = "NOT_APPLICABLE"
+        profile_status = "NOT_APPLICABLE"
     else:
         xsd_status = "UNSUPPORTED"
         en_status = "NOT_APPLICABLE"
@@ -305,11 +397,19 @@ def validate_invoice(
         else:
             findings_info.append(finding)
 
-    if en_status == "EXECUTION_ERROR" or xsd_status == "EXECUTION_ERROR":
+    if (
+        en_status == "EXECUTION_ERROR"
+        or xsd_status == "EXECUTION_ERROR"
+        or peppol_status == "EXECUTION_ERROR"
+    ):
         overall: OverallStatus = "EXECUTION_ERROR"
-    elif en_status == "FAILED" or xsd_status == "FAILED":
+    elif en_status == "FAILED" or xsd_status == "FAILED" or peppol_status == "FAILED":
         overall = "FAILED"
-    elif en_status == "PASSED" and xsd_status in {"PASSED", "UNSUPPORTED"}:
+    elif (
+        en_status == "PASSED"
+        and xsd_status in {"PASSED", "UNSUPPORTED"}
+        and peppol_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
+    ):
         if profile_status == "UNSUPPORTED":
             overall = "PARTIALLY_VALIDATED"
         else:
@@ -324,6 +424,7 @@ def validate_invoice(
         syntax_status=syntax_status,
         xsd_status=xsd_status,
         en16931_status=en_status,
+        peppol_status=peppol_status,
         code_list_status=code_status,
         profile_status=profile_status,
         detected_syntax=detection.syntax,

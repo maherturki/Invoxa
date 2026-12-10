@@ -151,6 +151,7 @@ export interface ValidationResult {
   syntaxStatus: ValidationStageStatus;
   xsdStatus: ValidationStageStatus;
   en16931Status: ValidationStageStatus;
+  peppolStatus: ValidationStageStatus;
   codeListStatus: ValidationStageStatus;
   profileStatus: ValidationStageStatus;
   detectedSyntax?: string;

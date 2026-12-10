@@ -13,3 +13,9 @@ approval for broader redistribution or as an XSD/Schematron conformance package.
 
 No ebInterface ecosystem fixture is copied here. See
 `docs/OFFICIAL_FIXTURE_PROVENANCE.md` for the license limitation.
+
+The Peppol base example is retained as a sample fixture only. Its provenance
+must be traced to an exact official Peppol repository tag, and this repository
+does not claim that it is an official conformance fixture until that trace and
+the source package provenance are documented. Peppol profile validation is
+unsupported and no Peppol XSLT is bundled.

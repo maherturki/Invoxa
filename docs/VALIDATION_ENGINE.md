@@ -10,19 +10,32 @@ parse does not imply that the invoice is XSD-, EN 16931- or profile-valid.
   package.
 - Generic EN 16931 Schematron/business-rule validation for UBL 2.1 and CII
   D16B using pinned 1.3.17 precompiled XSLT artifacts.
+- CII D16B XSD validation using the coupled package copied from the
+  ConnectingEurope `validation-1.3.17` tag.
+- Independent `peppol_status` stage. Exact Peppol UBL identifiers are detected,
+  but the Peppol stage is currently `UNSUPPORTED` until redistribution terms
+  and an official, release-pinned build are verified.
 - Code-list bindings packaged inside the official EN 16931 XSLT bundles are
   reported through the official findings; they are not duplicated by a
   handwritten validator.
 
-The CII D16B XSD stage is explicitly `UNSUPPORTED` until an exact official
-matching XSD package is pinned and verified. Peppol BIS, XRechnung,
-Factur-X/ZUGFeRD and national-CIUS profile validation are unsupported.
+XRechnung, Factur-X/ZUGFeRD and national-CIUS profile validation are
+unsupported. Peppol BIS Billing 3.0 is UBL-only in INVOXA's current profile
+implementation; CII is not executed through a Peppol profile path.
 
 ## Artifact versions
 
 - OASIS UBL 2.1, dated 2013-11-04.
 - EN 16931 UBL validation 1.3.17.
 - EN 16931 CII validation 1.3.17.
+- CII D16B XSD from CII package commit
+  `6e35e0ab8b09eb183f7d84b282e24ef95f9f5715`, tag `validation-1.3.17`,
+  licensed under EUPL 1.2.
+- Peppol repository tag `3.1.0` commit
+  `35f81dfd97a01043af84e4c546686fd6ff824877` was investigated but is not
+  bundled or executed. The tag predates the latest published
+  3.0.22-hotfix release and no clear machine-readable artifact license was
+  established.
 - Artifacts are licensed and sourced as recorded in
   `PHASE8_VALIDATION_ARTIFACT_PLAN.md`.
 
@@ -34,7 +47,7 @@ Each stage returns `NOT_RUN`, `PASSED`, `FAILED`, `NOT_APPLICABLE`,
 The result includes:
 
 - Overall status.
-- Syntax, XSD, EN 16931, code-list and profile stages.
+- Syntax, XSD, EN 16931, Peppol, code-list and profile stages.
 - Detected syntax and profile.
 - Exact artifact versions.
 - Validation timestamp.
@@ -58,13 +71,14 @@ generation.
 ## Security
 
 The XML parser disables entities, DTD loading and network resolution.
-XSD resolution is limited to locally bundled UBL files. EN 16931 rules execute
-offline with SaxonCHE against pinned EUPL-licensed XSLT artifacts. Invoice XML
-cannot select arbitrary schemas or resources.
+XSD resolution is limited to locally bundled UBL and CII packages. EN 16931
+rules execute offline with SaxonCHE against pinned EUPL-licensed XSLT
+artifacts. Peppol rules are not executed until a verified, redistributable
+package is available. Invoice XML cannot select arbitrary schemas or resources.
 
 ## Limitations
 
-- CII D16B XSD validation is unsupported in this release.
+- CII D16B XSD validation is implemented for the D16B package.
 - Generic EN 16931 validation is not national-profile validation.
 - Profile-specific Peppol, XRechnung, Factur-X/ZUGFeRD and CIUS packages are
   not bundled or claimed.

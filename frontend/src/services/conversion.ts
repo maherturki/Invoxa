@@ -140,6 +140,7 @@ interface RawValidationResult {
   syntax_status: ValidationResult["syntaxStatus"];
   xsd_status: ValidationResult["xsdStatus"];
   en16931_status: ValidationResult["en16931Status"];
+  peppol_status: ValidationResult["peppolStatus"];
   code_list_status: ValidationResult["codeListStatus"];
   profile_status: ValidationResult["profileStatus"];
   detected_syntax?: string | null;
@@ -253,6 +254,7 @@ function normalizeValidation(
     syntaxStatus: raw.syntax_status,
     xsdStatus: raw.xsd_status,
     en16931Status: raw.en16931_status,
+    peppolStatus: raw.peppol_status,
     codeListStatus: raw.code_list_status,
     profileStatus: raw.profile_status,
     detectedSyntax: raw.detected_syntax || undefined,

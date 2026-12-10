@@ -35,3 +35,8 @@ EN16931_CII_XSLT = ValidationArtifact(
 UBL_21_ROOT = ARTIFACT_ROOT / "ubl21" / "xsd"
 UBL_21_INVOICE_XSD = UBL_21_ROOT / "maindoc" / "UBL-Invoice-2.1.xsd"
 UBL_21_CREDIT_NOTE_XSD = UBL_21_ROOT / "maindoc" / "UBL-CreditNote-2.1.xsd"
+
+CII_D16B_ROOT = (
+    ARTIFACT_ROOT / "cii-d16b" / "coupled" / "CII" / "uncefact" / "data" / "standard"
+)
+CII_D16B_INVOICE_XSD = CII_D16B_ROOT / "CrossIndustryInvoice_100pD16B.xsd"

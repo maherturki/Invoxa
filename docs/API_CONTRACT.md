@@ -42,6 +42,7 @@ For successful UBL/CII parsing, conversion responses include:
 - `validation.syntax_status`
 - `validation.xsd_status`
 - `validation.en16931_status`
+- `validation.peppol_status`
 - `validation.code_list_status`
 - `validation.profile_status`
 - `validation.detected_syntax`

@@ -158,6 +158,7 @@
     "syntax": "Sintassi XML",
     "xsd": "XSD",
     "en16931": "EN 16931",
+    "peppol": "Peppol BIS Billing 3.0",
     "codeLists": "Liste codici",
     "profile": "Profilo",
     "noFindings": "Nessun risultato di validazione"

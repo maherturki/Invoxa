@@ -265,6 +265,7 @@ export function ConversionWorkspace() {
                   [validation("syntax"), result.validation.syntaxStatus],
                   [validation("xsd"), result.validation.xsdStatus],
                   [validation("en16931"), result.validation.en16931Status],
+                  [validation("peppol"), result.validation.peppolStatus],
                   [validation("codeLists"), result.validation.codeListStatus],
                   [validation("profile"), result.validation.profileStatus],
                 ].map(([label, value]) => (
