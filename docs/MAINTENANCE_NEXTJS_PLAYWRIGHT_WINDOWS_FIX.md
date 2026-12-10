@@ -23,11 +23,8 @@ paths (`en`, `fr`, `de`, `it`, and `nl`). `generateStaticParams`, locale
 routing, Cache Components, and Partial Prefetching remain enabled. The root
 route continues to redirect to `/en`.
 
-The development log also exposed a separate URL-data warning from the
-localized layout's top-level `await params`, reported as
-`instant-shell-url-data`. Locale validation and message loading now happen in
-an async child under a React Suspense boundary. This defers only the
-locale-dependent content and keeps it within the existing prerendering model.
+The localized layout's route-parameter access remains inside its existing
+React Suspense boundary, so it does not block the static shell.
 
 ### Windows Playwright subprocess startup
 
@@ -49,6 +46,25 @@ Playwright and reports its fully qualified class plus the supported launch
 command if it is incompatible. The asynchronous renderer, managed Chromium
 lifecycle, isolated contexts, concurrency limits, timeouts, and cleanup remain
 unchanged.
+
+### Root redirect and instant validation
+
+The root page intentionally calls `redirect("/en")`. Next.js documents that
+`redirect()` throws the `NEXT_REDIRECT` control-flow signal to terminate
+rendering; it is not an application failure. The `/` request still returns
+the expected 307 and `/en` renders. The development diagnostic came from
+Cache Components trying to validate an instant UI for this redirect-only
+segment, which has no UI to render.
+
+The root page now exports `instant = false`, the Next.js 16 route-segment
+setting for a route that is allowed to block. This opts only `/` out of instant
+navigation validation; it does not disable prerendering, Cache Components, or
+Partial Prefetching for the app. A `next.config.ts` redirect was considered:
+Next config redirects also return 307 when temporary, but run before the
+filesystem and automatically forward query parameters. The existing
+`redirect("/en")` drops query parameters, so replacing it would change current
+behavior and make the page unreachable. Keeping the page and declaring its
+actual non-instant behavior is the narrower compatible fix.
 
 ### Windows development startup
 
@@ -81,8 +97,17 @@ Partial Prefetching.
 - The running local development server returned the expected `307 /en` for
   `/`, and `200` for `/en`, `/fr`, `/de`, `/it`, and `/nl`. Each localized
   response contained the unchanged title and description plus all five
-  hreflang targets. The development log contained no URL-data prerender
-  warnings after the locale content was placed under Suspense.
+  hreflang targets. The root redirect continued to return 307 `/en`, with no
+  instant-validation diagnostic after the explicit `instant = false` route
+  setting.
+- The locale switcher navigated between localized URLs. In the browser check,
+  however, the client-side switch retained English text after the URL changed;
+  that pre-existing behavior is outside the root-redirect change and no locale
+  switcher code was modified.
+- A browser-driven integration check followed `/` to `/en`, uploaded the
+  official UBL EN 16931 example, and received a successful conversion response
+  with invoice number `12115118`. PDF generation returned `200`, displayed
+  the PDF preview, and downloaded a nonempty `invoice-en.pdf`.
 
 ### Backend
 
@@ -96,6 +121,9 @@ Partial Prefetching.
 - `pip check` reported no broken requirements.
 - A live Uvicorn server was started with the no-reload asyncio loop factory.
   It used `asyncio.windows_events.ProactorEventLoop`; `/health` returned `200`.
+- The same browser-driven integration check confirmed the PDF renderer had no
+  open browser contexts after rendering and that FastAPI shutdown closed the
+  managed browser and Playwright instance.
 - The official UBL EN 16931 example fixture was submitted through the
   conversion API. Parsing and validation completed with
   `valid_with_warnings`. The existing Chromium renderer returned a nonempty,
@@ -108,4 +136,6 @@ Partial Prefetching.
 Windows development reload remains unsupported by design. Start with
 `python run_dev.py` and restart manually. Repository-wide Ruff format checking
 remains blocked by the four unrelated pre-existing formatting issues listed
-above.
+above. Client-side locale switching changes the URL but retained English text
+in the browser check; this pre-existing localization issue was not changed by
+the root redirect fix.
