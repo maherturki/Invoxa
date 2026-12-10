@@ -107,7 +107,9 @@ export interface DetectionResult {
   profile: string | null;
   version: string | null;
   syntax: string;
+  /** The PDF contains an embedded file; this does not assert invoice XML. */
   hybridPdf: boolean;
+  /** A well-formed XML payload was read from an embedded .xml attachment. */
   embeddedXmlDetected: boolean;
   confidence: "high" | "medium" | "low";
   reasons: string[];

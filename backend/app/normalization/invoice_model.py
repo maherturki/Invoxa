@@ -133,15 +133,41 @@ class DetectionResult(BaseModel):
     profile: str | None = None
     version: str | None = None
     syntax: str
-    hybrid_pdf: bool = False
-    embedded_xml_detected: bool = False
+    hybrid_pdf: bool = Field(
+        default=False,
+        description=(
+            "The PDF container contains at least one embedded file. This does not "
+            "assert that an invoice XML attachment was found or parsed."
+        ),
+    )
+    embedded_xml_detected: bool = Field(
+        default=False,
+        description=(
+            "A well-formed XML payload was read from an embedded .xml attachment. "
+            "This does not assert that its invoice syntax is supported."
+        ),
+    )
     confidence: Literal["high", "medium", "low"]
     reasons: list[str] = Field(default_factory=list)
-    recognized_syntax: bool
-    identified_specification: bool
-    identified_profile: bool
-    successfully_parsed: bool
-    capability_status: CapabilityStatus = "NOT_SUPPORTED"
+    recognized_syntax: bool = Field(
+        description=(
+            "An extracted XML source matches an invoice syntax recognized by the "
+            "detector; this does not assert successful invoice parsing."
+        )
+    )
+    identified_specification: bool = Field(
+        description="A supported specification identifier was recognized."
+    )
+    identified_profile: bool = Field(
+        description="A supported profile identifier was recognized."
+    )
+    successfully_parsed: bool = Field(
+        description="A parser successfully produced the normalized invoice."
+    )
+    capability_status: CapabilityStatus = Field(
+        default="NOT_SUPPORTED",
+        description="The implementation capability for the detected invoice format.",
+    )
     validation_level: ValidationLevel = "NOT_VALIDATED"
     validation_capability: ValidationCapability = "NOT_IMPLEMENTED"
     parser_adapter: str | None = None

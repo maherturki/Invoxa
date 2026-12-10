@@ -1,7 +1,9 @@
+from dataclasses import dataclass
 from io import BytesIO
 
 from lxml import etree
 from pypdf import PdfReader
+from pypdf.errors import PdfReadError
 
 from app.normalization.invoice_model import CapabilityStatus, DetectionResult
 from app.profiles.registry import REGISTRY, FormatRegistryEntry
@@ -49,6 +51,14 @@ FACTURX_ATTACHMENT_NAMES = {
     "factur-x.xml",
     "zugferd-invoice.xml",
 }
+
+
+@dataclass(frozen=True)
+class _PdfExtraction:
+    xml_data: bytes | None
+    hybrid_pdf: bool
+    embedded_xml_detected: bool
+    reasons: tuple[str, ...]
 
 
 def _registry_entry(format_name: str) -> FormatRegistryEntry:
@@ -118,7 +128,6 @@ def _detection(
         version=version,
         syntax=syntax,
         hybrid_pdf=hybrid_pdf,
-        embedded_xml_detected=hybrid_pdf,
         confidence=confidence,
         reasons=reasons,
         recognized_syntax=recognized_syntax,
@@ -132,43 +141,96 @@ def _detection(
     )
 
 
-def extract_hybrid_xml(data: bytes) -> tuple[bytes | None, list[str]]:
+def extract_hybrid_xml(data: bytes) -> _PdfExtraction:
+    """Inspect PDF attachments; the flags do not imply successful invoice parsing."""
     if not data.startswith(b"%PDF"):
-        return None, []
+        return _PdfExtraction(None, False, False, ())
     try:
         reader = PdfReader(BytesIO(data), strict=True)
+        if reader.is_encrypted:
+            return _PdfExtraction(
+                None, False, False, ("Encrypted PDF documents are not supported.",)
+            )
+        attachments = reader.attachments
+        hybrid_pdf = bool(attachments)
         candidates: list[tuple[str, bytes]] = []
-        oversized = False
-        for name in reader.attachments:
-            contents = reader.attachments[name]
-            content = contents[0] if isinstance(contents, list) and contents else b""
-            lower_name = name.lower()
-            if lower_name not in FACTURX_ATTACHMENT_NAMES:
+        supported_attachment_count = 0
+        embedded_xml_detected = False
+        malformed_xml = False
+        oversized_xml = False
+        unsupported_xml_name = False
+        unsupported_xml_syntax = False
+        for name, contents in attachments.items():
+            supported_name = name.casefold() in FACTURX_ATTACHMENT_NAMES
+            embedded_files = contents if isinstance(contents, list) else [contents]
+            if supported_name:
+                supported_attachment_count += len(embedded_files)
+            if not name.casefold().endswith(".xml"):
                 continue
-            if len(content) > 25 * 1024 * 1024:
-                oversized = True
-                continue
-            try:
-                root = parse_xml_secure(content)
-            except etree.XMLSyntaxError:
-                continue
-            if etree.QName(root).localname not in CII_ROOTS:
-                continue
-            candidates.append((name, content))
+            for content in embedded_files:
+                if not isinstance(content, bytes):
+                    continue
+                if len(content) > 25 * 1024 * 1024:
+                    oversized_xml = True
+                    continue
+                try:
+                    root = parse_xml_secure(content)
+                except etree.XMLSyntaxError:
+                    malformed_xml = True
+                    continue
+                embedded_xml_detected = True
+                if not supported_name:
+                    unsupported_xml_name = True
+                    continue
+                if etree.QName(root).localname not in CII_ROOTS:
+                    unsupported_xml_syntax = True
+                    continue
+                candidates.append((name, content))
+        if supported_attachment_count > 1:
+            return _PdfExtraction(
+                None,
+                hybrid_pdf,
+                embedded_xml_detected,
+                ("Multiple ambiguous Factur-X/ZUGFeRD XML attachments detected",),
+            )
         if len(candidates) == 1:
-            return candidates[0][1], [
-                f"Embedded XML attachment detected: {candidates[0][0]}",
-                "PDF/A-3 conformance remains unverified",
-            ]
+            return _PdfExtraction(
+                candidates[0][1],
+                hybrid_pdf,
+                embedded_xml_detected,
+                (
+                    f"Embedded XML attachment detected: {candidates[0][0]}",
+                    "PDF/A-3 conformance remains unverified",
+                ),
+            )
         if len(candidates) > 1:
-            return None, [
-                "Multiple ambiguous Factur-X/ZUGFeRD XML attachments detected"
-            ]
-        if oversized:
-            return None, ["Embedded XML attachment exceeds the 25 MB limit"]
-    except Exception:
-        return None, ["Invalid or malformed PDF/A-3"]
-    return None, ["No embedded XML attachment detected"]
+            return _PdfExtraction(
+                None,
+                hybrid_pdf,
+                embedded_xml_detected,
+                ("Multiple ambiguous Factur-X/ZUGFeRD XML attachments detected",),
+            )
+        if oversized_xml:
+            reason = "Embedded XML attachment exceeds the 25 MB limit"
+        elif malformed_xml:
+            reason = "Malformed embedded XML attachment."
+        elif unsupported_xml_syntax:
+            reason = "Embedded XML attachment is not a supported CII invoice."
+        elif unsupported_xml_name:
+            reason = (
+                "Embedded XML attachment filename is not a supported "
+                "Factur-X/ZUGFeRD name."
+            )
+        else:
+            reason = "No embedded XML attachment detected"
+        return _PdfExtraction(
+            None,
+            hybrid_pdf,
+            embedded_xml_detected,
+            (reason,),
+        )
+    except PdfReadError:
+        return _PdfExtraction(None, False, False, ("Malformed PDF document.",))
 
 
 def _detect_ubl(
@@ -463,104 +525,101 @@ def _detect_cii(
 
 
 def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
-    hybrid_pdf = data.startswith(b"%PDF")
+    pdf_extraction: _PdfExtraction | None = None
+    hybrid_pdf = False
     xml_data = data
     reasons: list[str] = []
-    if hybrid_pdf:
-        xml_data, reasons = extract_hybrid_xml(data)
+    if data.startswith(b"%PDF"):
+        pdf_extraction = extract_hybrid_xml(data)
+        xml_data = pdf_extraction.xml_data
+        hybrid_pdf = pdf_extraction.hybrid_pdf
+        reasons = list(pdf_extraction.reasons)
         if xml_data is None:
-            return (
-                _detection(
-                    syntax="unknown",
-                    reasons=reasons,
-                    confidence="low",
-                    recognized_syntax=False,
-                    hybrid_pdf=True,
-                ),
-                data,
+            detection = _detection(
+                syntax="unknown",
+                reasons=reasons,
+                confidence="low",
+                recognized_syntax=False,
+                hybrid_pdf=hybrid_pdf,
             )
+            detection.embedded_xml_detected = pdf_extraction.embedded_xml_detected
+            return detection, data
 
     try:
         root = parse_xml_secure(xml_data)
     except etree.XMLSyntaxError as exc:
-        return (
-            _detection(
-                syntax="unknown",
-                reasons=reasons + [f"Malformed XML: {exc.msg[:160]}"],
-                confidence="low",
-                recognized_syntax=False,
-                hybrid_pdf=hybrid_pdf,
-            ),
-            xml_data,
+        detection = _detection(
+            syntax="unknown",
+            reasons=reasons + [f"Malformed XML: {exc.msg[:160]}"],
+            confidence="low",
+            recognized_syntax=False,
+            hybrid_pdf=hybrid_pdf,
         )
+        if pdf_extraction is not None:
+            detection.embedded_xml_detected = pdf_extraction.embedded_xml_detected
+        return detection, xml_data
 
     root_name = etree.QName(root).localname
     namespace = etree.QName(root).namespace or ""
     if root_name in UBL_ROOTS and namespace.startswith(UBL_NAMESPACE_PREFIX):
-        return _detect_ubl(root, hybrid_pdf=hybrid_pdf, reasons=reasons), xml_data
-    if root_name in CII_ROOTS:
-        return _detect_cii(root, hybrid_pdf=hybrid_pdf, reasons=reasons), xml_data
-    if root_name == "FatturaElettronica" and namespace == FATTURAPA_NAMESPACE:
+        detection = _detect_ubl(root, hybrid_pdf=hybrid_pdf, reasons=reasons)
+    elif root_name in CII_ROOTS:
+        detection = _detect_cii(root, hybrid_pdf=hybrid_pdf, reasons=reasons)
+    elif root_name == "FatturaElettronica" and namespace == FATTURAPA_NAMESPACE:
         entry = _registry_entry("FatturaPA")
         profile = root.get("versione")
         known_profile = profile in {"FPR12", "FPA12"}
-        return (
-            _detection(
-                country="Italy",
-                syntax="FatturaPA",
-                format_name="FatturaPA",
-                specification="FatturaPA",
-                profile=profile,
-                version="1.2",
-                reasons=reasons + ["FatturaPA root and v1.2 namespace recognized"],
-                confidence="high",
-                recognized_syntax=True,
-                hybrid_pdf=hybrid_pdf,
-                parser_adapter=entry.parser_adapter,
-                capability_status=(
-                    entry.capability_status if known_profile else "PARTIALLY_SUPPORTED"
-                ),
-                identified_specification=True,
-                identified_profile=known_profile,
+        detection = _detection(
+            country="Italy",
+            syntax="FatturaPA",
+            format_name="FatturaPA",
+            specification="FatturaPA",
+            profile=profile,
+            version="1.2",
+            reasons=reasons + ["FatturaPA root and v1.2 namespace recognized"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status=(
+                entry.capability_status if known_profile else "PARTIALLY_SUPPORTED"
             ),
-            xml_data,
+            identified_specification=True,
+            identified_profile=known_profile,
         )
-    if root_name == "Invoice" and namespace.startswith(EBINTERFACE_NAMESPACE_PREFIX):
+    elif root_name == "Invoice" and namespace.startswith(EBINTERFACE_NAMESPACE_PREFIX):
         entry = _registry_entry("ebInterface")
         version = namespace.rsplit("/", 2)[-2].replace("p", ".")
         is_61 = namespace.endswith("/6p1/")
-        return (
-            _detection(
-                country="Austria",
-                syntax="ebInterface XML",
-                format_name="ebInterface",
-                specification="ebInterface",
-                version=version,
-                reasons=reasons
-                + [
-                    "ebInterface namespace recognized"
-                    if is_61
-                    else "ebInterface version is recognized but not supported"
-                ],
-                confidence="high",
-                recognized_syntax=True,
-                hybrid_pdf=hybrid_pdf,
-                parser_adapter=entry.parser_adapter if is_61 else None,
-                capability_status=(
-                    entry.capability_status if is_61 else "NOT_SUPPORTED"
-                ),
-                identified_specification=True,
-            ),
-            xml_data,
+        detection = _detection(
+            country="Austria",
+            syntax="ebInterface XML",
+            format_name="ebInterface",
+            specification="ebInterface",
+            version=version,
+            reasons=reasons
+            + [
+                "ebInterface namespace recognized"
+                if is_61
+                else "ebInterface version is recognized but not supported"
+            ],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter if is_61 else None,
+            capability_status=(entry.capability_status if is_61 else "NOT_SUPPORTED"),
+            identified_specification=True,
         )
-
-    return (
-        _detection(
+    else:
+        detection = _detection(
             syntax=root_name,
             reasons=reasons + ["XML root is not a currently supported invoice syntax"],
             confidence="low",
             recognized_syntax=False,
             hybrid_pdf=hybrid_pdf,
-        ),
-        xml_data,
-    )
+        )
+
+    if pdf_extraction is not None:
+        detection.hybrid_pdf = pdf_extraction.hybrid_pdf
+        detection.embedded_xml_detected = pdf_extraction.embedded_xml_detected
+    return detection, xml_data

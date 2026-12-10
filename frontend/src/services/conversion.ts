@@ -11,6 +11,16 @@ import type {
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
 
+export class ConversionRequestError extends Error {
+  constructor(
+    readonly code: "network" | "invalid_response" | "request_failed",
+    message: string = code,
+  ) {
+    super(message);
+    this.name = "ConversionRequestError";
+  }
+}
+
 export interface ConversionResult {
   sessionId: string;
   detection: DetectionResult;
@@ -178,6 +188,142 @@ interface RawValidationResult {
   informational: RawValidationFinding[];
 }
 
+interface RawConversionResponse {
+  session_id: string;
+  detection: RawDetectionResult;
+  invoice: RawInvoice;
+  validation_status: ValidationStatus;
+  findings: ConversionResult["findings"];
+  validation: RawValidationResult | null;
+}
+
+function isValidationStatus(value: unknown): value is ValidationStatus {
+  return (
+    typeof value === "string" &&
+    [
+      "valid",
+      "valid_with_warnings",
+      "validation_failed",
+      "unsupported_format",
+      "parsing_failed",
+    ].some((status) => status === value)
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isRecordArray(value: unknown): value is Record<string, unknown>[] {
+  return Array.isArray(value) && value.every(isRecord);
+}
+
+function isRawDetectionResult(value: unknown): value is RawDetectionResult {
+  if (!isRecord(value)) return false;
+  return (
+    (value.country === null || typeof value.country === "string") &&
+    (value.format === null || typeof value.format === "string") &&
+    (value.specification === null || typeof value.specification === "string") &&
+    (value.profile === null || typeof value.profile === "string") &&
+    (value.version === null || typeof value.version === "string") &&
+    typeof value.syntax === "string" &&
+    typeof value.hybrid_pdf === "boolean" &&
+    typeof value.embedded_xml_detected === "boolean" &&
+    typeof value.confidence === "string" &&
+    ["high", "medium", "low"].includes(value.confidence) &&
+    Array.isArray(value.reasons) &&
+    value.reasons.every((reason) => typeof reason === "string") &&
+    typeof value.recognized_syntax === "boolean" &&
+    typeof value.identified_specification === "boolean" &&
+    typeof value.identified_profile === "boolean" &&
+    typeof value.successfully_parsed === "boolean" &&
+    typeof value.capability_status === "string" &&
+    [
+      "DETECTED",
+      "PARSING_SUPPORTED",
+      "PARSING_AND_PDF_TESTED",
+      "PARTIALLY_SUPPORTED",
+      "NOT_SUPPORTED",
+    ].includes(value.capability_status) &&
+    typeof value.validation_level === "string" &&
+    [
+      "NOT_VALIDATED",
+      "XSD_VALIDATED",
+      "SCHEMATRON_VALIDATED",
+      "FULL_PROFILE_VALIDATION_COMPLETED",
+    ].includes(value.validation_level) &&
+    typeof value.validation_capability === "string" &&
+    [
+      "NOT_IMPLEMENTED",
+      "XSD_VALIDATION_AVAILABLE",
+      "SCHEMATRON_VALIDATION_AVAILABLE",
+      "CODE_LIST_VALIDATION_AVAILABLE",
+      "PROFILE_VALIDATION_AVAILABLE",
+    ].includes(value.validation_capability) &&
+    (value.parser_adapter === null || typeof value.parser_adapter === "string")
+  );
+}
+
+function isRawInvoice(value: unknown): value is RawInvoice {
+  if (!isRecord(value)) return false;
+  const recordArrayFields = [
+    "lines",
+    "adjustments",
+    "taxes",
+    "payments",
+    "supporting_documents",
+    "unmapped_fields",
+  ];
+  for (const field of recordArrayFields) {
+    if (!isRecordArray(value[field])) return false;
+  }
+  for (const field of ["notes", "references"]) {
+    if (
+      !Array.isArray(value[field]) ||
+      !value[field].every((item) => typeof item === "string")
+    ) {
+      return false;
+    }
+  }
+  const lines = value.lines;
+  if (
+    !isRecordArray(lines) ||
+    !lines.every((line) => typeof line.description === "string")
+  ) {
+    return false;
+  }
+  return (
+    isRecord(value.seller) &&
+    isRecord(value.buyer) &&
+    isRecord(value.totals) &&
+    isRecord(value.payment)
+  );
+}
+
+function isRawValidationResult(value: unknown): value is RawValidationResult {
+  return (
+    isRecord(value) &&
+    isRecordArray(value.errors) &&
+    isRecordArray(value.warnings) &&
+    isRecordArray(value.informational)
+  );
+}
+
+function isRawConversionResponse(
+  value: unknown,
+): value is RawConversionResponse {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.session_id === "string" &&
+    value.session_id.length > 0 &&
+    isRawDetectionResult(value.detection) &&
+    isRawInvoice(value.invoice) &&
+    isValidationStatus(value.validation_status) &&
+    isRecordArray(value.findings) &&
+    (value.validation === null || isRawValidationResult(value.validation))
+  );
+}
+
 function stringValue(value?: string | number | null): string | undefined {
   return value === null || value === undefined ? undefined : String(value);
 }
@@ -334,21 +480,46 @@ export async function requestConversion(
 ): Promise<ConversionResult> {
   const form = new FormData();
   form.set("file", file);
-  const response = await fetch(`${API_BASE_URL}/api/conversions`, {
-    method: "POST",
-    body: form,
-    signal,
-  });
-  if (!response.ok) throw await readError(response);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/conversions`, {
+      method: "POST",
+      body: form,
+      signal,
+    });
+  } catch (error) {
+    if (
+      signal?.aborted ||
+      (error instanceof Error && error.name === "AbortError")
+    ) {
+      throw error;
+    }
+    throw new ConversionRequestError("network");
+  }
+  if (!response.ok) {
+    const error = await readError(response);
+    throw new ConversionRequestError("request_failed", error.message);
+  }
 
-  const raw = (await response.json()) as {
-    session_id: string;
-    detection: RawDetectionResult;
-    invoice: RawInvoice;
-    validation_status: ValidationStatus;
-    findings: ConversionResult["findings"];
-    validation: RawValidationResult | null;
-  };
+  let responseBody: unknown;
+  try {
+    responseBody = await response.json();
+  } catch (error) {
+    if (
+      signal?.aborted ||
+      (error instanceof Error && error.name === "AbortError")
+    ) {
+      throw error;
+    }
+    if (error instanceof SyntaxError) {
+      throw new ConversionRequestError("invalid_response");
+    }
+    throw new ConversionRequestError("network");
+  }
+  if (!isRawConversionResponse(responseBody)) {
+    throw new ConversionRequestError("invalid_response");
+  }
+  const raw = responseBody;
   const detection: DetectionResult = {
     country: raw.detection.country,
     format: raw.detection.format,
@@ -368,11 +539,11 @@ export async function requestConversion(
     validationLevel: raw.detection.validation_level,
     validationCapability: raw.detection.validation_capability,
     parserAdapter: raw.detection.parser_adapter,
-    processing: raw.detection.successfully_parsed
-      ? "success"
-      : raw.detection.recognized_syntax
+    processing: !raw.detection.successfully_parsed
+      ? "failed"
+      : raw.validation_status === "valid_with_warnings"
         ? "warning"
-        : "failed",
+        : "success",
     validation: raw.validation_status,
     warnings: raw.findings
       .filter((finding) => finding.severity === "warning")

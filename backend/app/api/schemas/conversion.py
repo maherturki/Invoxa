@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.normalization.invoice_model import (
     DetectionResult,
@@ -13,7 +13,13 @@ class ConversionResponse(BaseModel):
     session_id: str
     detection: DetectionResult
     invoice: InvoiceModel
-    validation_status: ValidationStatus
+    validation_status: ValidationStatus = Field(
+        description=(
+            "Conversion outcome: unsupported_format means no supported parser was "
+            "run; parsing_failed means the document could not be parsed; valid, "
+            "valid_with_warnings, or validation_failed describe parsed invoices."
+        )
+    )
     findings: list[ValidationFinding]
     validation: ValidationResult | None = None
 

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { pdfLanguages, type PdfLanguage } from "@/config/invoxa";
 import {
+  ConversionRequestError,
   deleteConversion,
   generatePdf as generatePdfForSession,
   requestConversion,
@@ -35,11 +36,20 @@ export function ConversionWorkspace() {
   const [error, setError] = useState("");
   const controllerRef = useRef<AbortController | null>(null);
   const progressRef = useRef<number | null>(null);
+  const processingTimerRef = useRef<number | null>(null);
   const sessionIdRef = useRef<string | null>(null);
+
+  function clearProcessingTimer() {
+    if (processingTimerRef.current !== null) {
+      window.clearTimeout(processingTimerRef.current);
+      processingTimerRef.current = null;
+    }
+  }
 
   useEffect(
     () => () => {
       controllerRef.current?.abort();
+      clearProcessingTimer();
       if (sessionIdRef.current) {
         void deleteConversion(sessionIdRef.current);
       }
@@ -59,6 +69,7 @@ export function ConversionWorkspace() {
 
   async function convert() {
     if (!file) return;
+    clearProcessingTimer();
     setError("");
     setResult(null);
     setPdfResult(null);
@@ -67,34 +78,71 @@ export function ConversionWorkspace() {
     setProgress(8);
     const controller = new AbortController();
     controllerRef.current = controller;
-    window.setTimeout(() => setStage("processing"), 220);
+    processingTimerRef.current = window.setTimeout(() => {
+      processingTimerRef.current = null;
+      setStage("processing");
+    }, 220);
 
     try {
       const next = await requestConversion(file, controller.signal);
+      if (next.validationStatus === "unsupported_format") {
+        void deleteConversion(next.sessionId);
+        setError(t("unsupportedFormat"));
+        setStage("initial");
+        return;
+      }
+      if (next.validationStatus === "parsing_failed") {
+        void deleteConversion(next.sessionId);
+        setError(t("malformedDocument"));
+        setStage("initial");
+        return;
+      }
+      if (!next.detection.successfullyParsed) {
+        void deleteConversion(next.sessionId);
+        setError(t("invalidResponse"));
+        setStage("initial");
+        return;
+      }
       sessionIdRef.current = next.sessionId;
       setProgress(100);
       setResult(next);
       setStage("result");
     } catch (caught) {
-      if (caught instanceof DOMException && caught.name === "AbortError")
-        return;
-      setError(
-        caught instanceof Error ? caught.message : t("processingFailed"),
-      );
+      if (caught instanceof Error && caught.name === "AbortError") return;
+      if (caught instanceof ConversionRequestError) {
+        if (caught.code === "network") {
+          setError(t("networkError"));
+        } else if (caught.code === "invalid_response") {
+          setError(t("invalidResponse"));
+        } else {
+          setError(
+            caught.message === caught.code
+              ? t("processingFailed")
+              : `${t("processingFailed")} ${caught.message}`,
+          );
+        }
+      } else {
+        setError(
+          caught instanceof Error ? caught.message : t("processingFailed"),
+        );
+      }
       setStage("initial");
     } finally {
+      clearProcessingTimer();
       setProgress(null);
     }
   }
 
   function cancel() {
     controllerRef.current?.abort();
+    clearProcessingTimer();
     setStage("initial");
     setProgress(null);
   }
 
   function resetConversion() {
     controllerRef.current?.abort();
+    clearProcessingTimer();
     if (sessionIdRef.current) {
       void deleteConversion(sessionIdRef.current);
       sessionIdRef.current = null;

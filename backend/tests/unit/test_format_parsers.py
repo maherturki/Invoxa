@@ -63,6 +63,18 @@ CII_INVOICE = """<rsm:CrossIndustryInvoice
  </rsm:SupplyChainTradeTransaction>
 </rsm:CrossIndustryInvoice>""".encode("utf-8")
 
+FACTURX_CII_INVOICE = CII_INVOICE.replace(
+    b"<rsm:ExchangedDocument>",
+    (
+        b"<rsm:ExchangedDocumentContext>"
+        b"<ram:GuidelineSpecifiedDocumentContextParameter>"
+        b"<ram:ID>urn:factur-x.eu:1p0:en16931</ram:ID>"
+        b"</ram:GuidelineSpecifiedDocumentContextParameter>"
+        b"</rsm:ExchangedDocumentContext>"
+        b"<rsm:ExchangedDocument>"
+    ),
+)
+
 FATTURAPA_INVOICE = b"""<FatturaElettronica xmlns="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" versione="FPR12">
  <FatturaElettronicaHeader>
   <CedentePrestatore><DatiAnagrafici><IdFiscaleIVA><IdCodice>IT123</IdCodice></IdFiscaleIVA><Anagrafica><Denominazione>Seller Italia</Denominazione></Anagrafica></DatiAnagrafici><Sede><Indirizzo>Via Uno</Indirizzo><CAP>00100</CAP><Comune>Roma</Comune><Nazione>IT</Nazione></Sede></CedentePrestatore>
@@ -310,31 +322,90 @@ def test_facturx_profile_identification_is_exact() -> None:
     assert detection.identified_profile is True
 
 
-def test_hybrid_pdf_extracts_single_facturx_attachment() -> None:
-    facturx_xml = CII_INVOICE
+def _pdf_with_attachments(*attachments: tuple[str, bytes]) -> bytes:
     writer = PdfWriter()
     writer.add_blank_page(width=200, height=200)
-    writer.add_attachment("factur-x.xml", facturx_xml)
+    for name, content in attachments:
+        writer.add_attachment(name, content)
     stream = BytesIO()
     writer.write(stream)
+    return stream.getvalue()
 
-    detection, extracted = detect_invoice(stream.getvalue())
+
+def test_hybrid_pdf_extracts_single_facturx_attachment() -> None:
+    pdf = _pdf_with_attachments(("factur-x.xml", FACTURX_CII_INVOICE))
+
+    detection, extracted = detect_invoice(pdf)
 
     assert detection.hybrid_pdf is True
     assert detection.embedded_xml_detected is True
-    assert extracted == facturx_xml
+    assert detection.recognized_syntax is True
+    assert detection.specification == "Factur-X/ZUGFeRD"
+    assert detection.parser_adapter == "cii"
+    assert extracted == FACTURX_CII_INVOICE
+
+
+def test_ordinary_pdf_without_invoice_xml_is_not_detected_as_hybrid() -> None:
+    pdf = _pdf_with_attachments()
+
+    detection, extracted = detect_invoice(pdf)
+
+    assert detection.hybrid_pdf is False
+    assert detection.embedded_xml_detected is False
+    assert detection.recognized_syntax is False
+    assert detection.successfully_parsed is False
+    assert detection.capability_status == "NOT_SUPPORTED"
+    assert detection.reasons == ["No embedded XML attachment detected"]
+    assert extracted == pdf
+
+
+def test_embedded_xml_with_unsupported_filename_is_reported_but_not_extracted() -> None:
+    pdf = _pdf_with_attachments(("invoice.xml", FACTURX_CII_INVOICE))
+
+    detection, extracted = detect_invoice(pdf)
+
+    assert detection.hybrid_pdf is True
+    assert detection.embedded_xml_detected is True
+    assert detection.recognized_syntax is False
+    assert detection.successfully_parsed is False
+    assert detection.capability_status == "NOT_SUPPORTED"
+    assert any("filename is not a supported" in reason for reason in detection.reasons)
+    assert extracted == pdf
+
+
+def test_malformed_embedded_xml_is_not_reported_as_detected() -> None:
+    detection, _ = detect_invoice(
+        _pdf_with_attachments(("factur-x.xml", b"<CrossIndustryInvoice"))
+    )
+
+    assert detection.hybrid_pdf is True
+    assert detection.embedded_xml_detected is False
+    assert detection.recognized_syntax is False
+    assert detection.successfully_parsed is False
+    assert detection.reasons == ["Malformed embedded XML attachment."]
+
+
+def test_malformed_pdf_has_an_explicit_detection_reason() -> None:
+    detection, extracted = detect_invoice(b"%PDF-1.7\nnot a valid PDF")
+
+    assert detection.hybrid_pdf is False
+    assert detection.embedded_xml_detected is False
+    assert detection.recognized_syntax is False
+    assert detection.successfully_parsed is False
+    assert detection.reasons == ["Malformed PDF document."]
+    assert extracted == b"%PDF-1.7\nnot a valid PDF"
 
 
 def test_hybrid_pdf_rejects_ambiguous_xml_attachments() -> None:
-    writer = PdfWriter()
-    writer.add_blank_page(width=200, height=200)
-    writer.add_attachment("factur-x.xml", CII_INVOICE)
-    writer.add_attachment("ZUGFeRD-invoice.xml", CII_INVOICE)
-    stream = BytesIO()
-    writer.write(stream)
-
-    detection, _ = detect_invoice(stream.getvalue())
+    detection, _ = detect_invoice(
+        _pdf_with_attachments(
+            ("factur-x.xml", FACTURX_CII_INVOICE),
+            ("ZUGFeRD-invoice.xml", FACTURX_CII_INVOICE),
+        )
+    )
 
     assert detection.hybrid_pdf is True
+    assert detection.embedded_xml_detected is True
     assert detection.recognized_syntax is False
+    assert detection.successfully_parsed is False
     assert any("Multiple ambiguous" in reason for reason in detection.reasons)

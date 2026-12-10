@@ -1,7 +1,7 @@
 from io import BytesIO
 
 from fastapi.testclient import TestClient
-from pypdf import PdfReader
+from pypdf import PdfReader, PdfWriter
 
 from app.core.config import settings
 from app.main import app
@@ -39,6 +39,28 @@ EBINTERFACE_INVOICE = b"""<Invoice xmlns="http://www.ebinterface.at/schema/6p1/"
  <Details/><TotalGrossAmount>1.00</TotalGrossAmount>
 </Invoice>"""
 
+FACTURX_CII_INVOICE = CII_INVOICE.replace(
+    b"<rsm:ExchangedDocument>",
+    (
+        b"<rsm:ExchangedDocumentContext>"
+        b"<ram:GuidelineSpecifiedDocumentContextParameter>"
+        b"<ram:ID>urn:factur-x.eu:1p0:en16931</ram:ID>"
+        b"</ram:GuidelineSpecifiedDocumentContextParameter>"
+        b"</rsm:ExchangedDocumentContext>"
+        b"<rsm:ExchangedDocument>"
+    ),
+)
+
+
+def _pdf_with_attachments(*attachments: tuple[str, bytes]) -> bytes:
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    for name, content in attachments:
+        writer.add_attachment(name, content)
+    stream = BytesIO()
+    writer.write(stream)
+    return stream.getvalue()
+
 
 def test_ubl_conversion_and_pdf() -> None:
     with TestClient(app) as client:
@@ -49,6 +71,8 @@ def test_ubl_conversion_and_pdf() -> None:
         assert response.status_code == 200
         body = response.json()
         assert body["detection"]["recognized_syntax"] is True
+        assert body["detection"]["hybrid_pdf"] is False
+        assert body["detection"]["embedded_xml_detected"] is False
         assert body["detection"]["syntax"] == "UBL"
         assert body["detection"]["capability_status"] == "PARSING_AND_PDF_TESTED"
         assert body["detection"]["validation_level"] == "XSD_VALIDATED"
@@ -111,6 +135,8 @@ def test_conversion_dispatches_registered_cii_and_national_adapters() -> None:
             body = response.json()
             assert body["detection"]["parser_adapter"] == adapter
             assert body["detection"]["successfully_parsed"] is True
+            assert body["detection"]["hybrid_pdf"] is False
+            assert body["detection"]["embedded_xml_detected"] is False
             if adapter == "cii":
                 assert body["detection"]["validation_level"] == "SCHEMATRON_VALIDATED"
             else:
@@ -173,3 +199,64 @@ def test_upload_rejects_xml_extension_for_pdf_content() -> None:
             files={"file": ("invoice.xml", b"%PDF-1.7\n", "application/xml")},
         )
         assert response.status_code == 415
+
+
+def test_pdf_conversion_distinguishes_supported_unsupported_and_malformed_files() -> (
+    None
+):
+    supported_pdf = _pdf_with_attachments(("factur-x.xml", FACTURX_CII_INVOICE))
+    ordinary_pdf = _pdf_with_attachments()
+    malformed_xml_pdf = _pdf_with_attachments(
+        ("factur-x.xml", b"<CrossIndustryInvoice")
+    )
+    unsupported_xml_pdf = _pdf_with_attachments(("invoice.xml", FACTURX_CII_INVOICE))
+    ambiguous_pdf = _pdf_with_attachments(
+        ("factur-x.xml", FACTURX_CII_INVOICE),
+        ("ZUGFeRD-invoice.xml", FACTURX_CII_INVOICE),
+    )
+    documents = (
+        (supported_pdf, None, True, True, True),
+        (ordinary_pdf, "unsupported_format", False, False, False),
+        (b"%PDF-1.7\nnot a valid PDF", "parsing_failed", False, False, False),
+        (malformed_xml_pdf, "parsing_failed", True, False, False),
+        (unsupported_xml_pdf, "unsupported_format", True, True, False),
+        (ambiguous_pdf, "unsupported_format", True, True, False),
+    )
+
+    with TestClient(app) as client:
+        for (
+            data,
+            expected_status,
+            expected_hybrid,
+            expected_xml,
+            expected_parsed,
+        ) in documents:
+            response = client.post(
+                "/api/conversions",
+                files={"file": ("invoice.pdf", data, "application/pdf")},
+            )
+            assert response.status_code == 200
+            body = response.json()
+            detection = body["detection"]
+            if expected_status is None:
+                assert body["validation_status"] in {
+                    "valid",
+                    "valid_with_warnings",
+                    "validation_failed",
+                }
+            else:
+                assert body["validation_status"] == expected_status
+            assert detection["hybrid_pdf"] is expected_hybrid
+            assert detection["embedded_xml_detected"] is expected_xml
+            assert detection["recognized_syntax"] is expected_parsed
+            assert detection["successfully_parsed"] is expected_parsed
+            if expected_parsed:
+                assert detection["format"] == "Factur-X/ZUGFeRD CII"
+                assert body["invoice"]["invoice_number"] == "CII-API-1"
+            else:
+                assert body["invoice"]["invoice_number"] is None
+                assert detection["format"] is None
+            assert (
+                client.delete(f"/api/conversions/{body['session_id']}").status_code
+                == 204
+            )

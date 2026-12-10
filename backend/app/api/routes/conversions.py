@@ -70,10 +70,19 @@ async def create_conversion(file: UploadFile = File(...)):  # noqa: B008
         )
     detection, xml_data = detect_invoice(data)
     if not detection.recognized_syntax or detection.parser_adapter is None:
-        malformed = any("Malformed XML" in reason for reason in detection.reasons)
+        malformed = any(
+            reason.startswith(
+                (
+                    "Malformed XML:",
+                    "Malformed PDF document.",
+                    "Malformed embedded XML attachment.",
+                )
+            )
+            for reason in detection.reasons
+        )
         status = "parsing_failed" if malformed else "unsupported_format"
         message = (
-            "The XML could not be parsed safely."
+            "The document could not be parsed safely."
             if malformed
             else "The invoice syntax was not recognized or is not a supported implementation."
         )
