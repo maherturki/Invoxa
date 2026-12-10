@@ -1,25 +1,22 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
-import { isLocale } from "@/i18n/request";
+import type { Metadata } from "next";
+import { isLocale, locales } from "@/i18n/request";
 
 export function generateStaticParams() {
   return ["en", "fr", "de", "it", "nl"].map((locale) => ({ locale }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}): Promise<Metadata> {
-  const { locale } = await params;
-  return {
-    title: "INVOXA",
-    description: "Make every electronic invoice readable.",
-    alternates: { languages: { [locale]: `/${locale}` } },
-  };
-}
+export const metadata: Metadata = {
+  title: "INVOXA",
+  description: "Make every electronic invoice readable.",
+  alternates: {
+    languages: Object.fromEntries(
+      locales.map((locale) => [locale, `/${locale}`]),
+    ),
+  },
+};
 
 export default async function LocaleLayout({
   children,

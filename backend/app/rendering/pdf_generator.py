@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import sys
 from decimal import Decimal
 from pathlib import Path
 
@@ -20,6 +21,23 @@ from app.normalization.invoice_model import InvoiceModel
 
 TEMPLATE_DIRECTORY = Path(__file__).parent / "templates"
 logger = logging.getLogger(__name__)
+
+
+def _ensure_windows_proactor_loop() -> None:
+    if sys.platform != "win32":
+        return
+    loop = asyncio.get_running_loop()
+    proactor_event_loop = getattr(asyncio, "ProactorEventLoop", None)
+    if proactor_event_loop is not None and isinstance(loop, proactor_event_loop):
+        return
+    loop_class = f"{type(loop).__module__}.{type(loop).__qualname__}"
+    raise RuntimeError(
+        "Playwright requires a Windows Proactor event loop for asynchronous "
+        f"subprocess support; the active event loop is {loop_class}. Start the "
+        "backend with `python run_dev.py` from the backend directory. Uvicorn "
+        "reload mode selects an incompatible Windows Selector event loop."
+    )
+
 
 LABELS: dict[str, dict[str, str]] = {
     "en": {
@@ -305,6 +323,7 @@ class ChromiumPdfRenderer:
         self._lifecycle_lock = asyncio.Lock()
 
     async def start(self) -> None:
+        _ensure_windows_proactor_loop()
         async with self._lifecycle_lock:
             if self._browser is not None and self._browser.is_connected():
                 return

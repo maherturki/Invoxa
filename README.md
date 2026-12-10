@@ -45,12 +45,15 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 python -m playwright install chromium
 Copy-Item .env.example .env
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+python run_dev.py
 ```
 
 Playwright installs a managed Chromium build. No WeasyPrint, GTK, or Pango
 installation is needed. The API health check is at
 `http://127.0.0.1:8000/health`.
+On Windows, use this launcher instead of Uvicorn `--reload`: reload mode
+selects a Selector event loop that does not support Playwright's asynchronous
+driver subprocess. Restart the command manually after backend code changes.
 
 Backend checks (from `backend/`):
 

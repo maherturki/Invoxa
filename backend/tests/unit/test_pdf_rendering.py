@@ -86,6 +86,31 @@ def test_template_escapes_invoice_content_and_formats_decimals() -> None:
     assert "connect-src 'none'" in html
 
 
+def test_windows_incompatible_event_loop_has_actionable_diagnostic(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class SelectorLoop:
+        pass
+
+    monkeypatch.setattr("app.rendering.pdf_generator.sys.platform", "win32")
+    monkeypatch.setattr(asyncio, "get_running_loop", lambda: SelectorLoop())
+    monkeypatch.setattr(
+        asyncio,
+        "ProactorEventLoop",
+        type("ProactorEventLoop", (), {}),
+        raising=False,
+    )
+    renderer = ChromiumPdfRenderer(max_concurrent_jobs=1, timeout_seconds=5)
+
+    async def start_renderer() -> None:
+        await renderer.start()
+
+    with pytest.raises(RuntimeError, match="SelectorLoop") as raised:
+        asyncio.run(start_renderer())
+    assert "python run_dev.py" in str(raised.value)
+    assert "Uvicorn reload mode" in str(raised.value)
+
+
 def test_chromium_generates_valid_unicode_pdfs_in_all_languages() -> None:
     async def render_all() -> None:
         renderer = ChromiumPdfRenderer(max_concurrent_jobs=2, timeout_seconds=30)
