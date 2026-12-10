@@ -155,6 +155,11 @@ export interface ValidationResult {
   xrechnungStatus: ValidationStageStatus;
   xrechnungExtensionStatus: ValidationStageStatus;
   xrechnungCvdStatus: ValidationStageStatus;
+  facturxStatus: ValidationStageStatus;
+  facturxProfile?: string;
+  facturxValidationStatus: ValidationStageStatus;
+  zugferdStatus: ValidationStageStatus;
+  pdfa3Status: ValidationStageStatus;
   codeListStatus: ValidationStageStatus;
   profileStatus: ValidationStageStatus;
   detectedSyntax?: string;

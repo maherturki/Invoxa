@@ -165,6 +165,11 @@
     "xrechnung": "XRechnung CIUS 3.0",
     "xrechnungExtension": "Extension XRechnung",
     "xrechnungCvd": "XRechnung CVD",
+    "facturx": "Factur-X/ZUGFeRD",
+    "facturxProfile": "Profil Factur-X/ZUGFeRD",
+    "facturxValidation": "Validation du profil",
+    "zugferd": "ZUGFeRD",
+    "pdfa3": "PDF/A-3",
     "codeLists": "Listes de codes",
     "profile": "Profil",
     "noFindings": "Aucun résultat de validation"

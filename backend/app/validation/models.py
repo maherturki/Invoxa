@@ -39,6 +39,11 @@ class ValidationResult(BaseModel):
     xrechnung_status: StageStatus = "NOT_RUN"
     xrechnung_extension_status: StageStatus = "NOT_RUN"
     xrechnung_cvd_status: StageStatus = "NOT_RUN"
+    facturx_status: StageStatus = "NOT_RUN"
+    facturx_profile: str | None = None
+    facturx_validation_status: StageStatus = "NOT_RUN"
+    zugferd_status: StageStatus = "NOT_RUN"
+    pdfa3_status: StageStatus = "NOT_RUN"
     code_list_status: StageStatus
     profile_status: StageStatus
     detected_syntax: str | None = None

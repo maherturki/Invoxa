@@ -227,6 +227,43 @@ def test_cii_xsd_mutation_returns_schema_finding() -> None:
     assert result.errors
 
 
+def test_facturx_profile_is_identified_but_validation_is_unsupported() -> None:
+    data = (FIXTURES / "cii" / "en16931-cii-example1.xml").read_bytes()
+    root = etree.fromstring(
+        data,
+        parser=etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            recover=False,
+        ),
+    )
+    namespace = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"
+    context = next(
+        node
+        for node in root
+        if isinstance(node.tag, str)
+        and etree.QName(node).localname == "ExchangedDocumentContext"
+    )
+    guideline = next(
+        node
+        for node in context
+        if isinstance(node.tag, str)
+        and etree.QName(node).localname == "GuidelineSpecifiedDocumentContextParameter"
+    )
+    guideline.find(
+        f"{{{namespace}}}ID"
+    ).text = "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic"
+    detection, xml = detect_invoice(etree.tostring(root))
+    result = validate_invoice(xml, detection)
+
+    assert detection.specification == "Factur-X/ZUGFeRD"
+    assert result.facturx_status == "UNSUPPORTED"
+    assert result.facturx_profile == "BASIC"
+    assert result.facturx_validation_status == "UNSUPPORTED"
+    assert result.pdfa3_status == "NOT_APPLICABLE"
+
+
 def test_malformed_xml_is_syntax_failure() -> None:
     data = b"<Invoice>"
     detection, xml = detect_invoice(data)

@@ -269,6 +269,11 @@ export function ConversionWorkspace() {
                   [validation("xrechnung"), result.validation.xrechnungStatus],
                   [validation("xrechnungExtension"), result.validation.xrechnungExtensionStatus],
                   [validation("xrechnungCvd"), result.validation.xrechnungCvdStatus],
+                  [validation("facturx"), result.validation.facturxStatus],
+                  [validation("facturxProfile"), result.validation.facturxProfile || "NOT_APPLICABLE"],
+                  [validation("facturxValidation"), result.validation.facturxValidationStatus],
+                  [validation("zugferd"), result.validation.zugferdStatus],
+                  [validation("pdfa3"), result.validation.pdfa3Status],
                   [validation("codeLists"), result.validation.codeListStatus],
                   [validation("profile"), result.validation.profileStatus],
                 ].map(([label, value]) => (

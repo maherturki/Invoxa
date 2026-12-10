@@ -144,6 +144,11 @@ interface RawValidationResult {
   xrechnung_status: ValidationResult["xrechnungStatus"];
   xrechnung_extension_status: ValidationResult["xrechnungExtensionStatus"];
   xrechnung_cvd_status: ValidationResult["xrechnungCvdStatus"];
+  facturx_status: ValidationResult["facturxStatus"];
+  facturx_profile?: string | null;
+  facturx_validation_status: ValidationResult["facturxValidationStatus"];
+  zugferd_status: ValidationResult["zugferdStatus"];
+  pdfa3_status: ValidationResult["pdfa3Status"];
   code_list_status: ValidationResult["codeListStatus"];
   profile_status: ValidationResult["profileStatus"];
   detected_syntax?: string | null;
@@ -261,6 +266,11 @@ function normalizeValidation(
     xrechnungStatus: raw.xrechnung_status,
     xrechnungExtensionStatus: raw.xrechnung_extension_status,
     xrechnungCvdStatus: raw.xrechnung_cvd_status,
+    facturxStatus: raw.facturx_status,
+    facturxProfile: raw.facturx_profile || undefined,
+    facturxValidationStatus: raw.facturx_validation_status,
+    zugferdStatus: raw.zugferd_status,
+    pdfa3Status: raw.pdfa3_status,
     codeListStatus: raw.code_list_status,
     profileStatus: raw.profile_status,
     detectedSyntax: raw.detected_syntax || undefined,

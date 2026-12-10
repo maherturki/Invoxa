@@ -18,6 +18,9 @@ parse does not imply that the invoice is XSD-, EN 16931- or profile-valid.
 - XRechnung 3.0.2 CIUS validation for UBL Invoice, UBL CreditNote and CII
   D16B Invoice using KoSIT validator configuration `v2026-08-31`, CEN EN 16931
   Schematron 1.3.16 and XRechnung Schematron 2.6.0.
+- Factur-X/ZUGFeRD profile identification and hybrid attachment extraction.
+  Profile-specific D22B/D25A validation and PDF/A-3 conformance remain
+  unsupported because no pinned official package has been licensed and bundled.
 - Separate XRechnung Extension status for UBL Invoice only. CVD is identified
   but remains `UNSUPPORTED`; no CII or CreditNote Extension capability is claimed.
 - Code-list bindings packaged inside the official EN 16931 XSLT bundles are

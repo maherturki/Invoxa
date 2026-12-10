@@ -537,6 +537,8 @@ def validate_invoice(
         "xrechnung-kosit-config": "2026-08-31",
         "xrechnung-cen-schematron": "1.3.16",
         "xrechnung-schematron": "2.6.0",
+        "facturx": "1.09.2 / ZUGFeRD 2.5.2",
+        "facturx-status": "IDENTIFICATION_ONLY",
     }
     findings_errors: list[ValidationFinding] = []
     findings_warnings: list[ValidationFinding] = []
@@ -551,6 +553,11 @@ def validate_invoice(
     xrechnung_status: StageStatus = "NOT_RUN"
     xrechnung_extension_status: StageStatus = "NOT_RUN"
     xrechnung_cvd_status: StageStatus = "NOT_RUN"
+    facturx_status: StageStatus = "NOT_RUN"
+    facturx_profile: str | None = None
+    facturx_validation_status: StageStatus = "NOT_RUN"
+    zugferd_status: StageStatus = "NOT_RUN"
+    pdfa3_status: StageStatus = "NOT_RUN"
 
     try:
         root = secure_xml_root(data)
@@ -581,12 +588,22 @@ def validate_invoice(
             xrechnung_status="NOT_RUN",
             xrechnung_extension_status="NOT_RUN",
             xrechnung_cvd_status="NOT_RUN",
+            facturx_status="NOT_RUN",
+            facturx_profile=None,
+            facturx_validation_status="NOT_RUN",
+            zugferd_status="NOT_RUN",
+            pdfa3_status="NOT_RUN",
         )
 
-    profile_key = (detection.profile or "").lower()
     peppol_eligible = _peppol_eligible(root, detection)
     xrechnung_profile, xrechnung_document_type = _xrechnung_profile(root, detection)
-    if any(marker in profile_key for marker in ("factur-x", "ferd")):
+    facturx_identified = detection.specification == "Factur-X/ZUGFeRD"
+    if facturx_identified:
+        facturx_profile = detection.version
+        facturx_status = "UNSUPPORTED"
+        facturx_validation_status = "UNSUPPORTED"
+        zugferd_status = "NOT_APPLICABLE"
+        pdfa3_status = "UNSUPPORTED" if detection.hybrid_pdf else "NOT_APPLICABLE"
         profile_status = "UNSUPPORTED"
         peppol_status = "NOT_APPLICABLE"
     elif xrechnung_profile == "cius":
@@ -692,17 +709,23 @@ def validate_invoice(
         if peppol_eligible:
             profile_status = peppol_status
     elif detection.syntax == "UN/CEFACT CII":
-        xsd_status, xsd_findings = _validate_cii_xsd(root)
-        findings_errors.extend(
-            finding for finding in xsd_findings if finding.severity == "error"
-        )
-        en_status, en_findings = _run_xslt(
-            root,
-            EN16931_CII_XSLT.path,
-            EN16931_CII_XSLT.name,
-            EN16931_CII_XSLT.version,
-        )
-        code_status = en_status
+        if facturx_identified:
+            xsd_status = "UNSUPPORTED"
+            en_status = "UNSUPPORTED"
+            code_status = "UNSUPPORTED"
+            en_findings = []
+        else:
+            xsd_status, xsd_findings = _validate_cii_xsd(root)
+            findings_errors.extend(
+                finding for finding in xsd_findings if finding.severity == "error"
+            )
+            en_status, en_findings = _run_xslt(
+                root,
+                EN16931_CII_XSLT.path,
+                EN16931_CII_XSLT.name,
+                EN16931_CII_XSLT.version,
+            )
+            code_status = en_status
         peppol_status = "NOT_APPLICABLE"
         if xrechnung_profile == "cius":
             xrechnung_status, xrechnung_findings = _run_xrechnung_schematrons(
@@ -796,6 +819,11 @@ def validate_invoice(
         xrechnung_status=xrechnung_status,
         xrechnung_extension_status=xrechnung_extension_status,
         xrechnung_cvd_status=xrechnung_cvd_status,
+        facturx_status=facturx_status,
+        facturx_profile=facturx_profile,
+        facturx_validation_status=facturx_validation_status,
+        zugferd_status=zugferd_status,
+        pdfa3_status=pdfa3_status,
         code_list_status=code_status,
         profile_status=profile_status,
         detected_syntax=detection.syntax,

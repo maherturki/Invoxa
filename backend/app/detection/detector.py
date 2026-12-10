@@ -29,6 +29,18 @@ XRECHNUNG_3_CVD_ID = (
 )
 FATTURAPA_NAMESPACE = "http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2"
 EBINTERFACE_NAMESPACE_PREFIX = "http://www.ebinterface.at/schema/"
+FACTURX_PROFILES = {
+    "urn:factur-x.eu:1p0:minimum": "MINIMUM",
+    "urn:factur-x.eu:1p0:basicwl": "BASIC WL",
+    "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic": "BASIC",
+    "urn:factur-x.eu:1p0:en16931": "EN 16931",
+    "urn:cen.eu:en16931:2017": "EN 16931",
+    "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended": "EXTENDED",
+}
+FACTURX_ATTACHMENT_NAMES = {
+    "factur-x.xml",
+    "zugferd-invoice.xml",
+}
 
 
 def _registry_entry(format_name: str) -> FormatRegistryEntry:
@@ -117,11 +129,35 @@ def extract_hybrid_xml(data: bytes) -> tuple[bytes | None, list[str]]:
         return None, []
     try:
         reader = PdfReader(BytesIO(data), strict=True)
-        for name, content in reader.attachments:
-            if len(content) > 25 * 1024 * 1024:
+        candidates: list[tuple[str, bytes]] = []
+        oversized = False
+        for name in reader.attachments:
+            contents = reader.attachments[name]
+            content = contents[0] if isinstance(contents, list) and contents else b""
+            lower_name = name.lower()
+            if lower_name not in FACTURX_ATTACHMENT_NAMES:
                 continue
-            if name.lower().endswith(".xml") or content.lstrip().startswith(b"<"):
-                return content, ["Embedded XML attachment detected"]
+            if len(content) > 25 * 1024 * 1024:
+                oversized = True
+                continue
+            try:
+                root = parse_xml_secure(content)
+            except etree.XMLSyntaxError:
+                continue
+            if etree.QName(root).localname not in CII_ROOTS:
+                continue
+            candidates.append((name, content))
+        if len(candidates) == 1:
+            return candidates[0][1], [
+                f"Embedded XML attachment detected: {candidates[0][0]}",
+                "PDF/A-3 conformance remains unverified",
+            ]
+        if len(candidates) > 1:
+            return None, [
+                "Multiple ambiguous Factur-X/ZUGFeRD XML attachments detected"
+            ]
+        if oversized:
+            return None, ["Embedded XML attachment exceeds the 25 MB limit"]
     except Exception:
         return None, ["Invalid or malformed PDF/A-3"]
     return None, ["No embedded XML attachment detected"]
@@ -236,6 +272,49 @@ def _detect_cii(
     context = _direct_child(root, "ExchangedDocumentContext")
     guideline = _direct_child(context, "GuidelineSpecifiedDocumentContextParameter")
     guideline_id = _text(guideline, "ID") if guideline is not None else None
+    facturx_profile = FACTURX_PROFILES.get(guideline_id or "")
+    if facturx_profile and guideline_id != "urn:cen.eu:en16931:2017":
+        entry = _registry_entry("Factur-X/ZUGFeRD CII")
+        return _detection(
+            country="France" if facturx_profile != "MINIMUM" else None,
+            syntax="UN/CEFACT CII",
+            format_name="Factur-X/ZUGFeRD CII",
+            specification="Factur-X/ZUGFeRD",
+            profile=guideline_id,
+            version=facturx_profile,
+            reasons=reasons
+            + [
+                f"Exact Factur-X/ZUGFeRD profile identifier recognized: {facturx_profile}"
+            ],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status="PARTIALLY_SUPPORTED",
+            identified_specification=True,
+            identified_profile=True,
+        )
+    if hybrid_pdf and guideline_id == "urn:cen.eu:en16931:2017":
+        entry = _registry_entry("Factur-X/ZUGFeRD CII")
+        return _detection(
+            country="France",
+            syntax="UN/CEFACT CII",
+            format_name="Factur-X/ZUGFeRD CII",
+            specification="Factur-X/ZUGFeRD",
+            profile=guideline_id,
+            version="EN 16931",
+            reasons=reasons
+            + [
+                "Hybrid PDF CII and exact EN 16931 guideline identified Factur-X/ZUGFeRD EN 16931"
+            ],
+            confidence="medium",
+            recognized_syntax=True,
+            hybrid_pdf=True,
+            parser_adapter=entry.parser_adapter,
+            capability_status="PARTIALLY_SUPPORTED",
+            identified_specification=True,
+            identified_profile=True,
+        )
     if guideline_id == EN16931_CUSTOMIZATION_ID:
         entry = _registry_entry("EN 16931 CII")
         return _detection(

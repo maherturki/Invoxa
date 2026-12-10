@@ -32,3 +32,10 @@ XRechnung CIUS supports UBL Invoice, UBL CreditNote and CII D16B Invoice.
 CII D16B CreditNote is `UNSUPPORTED` until an authoritative fixture and
 scenario test verify it. XRechnung Extension is UBL-Invoice-only. CVD is
 identified but unsupported.
+
+Factur-X/ZUGFeRD adds independent `facturx_status`,
+`facturx_profile`, `facturx_validation_status`, `zugferd_status`, and
+`pdfa3_status` fields. Identification and embedded XML extraction do not imply
+profile validation or PDF/A-3 conformance. The profile-validation and PDF/A-3
+statuses remain unsupported until pinned official, redistributable artifacts
+and a PDF/A validator are available.

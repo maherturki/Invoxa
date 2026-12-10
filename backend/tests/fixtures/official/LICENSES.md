@@ -33,3 +33,8 @@ must be traced to an exact official Peppol repository tag, and this repository
 does not claim that it is an official conformance fixture until that trace and
 the source package provenance are documented. Peppol profile validation is
 unsupported and no Peppol XSLT is bundled.
+
+No Factur-X/ZUGFeRD official PDF or XML conformance fixture is bundled.
+The PDF extraction tests use synthetic PDFs created locally. Factur-X profile
+identification uses exact guideline URNs and attachment filenames; it does not
+establish D22B/D25A XSD, Schematron, or PDF/A-3 conformance.

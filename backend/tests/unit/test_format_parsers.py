@@ -1,7 +1,9 @@
 from decimal import Decimal
+from io import BytesIO
 from pathlib import Path
 
 import pytest
+from pypdf import PdfWriter
 
 from app.detection.detector import detect_invoice, parse_xml_secure
 from app.formats.cii import parse_cii
@@ -262,3 +264,53 @@ def test_official_european_fixture_detection_and_parsing(
         invoice = parse_fatturapa(parse_xml_secure(xml))
         assert invoice.invoice_number
         assert invoice.lines
+
+
+def test_facturx_profile_identification_is_exact() -> None:
+    source = CII_INVOICE.decode("utf-8").replace(
+        "<rsm:ExchangedDocument>",
+        (
+            "<rsm:ExchangedDocumentContext>"
+            "<ram:GuidelineSpecifiedDocumentContextParameter>"
+            "<ram:ID>urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic</ram:ID>"
+            "</ram:GuidelineSpecifiedDocumentContextParameter>"
+            "</rsm:ExchangedDocumentContext>"
+            "<rsm:ExchangedDocument>"
+        ),
+    )
+    detection, _ = detect_invoice(source.encode("utf-8"))
+
+    assert detection.specification == "Factur-X/ZUGFeRD"
+    assert detection.version == "BASIC"
+    assert detection.profile.endswith("urn:factur-x.eu:1p0:basic")
+    assert detection.identified_profile is True
+
+
+def test_hybrid_pdf_extracts_single_facturx_attachment() -> None:
+    facturx_xml = CII_INVOICE
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    writer.add_attachment("factur-x.xml", facturx_xml)
+    stream = BytesIO()
+    writer.write(stream)
+
+    detection, extracted = detect_invoice(stream.getvalue())
+
+    assert detection.hybrid_pdf is True
+    assert detection.embedded_xml_detected is True
+    assert extracted == facturx_xml
+
+
+def test_hybrid_pdf_rejects_ambiguous_xml_attachments() -> None:
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    writer.add_attachment("factur-x.xml", CII_INVOICE)
+    writer.add_attachment("ZUGFeRD-invoice.xml", CII_INVOICE)
+    stream = BytesIO()
+    writer.write(stream)
+
+    detection, _ = detect_invoice(stream.getvalue())
+
+    assert detection.hybrid_pdf is True
+    assert detection.recognized_syntax is False
+    assert any("Multiple ambiguous" in reason for reason in detection.reasons)
