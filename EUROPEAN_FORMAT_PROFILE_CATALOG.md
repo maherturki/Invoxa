@@ -33,7 +33,7 @@
 | EHF | Norway | Peppol BIS/UBL | UNSUPPORTED | Exact national package and fixture |
 | Finvoice/TEAPPSXML | Finland | National XML | UNSUPPORTED | Exact package and license |
 | Svefaktura | Sweden | National/legacy XML | UNSUPPORTED | Current applicability unknown |
-| CIUS-PT | Portugal | UBL/CII EN CIUS | UNSUPPORTED | Official artifacts unknown |
+| CIUS-PT | Portugal | UBL 2.1 EN 16931 CIUS | UNSUPPORTED | Official release/artifacts/fixtures unknown |
 | ISDOC | Czechia | ISDOC XML | UNSUPPORTED | Exact XSD/license/parser scope |
 | e-SLOG | Slovenia | UBL/national profile | UNSUPPORTED | Exact release/package |
 | Croatian eRačun/HR CIUS | Croatia | UBL/CII under platform policy | UNSUPPORTED | Exact national CIUS package |

@@ -16,6 +16,8 @@
   `1-0E`; business rules, code lists and KSeF submission/acceptance are unsupported.
 - Facturae is identification-only; parsing, XSD/business rules, signature
   verification and FACe submission remain unsupported.
+- CIUS-PT remains unsupported; no authoritative current artifact package was
+  established.
 - Peppol 3.1.0 profile rules are blocked until license/redistribution and an
   official artifact package are established.
 

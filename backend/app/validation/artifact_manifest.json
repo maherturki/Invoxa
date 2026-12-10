@@ -2,6 +2,19 @@
   "manifest_version": "1.0",
   "blocked_releases": [
     {
+      "id": "cius-pt-current",
+      "standard": "CIUS-PT",
+      "specification_release": "UNKNOWN_CURRENT",
+      "source_tag": null,
+      "source_commit": null,
+      "status": "SOURCE_UNVERIFIED",
+      "license_status": "LICENSE_REVIEW_REQUIRED",
+      "commercial_use_status": "UNKNOWN",
+      "redistribution_status": "LICENSE_REVIEW_REQUIRED",
+      "block_reason": "No authoritative current CIUS-PT release, artifact package, fixture or license evidence was established.",
+      "verification_date": "2026-12-10"
+    },
+    {
       "id": "facturae-current",
       "standard": "Facturae",
       "specification_release": "UNKNOWN_CURRENT",
