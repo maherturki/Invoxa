@@ -168,6 +168,9 @@ export interface ValidationResult {
   fatturapaProfile?: string;
   ebinterfaceStatus: ValidationStageStatus;
   ebinterfaceVersion?: string;
+  validationEngine: string;
+  manifestStatus: ValidationStageStatus;
+  executedArtifacts: Record<string, string>;
   codeListStatus: ValidationStageStatus;
   profileStatus: ValidationStageStatus;
   detectedSyntax?: string;

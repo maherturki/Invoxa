@@ -176,6 +176,7 @@
     "fatturapaProfile": "Profilo FatturaPA",
     "ebinterface": "ebInterface",
     "ebinterfaceVersion": "Versione ebInterface",
+    "manifest": "Manifesto degli artefatti",
     "codeLists": "Liste codici",
     "profile": "Profilo",
     "noFindings": "Nessun risultato di validazione"

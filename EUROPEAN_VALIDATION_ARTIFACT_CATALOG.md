@@ -2,6 +2,11 @@
 
 **Evidence date:** 2026-12-10
 
+The runtime artifact manifest is maintained in
+`backend/app/validation/artifact_manifest.json` and is checked for metadata,
+path safety and SHA-256 integrity. It does not change the existing profile
+support boundaries.
+
 ## Classification
 
 - **VERIFIED_REDISTRIBUTABLE**: source, commit/tag, checksum and license are evidenced.
@@ -13,7 +18,7 @@
 
 | Family/artifact | Country/profile | Version/source | License/classification | INVOXA runtime |
 |---|---|---|---|---|
-| UBL 2.1 schema | Cross-Europe | OASIS UBL 2.1 | VERIFIED_REDIStribution_UNCLEAR, OASIS notice review required | Bundled |
+| UBL 2.1 schema | Cross-Europe | OASIS UBL 2.1 | OFFICIAL_REDISTRIBUTION_UNCLEAR, OASIS notice review required | Bundled |
 | CII D16B XSD | EN 16931 | ConnectingEurope tag `validation-1.3.17`, commit `6e35e0ab8...` | EUPL-1.2; VERIFIED/redistribution recorded | Bundled |
 | EN 16931 UBL/CII XSLT | EN 16931 | 1.3.17 | EUPL-1.2 | Bundled |
 | XRechnung configuration | Germany | KoSIT `v2026-08-31`, commit `b436fc4b...`; XSLT 2.6.0 | Apache-2.0/CEN/EUPL components; commercial review required for redistribution | Bundled |

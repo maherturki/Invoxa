@@ -282,6 +282,7 @@ export function ConversionWorkspace() {
                   [validation("fatturapaProfile"), result.validation.fatturapaProfile || "NOT_APPLICABLE"],
                   [validation("ebinterface"), result.validation.ebinterfaceStatus],
                   [validation("ebinterfaceVersion"), result.validation.ebinterfaceVersion || "NOT_APPLICABLE"],
+                  [validation("manifest"), result.validation.manifestStatus],
                   [validation("codeLists"), result.validation.codeListStatus],
                   [validation("profile"), result.validation.profileStatus],
                 ].map(([label, value]) => (

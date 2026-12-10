@@ -35,3 +35,11 @@ national acceptance, or legal validity.
 - Many national mandates, versions and machine-readable artifacts remain
   unknown or require authority-confirmed updates.
 - Country-specific legal applicability is not implementation approval.
+
+## Artifact governance limitations
+
+- The manifest records exact checksums for current key runtime artifacts.
+- License review remains incomplete for OASIS package details and several
+  third-party/profile packages.
+- Missing or changed artifacts block integrity-aware validation stages.
+- No latest-release implicit substitution is implemented.

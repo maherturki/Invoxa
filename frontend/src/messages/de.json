@@ -179,6 +179,7 @@
     "fatturapaProfile": "FatturaPA-Profil",
     "ebinterface": "ebInterface",
     "ebinterfaceVersion": "ebInterface-Version",
+    "manifest": "Artefakt-Manifest",
     "codeLists": "Codelisten",
     "profile": "Profil",
     "noFindings": "Keine Validierungsergebnisse"

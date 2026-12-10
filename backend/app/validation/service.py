@@ -20,6 +20,13 @@ from app.validation.artifacts import (
     XRECHNUNG_UBL_CREDIT_NOTE_XSD,
     XRECHNUNG_UBL_INVOICE_XSD,
 )
+from app.validation.manifest import (
+    ArtifactManifestError,
+    load_manifest,
+    select_validation_release,
+    verify_artifact,
+    verify_artifact_path,
+)
 from app.validation.models import (
     OverallStatus,
     StageStatus,
@@ -28,6 +35,20 @@ from app.validation.models import (
 )
 
 SVRL_NS = {"svrl": "http://purl.oclc.org/dsdl/svrl"}
+
+
+def _manifest_integrity_status() -> tuple[StageStatus, list[str]]:
+    try:
+        manifest = load_manifest()
+    except ArtifactManifestError:
+        return "EXECUTION_ERROR", []
+    failures: list[str] = []
+    for artifact in manifest["artifacts"]:
+        ok, reason = verify_artifact(artifact["id"])
+        if not ok:
+            failures.append(f"{artifact['id']}:{reason}")
+    return ("FAILED" if failures else "PASSED"), failures
+
 
 XRECHNUNG_CIUS_ID = (
     "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
@@ -158,6 +179,21 @@ def _validate_ubl_xsd(
     )
     if xsd_path is None or not xsd_path.exists():
         return "NOT_APPLICABLE", []
+    artifact_id = (
+        "ubl21-invoice-xsd" if root_name == "Invoice" else "ubl21-credit-note-xsd"
+    )
+    artifact_ok, artifact_problem = verify_artifact(artifact_id)
+    if not artifact_ok:
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=f"UBL 2.1 XSD integrity check failed: {artifact_problem}",
+                location=None,
+                source_artifact="OASIS UBL 2.1",
+                source_artifact_version="2.1",
+            )
+        ]
 
     try:
         parser = etree.XMLParser(
@@ -206,6 +242,18 @@ def _validate_cii_xsd(
                 rule_id=None,
                 severity="error",
                 message="Pinned CII D16B XSD package is missing.",
+                location=None,
+                source_artifact="UN/CEFACT CII D16B",
+                source_artifact_version="D16B",
+            )
+        ]
+    artifact_ok, artifact_problem = verify_artifact("cii-d16b-xsd")
+    if not artifact_ok:
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=f"CII D16B XSD integrity check failed: {artifact_problem}",
                 location=None,
                 source_artifact="UN/CEFACT CII D16B",
                 source_artifact_version="D16B",
@@ -277,6 +325,25 @@ def _validate_xrechnung_xsd(
                 source_artifact_version="3.0.2",
             )
         ]
+    artifact_id = (
+        "xrechnung-ubl-invoice-xsd"
+        if syntax == "UBL" and root_name == "Invoice"
+        else "xrechnung-ubl-credit-note-xsd"
+        if syntax == "UBL"
+        else "xrechnung-cii-d16b-xsd"
+    )
+    artifact_ok, artifact_problem = verify_artifact(artifact_id)
+    if not artifact_ok:
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=f"XRechnung XSD integrity check failed: {artifact_problem}",
+                location=None,
+                source_artifact=source_artifact,
+                source_artifact_version="3.0.2",
+            )
+        ]
 
     try:
         parser = etree.XMLParser(
@@ -334,6 +401,36 @@ def _run_xslt(
                 source_artifact_version=artifact_version,
             )
         ]
+    if artifact_sha256 := next(
+        (
+            artifact.sha256
+            for artifact in (
+                EN16931_UBL_XSLT,
+                EN16931_CII_XSLT,
+                XRECHNUNG_EN16931_UBL_XSLT,
+                XRECHNUNG_EN16931_CII_XSLT,
+                XRECHNUNG_UBL_CIUS_XSLT,
+                XRECHNUNG_CII_CIUS_XSLT,
+            )
+            if artifact.path == artifact_path
+        ),
+        None,
+    ):
+        artifact_ok, artifact_problem = verify_artifact_path(
+            artifact_path,
+            artifact_sha256,
+        )
+        if not artifact_ok:
+            return "EXECUTION_ERROR", [
+                ValidationFinding(
+                    rule_id=None,
+                    severity="error",
+                    message=f"Validation XSLT integrity check failed: {artifact_problem}",
+                    location=None,
+                    source_artifact=artifact_name,
+                    source_artifact_version=artifact_version,
+                )
+            ]
     try:
         xml_bytes = etree.tostring(root, encoding="utf-8", xml_declaration=False)
         processor = PySaxonProcessor()
@@ -539,6 +636,26 @@ def validate_invoice(
     detection: DetectionResult,
 ) -> ValidationResult:
     timestamp = datetime.now(timezone.utc)
+    manifest_status, manifest_failures = _manifest_integrity_status()
+    executed_artifacts: dict[str, str] = {}
+    selected_profile = (
+        "XRECHNUNG_CIUS"
+        if detection.syntax in {"UBL", "UN/CEFACT CII"}
+        and detection.specification == "XRechnung"
+        else None
+    )
+    document_type = (
+        "CreditNote"
+        if detection.syntax == "UBL" and b"<CreditNote" in data
+        else "Invoice"
+    )
+    selected_release = select_validation_release(
+        detection.syntax,
+        selected_profile,
+        document_type,
+    )
+    if selected_release is not None:
+        executed_artifacts["base-validation"] = selected_release["id"]
     artifact_versions = {
         "en16931-ubl": EN16931_UBL_XSLT.version,
         "en16931-cii": EN16931_CII_XSLT.version,
@@ -554,6 +671,10 @@ def validate_invoice(
         "peppol-bis-billing-status": "UNSUPPORTED",
         "fatturapa-xsd": "UNSUPPORTED",
         "ebinterface-6.1-xsd": "UNSUPPORTED",
+        "validation-manifest-status": manifest_status,
+        "selected-validation-release": (
+            selected_release["id"] if selected_release is not None else "none"
+        ),
     }
     findings_errors: list[ValidationFinding] = []
     findings_warnings: list[ValidationFinding] = []
@@ -624,6 +745,9 @@ def validate_invoice(
             fatturapa_profile=None,
             ebinterface_status="NOT_RUN",
             ebinterface_version=None,
+            validation_engine="SaxonCHE 13.1.1",
+            manifest_status=manifest_status,
+            executed_artifacts=executed_artifacts,
         )
 
     peppol_eligible = _peppol_eligible(root, detection)
@@ -854,6 +978,8 @@ def validate_invoice(
         or xrechnung_status == "EXECUTION_ERROR"
         or xrechnung_extension_status == "EXECUTION_ERROR"
         or xrechnung_cvd_status == "EXECUTION_ERROR"
+        or manifest_status == "EXECUTION_ERROR"
+        or manifest_status == "FAILED"
     ):
         overall: OverallStatus = "EXECUTION_ERROR"
     elif (
@@ -902,6 +1028,9 @@ def validate_invoice(
         fatturapa_profile=fatturapa_profile,
         ebinterface_status=ebinterface_status,
         ebinterface_version=ebinterface_version,
+        validation_engine="SaxonCHE 13.1.1",
+        manifest_status=manifest_status,
+        executed_artifacts=executed_artifacts,
         code_list_status=code_status,
         profile_status=profile_status,
         detected_syntax=detection.syntax,

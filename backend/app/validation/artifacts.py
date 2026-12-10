@@ -19,7 +19,7 @@ EN16931_UBL_XSLT = ValidationArtifact(
     version="1.3.17",
     license_name="EUPL-1.2",
     source_url="https://github.com/ConnectingEurope/eInvoicing-EN16931/releases/tag/validation-1.3.17",
-    sha256="BF02A0E3F6CBE692A4A28E70BE7BDCADED5612B4169B543E13D6CB4F33C29E92",
+    sha256="FC4E6CFA8596BBA0C2ABD19038A98960C6EE9FC1F44566787C115EFD4F4ACA7C",
     path=ARTIFACT_ROOT / "en16931" / "ubl" / "xslt" / "EN16931-UBL-validation.xslt",
 )
 
@@ -28,7 +28,7 @@ EN16931_CII_XSLT = ValidationArtifact(
     version="1.3.17",
     license_name="EUPL-1.2",
     source_url="https://github.com/ConnectingEurope/eInvoicing-EN16931/releases/tag/validation-1.3.17",
-    sha256="E5F3235824B6B38454B1D54CF3F14E01EFB5B33971FBEFC4E64997D0EF619E89",
+    sha256="0757F07909938B1B297B8356AB7B66406C89F1B342325385D6A2DEF998C817F0",
     path=ARTIFACT_ROOT / "en16931" / "cii" / "xslt" / "EN16931-CII-validation.xslt",
 )
 

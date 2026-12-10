@@ -157,6 +157,9 @@ interface RawValidationResult {
   fatturapa_profile?: string | null;
   ebinterface_status: ValidationResult["ebinterfaceStatus"];
   ebinterface_version?: string | null;
+  validation_engine: string;
+  manifest_status: ValidationResult["manifestStatus"];
+  executed_artifacts: Record<string, string>;
   code_list_status: ValidationResult["codeListStatus"];
   profile_status: ValidationResult["profileStatus"];
   detected_syntax?: string | null;
@@ -287,6 +290,9 @@ function normalizeValidation(
     fatturapaProfile: raw.fatturapa_profile || undefined,
     ebinterfaceStatus: raw.ebinterface_status,
     ebinterfaceVersion: raw.ebinterface_version || undefined,
+    validationEngine: raw.validation_engine,
+    manifestStatus: raw.manifest_status,
+    executedArtifacts: raw.executed_artifacts || {},
     codeListStatus: raw.code_list_status,
     profileStatus: raw.profile_status,
     detectedSyntax: raw.detected_syntax || undefined,

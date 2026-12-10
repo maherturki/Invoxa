@@ -179,6 +179,7 @@
     "fatturapaProfile": "FatturaPA profile",
     "ebinterface": "ebInterface",
     "ebinterfaceVersion": "ebInterface version",
+    "manifest": "Artifact manifest",
     "codeLists": "Code lists",
     "profile": "Profile",
     "noFindings": "No validation findings"
