@@ -64,6 +64,7 @@ interface RawDetectionResult {
   successfully_parsed: boolean;
   capability_status: DetectionResult["capabilityStatus"];
   validation_level: DetectionResult["validationLevel"];
+  validation_capability: DetectionResult["validationCapability"];
   parser_adapter: string | null;
 }
 
@@ -250,6 +251,7 @@ export async function requestConversion(
     successfullyParsed: raw.detection.successfully_parsed,
     capabilityStatus: raw.detection.capability_status,
     validationLevel: raw.detection.validation_level,
+    validationCapability: raw.detection.validation_capability,
     parserAdapter: raw.detection.parser_adapter,
     processing: raw.detection.successfully_parsed
       ? "success"

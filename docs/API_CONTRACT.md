@@ -22,7 +22,7 @@ Send multipart field `file`. The response contains:
 
 - `session_id`
 - detection evidence, including `parser_adapter`, `capability_status`, and
-  `validation_level`
+  `validation_level`, and `validation_capability`
 - normalized source-preserving invoice data
 - validation status and findings
 
@@ -32,6 +32,9 @@ successful extraction is not XSD, EN 16931, Peppol, or national-profile
 validation. Findings explicitly report when official validation was not run.
 The legacy `validation_status` field remains for compatibility and is not a
 compliance verdict.
+
+`validation_capability` reports whether a runtime validation stage is
+implemented. It is independent of parsing and starts as `NOT_IMPLEMENTED`.
 
 ### Read conversion
 

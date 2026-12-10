@@ -10,6 +10,12 @@ export type ValidationLevel =
   | "XSD_VALIDATED"
   | "SCHEMATRON_VALIDATED"
   | "FULL_PROFILE_VALIDATION_COMPLETED";
+export type ValidationCapability =
+  | "NOT_IMPLEMENTED"
+  | "XSD_VALIDATION_AVAILABLE"
+  | "SCHEMATRON_VALIDATION_AVAILABLE"
+  | "CODE_LIST_VALIDATION_AVAILABLE"
+  | "PROFILE_VALIDATION_AVAILABLE";
 
 export interface Party {
   name?: string;
@@ -111,6 +117,7 @@ export interface DetectionResult {
   successfullyParsed: boolean;
   capabilityStatus: CapabilityStatus;
   validationLevel: ValidationLevel;
+  validationCapability: ValidationCapability;
   parserAdapter: string | null;
   processing: "success" | "warning" | "failed";
   validation: ValidationStatus;

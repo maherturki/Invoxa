@@ -16,6 +16,13 @@ ValidationLevel = Literal[
     "SCHEMATRON_VALIDATED",
     "FULL_PROFILE_VALIDATION_COMPLETED",
 ]
+ValidationCapability = Literal[
+    "NOT_IMPLEMENTED",
+    "XSD_VALIDATION_AVAILABLE",
+    "SCHEMATRON_VALIDATION_AVAILABLE",
+    "CODE_LIST_VALIDATION_AVAILABLE",
+    "PROFILE_VALIDATION_AVAILABLE",
+]
 
 
 class Party(BaseModel):
@@ -136,4 +143,5 @@ class DetectionResult(BaseModel):
     successfully_parsed: bool
     capability_status: CapabilityStatus = "NOT_SUPPORTED"
     validation_level: ValidationLevel = "NOT_VALIDATED"
+    validation_capability: ValidationCapability = "NOT_IMPLEMENTED"
     parser_adapter: str | None = None

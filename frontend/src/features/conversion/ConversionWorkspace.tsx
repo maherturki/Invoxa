@@ -145,7 +145,9 @@ export function ConversionWorkspace() {
       }[result.detection.capabilityStatus]
     : "";
   const validationLabel = result
-    ? validation("notValidated")
+    ? result.detection.validationCapability === "NOT_IMPLEMENTED"
+      ? validation("notValidated")
+      : result.detection.validationCapability
     : "";
 
   return (

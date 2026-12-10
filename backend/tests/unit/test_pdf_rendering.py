@@ -2,12 +2,17 @@ import asyncio
 from collections.abc import Callable
 from decimal import Decimal
 from io import BytesIO
+from pathlib import Path
 from typing import Any
 
 import pytest
 from playwright.async_api import BrowserContext, Page, Route
 from pypdf import PdfReader
 
+from app.detection.detector import detect_invoice, parse_xml_secure
+from app.formats.cii import parse_cii
+from app.formats.fatturapa import parse_fatturapa
+from app.formats.ubl import parse_ubl
 from app.normalization.invoice_model import (
     InvoiceLine,
     InvoiceModel,
@@ -147,6 +152,62 @@ def test_chromium_paginates_long_invoice_tables() -> None:
         assert f"{len(page_texts)} / {len(page_texts)}" in page_texts[-1]
 
     asyncio.run(render_large_invoice())
+
+
+@pytest.mark.parametrize(
+    ("fixture_path", "parser_name", "expected_values"),
+    [
+        (
+            "fixtures/official/ubl/en16931-ubl-example1.xml",
+            "ubl",
+            ("12115118", "EUR"),
+        ),
+        (
+            "fixtures/official/cii/en16931-cii-example1.xml",
+            "cii",
+            ("TOSL108", "NOK"),
+        ),
+        (
+            "fixtures/official/fatturapa/IT01234567890_FPA01.xml",
+            "fatturapa",
+            ("123", "EUR"),
+        ),
+        (
+            "fixtures/official/fatturapa/IT01234567890_FPR01.xml",
+            "fatturapa",
+            ("123", "EUR"),
+        ),
+    ],
+)
+def test_official_fixture_pdf_values(
+    fixture_path: str,
+    parser_name: str,
+    expected_values: tuple[str, str],
+) -> None:
+    fixture = Path(__file__).parent.parent / fixture_path
+    detection, xml = detect_invoice(fixture.read_bytes())
+    parser = {
+        "ubl": parse_ubl,
+        "cii": parse_cii,
+        "fatturapa": parse_fatturapa,
+    }[parser_name]
+    invoice = parser(parse_xml_secure(xml))
+
+    async def render_fixture() -> bytes:
+        renderer = ChromiumPdfRenderer(max_concurrent_jobs=1, timeout_seconds=30)
+        try:
+            return await renderer.render(invoice, "en")
+        finally:
+            await renderer.close()
+
+    pdf = asyncio.run(render_fixture())
+    reader = PdfReader(BytesIO(pdf))
+    text = "\n".join(page.extract_text() or "" for page in reader.pages)
+
+    assert pdf.startswith(b"%PDF-")
+    assert detection.recognized_syntax is True
+    assert expected_values[0] in text
+    assert expected_values[1] in text
 
 
 def test_chromium_limits_concurrent_render_jobs() -> None:

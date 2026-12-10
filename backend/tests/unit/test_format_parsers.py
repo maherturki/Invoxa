@@ -1,9 +1,13 @@
 from decimal import Decimal
+from pathlib import Path
+
+import pytest
 
 from app.detection.detector import detect_invoice, parse_xml_secure
 from app.formats.cii import parse_cii
 from app.formats.ebinterface import parse_ebinterface
 from app.formats.fatturapa import parse_fatturapa
+from app.formats.ubl import parse_ubl
 
 UBL_GENERIC = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
  xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
@@ -190,3 +194,71 @@ def test_xml_parser_does_not_resolve_external_entities() -> None:
     root = parse_xml_secure(source)
 
     assert root[0].text is None
+
+
+OFFICIAL_FIXTURE_DIR = Path(__file__).parent.parent / "fixtures" / "official"
+
+
+@pytest.mark.parametrize(
+    ("relative_path", "expected_adapter", "expected_format"),
+    [
+        (
+            "ubl/en16931-ubl-example1.xml",
+            "ubl",
+            "EN 16931 UBL",
+        ),
+        (
+            "cii/en16931-cii-example1.xml",
+            "cii",
+            "EN 16931 CII",
+        ),
+        (
+            "fatturapa/IT01234567890_FPA01.xml",
+            "fatturapa",
+            "FatturaPA",
+        ),
+        (
+            "fatturapa/IT01234567890_FPA02.xml",
+            "fatturapa",
+            "FatturaPA",
+        ),
+        (
+            "fatturapa/IT01234567890_FPR01.xml",
+            "fatturapa",
+            "FatturaPA",
+        ),
+        (
+            "fatturapa/IT01234567890_FPR02.xml",
+            "fatturapa",
+            "FatturaPA",
+        ),
+    ],
+)
+def test_official_european_fixture_detection_and_parsing(
+    relative_path: str,
+    expected_adapter: str,
+    expected_format: str,
+) -> None:
+    fixture = OFFICIAL_FIXTURE_DIR / relative_path
+    data = fixture.read_bytes()
+    detection, xml = detect_invoice(data)
+
+    assert detection.format == expected_format
+    assert detection.parser_adapter == expected_adapter
+    assert detection.recognized_syntax is True
+    assert detection.successfully_parsed is False
+
+    if expected_adapter == "ubl":
+        invoice = parse_ubl(parse_xml_secure(xml))
+        assert invoice.invoice_number
+        assert len(invoice.lines) == 20
+        assert len(invoice.taxes) == 2
+    elif expected_adapter == "cii":
+        invoice = parse_cii(parse_xml_secure(xml))
+        assert invoice.invoice_number == "TOSL108"
+        assert len(invoice.lines) == 5
+        assert len(invoice.taxes) == 3
+    else:
+        invoice = parse_fatturapa(parse_xml_secure(xml))
+        assert invoice.invoice_number
+        assert invoice.lines

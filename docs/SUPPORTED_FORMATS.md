@@ -14,10 +14,20 @@ recognition or field extraction is not standards compliance.
 | PDF with an XML attachment | Extracts an XML attachment and dispatches to a supported parser. | Extraction does not establish PDF/A-3 conformance, attachment authority, or XML/PDF equivalence. |
 | PDF presentation | Renders normalized values through the existing escaped Jinja2 template and Playwright/Chromium pipeline. | PDF rendering is not source validation or PDF/A conformance. |
 
+Phase 7 adds EUPL-licensed official EN 16931 UBL/CII fixtures and public
+Italian FatturaPA FPA12/FPR12 examples to the test suite. Their provenance,
+redistribution status and patch-level limitations are recorded in
+[official fixture provenance](OFFICIAL_FIXTURE_PROVENANCE.md). The ebInterface
+ecosystem sample is publisher-maintained but not bundled because a clear
+fixture redistribution license was not established.
+
 `IMPLEMENTED AND TESTED` does not mean standards-conformant. Generic UBL has an
-API-to-PDF integration test; CII, FatturaPA, and ebInterface have focused
-synthetic parser/API tests. None has an official profile-conformance fixture
-suite. No XSD or Schematron validation is performed.
+official EN 16931 UBL and CII fixture tests plus real PDF rendering; public
+FatturaPA FPA12/FPR12 examples cover parser and PDF behavior. ebInterface 6.1
+has a synthetic parser/PDF fixture because the publisher-maintained ecosystem
+sample's redistribution terms are not explicitly verified. None has an official
+profile-conformance/validation fixture suite. No XSD or Schematron validation
+is performed.
 
 The detector reports a profile only when it sees a recognized structured
 identifier (for example UBL `CustomizationID` or CII guideline ID). Generic
@@ -33,6 +43,11 @@ securely, but no XSD, Schematron, national CIUS, or code-list validation is
 performed. `validation_status` is retained for API compatibility and should
 not be read as a compliance result. Conversion findings state explicitly that
 official validation was not performed.
+
+`detection.validation_capability` is a separate implementation capability
+dimension. It defaults to `NOT_IMPLEMENTED` and must only be changed when the
+corresponding runtime validation implementation and tests exist. It is not
+inferred from successful parsing.
 
 ## Deferred support
 

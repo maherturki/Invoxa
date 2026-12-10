@@ -98,6 +98,7 @@ def _detection(
         successfully_parsed=False,
         capability_status=capability_status,
         validation_level="NOT_VALIDATED",
+        validation_capability="NOT_IMPLEMENTED",
         parser_adapter=parser_adapter,
     )
 

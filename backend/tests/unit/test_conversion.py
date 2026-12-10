@@ -52,6 +52,7 @@ def test_ubl_conversion_and_pdf() -> None:
         assert body["detection"]["syntax"] == "UBL"
         assert body["detection"]["capability_status"] == "PARSING_AND_PDF_TESTED"
         assert body["detection"]["validation_level"] == "NOT_VALIDATED"
+        assert body["detection"]["validation_capability"] == "NOT_IMPLEMENTED"
         assert body["invoice"]["invoice_number"] == "INV-2026-001"
         assert body["invoice"]["lines"][0]["description"] == "Consulting service"
         assert body["validation_status"] == "valid_with_warnings"
