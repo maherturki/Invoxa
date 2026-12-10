@@ -47,6 +47,19 @@ def test_ordinary_ubl_is_not_treated_as_peppol() -> None:
     assert result.peppol_status == "NOT_APPLICABLE"
 
 
+def test_peppol_official_fixture_checksums_match_3_1_0_release() -> None:
+    expected = {
+        "peppol-bis-3.1.0-base-example.xml": "922CEAEE04ECB64C3AA4F41C40565B3C647E4ECE086F88511E4DD471006B1580",
+        "peppol-bis-3.1.0-profile02-invoice.xml": "F04934B6803542D109DA34B1078023800D7F1DDCC3D7A9F330343E44554DF4F3",
+        "peppol-bis-3.1.0-creditnote.xml": "FA2930DEAACC3D4CB9F5BA9226D8BC736826A0934FCE7639970AF5A5AC927D01",
+    }
+    for filename, checksum in expected.items():
+        actual = hashlib.sha256(
+            (FIXTURES / "peppol" / filename).read_bytes()
+        ).hexdigest()
+        assert actual.upper() == checksum
+
+
 def test_official_peppol_ubl_fixture_is_exact_but_profile_validation_is_unsupported() -> (
     None
 ):
@@ -61,6 +74,55 @@ def test_official_peppol_ubl_fixture_is_exact_but_profile_validation_is_unsuppor
     assert result.en16931_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
     assert result.peppol_status == "UNSUPPORTED"
     assert result.profile_status == "UNSUPPORTED"
+    assert result.peppol_profile == "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0"
+    assert result.peppol_validation_status == "UNSUPPORTED"
+    assert result.peppol_release == "3.1.0"
+    assert result.peppol_document_type == "Invoice"
+
+
+def test_official_peppol_profile02_invoice_is_unsupported_but_identified() -> None:
+    data = (FIXTURES / "peppol" / "peppol-bis-3.1.0-profile02-invoice.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.specification == "Peppol BIS Billing"
+    assert result.peppol_status == "UNSUPPORTED"
+    assert result.peppol_profile == "urn:peppol:bis:billing_with_response"
+    assert result.peppol_document_type == "Invoice"
+
+
+def test_official_peppol_creditnote_is_unsupported_but_identified() -> None:
+    data = (FIXTURES / "peppol" / "peppol-bis-3.1.0-creditnote.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.specification == "Peppol BIS Billing"
+    assert result.peppol_status == "UNSUPPORTED"
+    assert result.peppol_document_type == "CreditNote"
+
+
+def test_peppol_missing_profile_id_is_not_classified() -> None:
+    data = (FIXTURES / "peppol" / "peppol-bis-3.1.0-base-example.xml").read_bytes()
+    root = etree.fromstring(
+        data,
+        parser=etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            recover=False,
+        ),
+    )
+    profile = next(
+        node
+        for node in root
+        if isinstance(node.tag, str) and etree.QName(node).localname == "ProfileID"
+    )
+    root.remove(profile)
+    detection, xml = detect_invoice(etree.tostring(root))
+    result = validate_invoice(xml, detection)
+
+    assert detection.specification != "Peppol BIS Billing"
+    assert result.peppol_status == "NOT_APPLICABLE"
 
 
 def test_xrechnung_official_fixture_checksums_match_kosit_release() -> None:

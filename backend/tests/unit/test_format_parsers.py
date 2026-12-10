@@ -24,6 +24,7 @@ UBL_GENERIC = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:I
 UBL_PEPPOL = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
  xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
  <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>
+ <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
 </Invoice>"""
 
 CII_INVOICE = """<rsm:CrossIndustryInvoice
@@ -103,6 +104,29 @@ def test_ubl_detection_uses_profile_identifiers_not_invoice_text() -> None:
     assert peppol.version == "3.0"
     assert peppol.identified_profile is True
     assert peppol.capability_status == "PARTIALLY_SUPPORTED"
+
+
+def test_peppol_profile02_invoice_is_detected_but_creditnote_profile02_is_not() -> None:
+    invoice_source = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>
+ <cbc:ProfileID>urn:peppol:bis:billing_with_response</cbc:ProfileID>
+</Invoice>"""
+    creditnote_source = b"""<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>
+ <cbc:ProfileID>urn:peppol:bis:billing_with_response</cbc:ProfileID>
+</CreditNote>"""
+
+    invoice, _ = detect_invoice(invoice_source)
+    creditnote, _ = detect_invoice(creditnote_source)
+
+    assert invoice.specification == "Peppol BIS Billing"
+    assert (
+        invoice.profile
+        == "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
+    )
+    assert creditnote.specification != "Peppol BIS Billing"
 
 
 def test_cii_parser_scopes_values_and_preserves_source_precision() -> None:

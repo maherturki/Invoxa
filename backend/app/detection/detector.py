@@ -13,6 +13,10 @@ CII_NAMESPACE_PREFIX = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice
 PEPPOL_CUSTOMIZATION_ID = (
     "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
 )
+PEPPOL_PROFILE_IDS = {
+    "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
+    "urn:peppol:bis:billing_with_response",
+}
 EN16931_CUSTOMIZATION_ID = "urn:cen.eu:en16931:2017"
 XRECHNUNG_CUSTOMIZATION_PREFIX = (
     "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_"
@@ -181,7 +185,16 @@ def _detect_ubl(
         )
 
     customization_id = _text(root, "CustomizationID")
-    if customization_id == PEPPOL_CUSTOMIZATION_ID:
+    profile_id = _text(root, "ProfileID")
+    if (
+        customization_id == PEPPOL_CUSTOMIZATION_ID
+        and profile_id in PEPPOL_PROFILE_IDS
+        and root_name in UBL_ROOTS
+        and not (
+            root_name == "CreditNote"
+            and profile_id == "urn:peppol:bis:billing_with_response"
+        )
+    ):
         entry = _registry_entry("Peppol BIS Billing")
         return _detection(
             syntax="UBL",

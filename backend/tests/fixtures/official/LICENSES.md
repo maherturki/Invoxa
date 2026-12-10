@@ -34,6 +34,12 @@ does not claim that it is an official conformance fixture until that trace and
 the source package provenance are documented. Peppol profile validation is
 unsupported and no Peppol XSLT is bundled.
 
+The three Peppol 3.1.0 examples under `peppol/` are copied byte-for-byte from
+the official OpenPeppol `3.1.0` repository examples. Their checksums are
+recorded in `test_validation.py`. The repository provides no clear license or
+NOTICE file; they are retained as examples only and are not claimed as
+redistribution-cleared conformance fixtures.
+
 No Factur-X/ZUGFeRD official PDF or XML conformance fixture is bundled.
 The PDF extraction tests use synthetic PDFs created locally. Factur-X profile
 identification uses exact guideline URNs and attachment filenames; it does not

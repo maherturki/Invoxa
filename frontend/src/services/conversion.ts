@@ -141,6 +141,10 @@ interface RawValidationResult {
   xsd_status: ValidationResult["xsdStatus"];
   en16931_status: ValidationResult["en16931Status"];
   peppol_status: ValidationResult["peppolStatus"];
+  peppol_profile?: string | null;
+  peppol_validation_status: ValidationResult["peppolValidationStatus"];
+  peppol_release?: string | null;
+  peppol_document_type?: string | null;
   xrechnung_status: ValidationResult["xrechnungStatus"];
   xrechnung_extension_status: ValidationResult["xrechnungExtensionStatus"];
   xrechnung_cvd_status: ValidationResult["xrechnungCvdStatus"];
@@ -263,6 +267,10 @@ function normalizeValidation(
     xsdStatus: raw.xsd_status,
     en16931Status: raw.en16931_status,
     peppolStatus: raw.peppol_status,
+    peppolProfile: raw.peppol_profile || undefined,
+    peppolValidationStatus: raw.peppol_validation_status,
+    peppolRelease: raw.peppol_release || undefined,
+    peppolDocumentType: raw.peppol_document_type || undefined,
     xrechnungStatus: raw.xrechnung_status,
     xrechnungExtensionStatus: raw.xrechnung_extension_status,
     xrechnungCvdStatus: raw.xrechnung_cvd_status,

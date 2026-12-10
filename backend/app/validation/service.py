@@ -38,6 +38,13 @@ XRECHNUNG_EXTENSION_ID = (
 XRECHNUNG_CVD_ID = (
     XRECHNUNG_CIUS_ID + "#compliant#urn:xeinkauf.de:kosit:xrechnung:cvd_0.9"
 )
+PEPPOL_CIUS_ID = (
+    "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
+)
+PEPPOL_PROFILE_IDS = {
+    "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
+    "urn:peppol:bis:billing_with_response",
+}
 
 
 def secure_xml_root(data: bytes) -> etree._Element:
@@ -66,10 +73,15 @@ def _peppol_eligible(root: etree._Element, detection: DetectionResult) -> bool:
         return False
     customization = _direct_text(root, "CustomizationID")
     profile_id = _direct_text(root, "ProfileID")
+    document_type = etree.QName(root).localname
     return (
-        customization
-        == "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
-        and profile_id == "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0"
+        customization == PEPPOL_CIUS_ID
+        and profile_id in PEPPOL_PROFILE_IDS
+        and document_type in {"Invoice", "CreditNote"}
+        and not (
+            document_type == "CreditNote"
+            and profile_id == "urn:peppol:bis:billing_with_response"
+        )
     )
 
 
@@ -532,13 +544,14 @@ def validate_invoice(
         "en16931-cii": EN16931_CII_XSLT.version,
         "cii-d16b-xsd": "D16B",
         "ubl21": "2.1",
-        "peppol-bis-billing": "UNSUPPORTED",
+        "peppol-bis-billing": "3.1.0",
         "xrechnung": "3.0.2",
         "xrechnung-kosit-config": "2026-08-31",
         "xrechnung-cen-schematron": "1.3.16",
         "xrechnung-schematron": "2.6.0",
         "facturx": "1.09.2 / ZUGFeRD 2.5.2",
         "facturx-status": "IDENTIFICATION_ONLY",
+        "peppol-bis-billing-status": "UNSUPPORTED",
     }
     findings_errors: list[ValidationFinding] = []
     findings_warnings: list[ValidationFinding] = []
@@ -550,6 +563,10 @@ def validate_invoice(
     code_status: StageStatus = "NOT_RUN"
     profile_status: StageStatus = "NOT_APPLICABLE"
     peppol_status: StageStatus = "NOT_RUN"
+    peppol_profile: str | None = None
+    peppol_validation_status: StageStatus = "NOT_RUN"
+    peppol_release: str | None = None
+    peppol_document_type: str | None = None
     xrechnung_status: StageStatus = "NOT_RUN"
     xrechnung_extension_status: StageStatus = "NOT_RUN"
     xrechnung_cvd_status: StageStatus = "NOT_RUN"
@@ -585,6 +602,10 @@ def validate_invoice(
             warnings=[],
             informational=[],
             peppol_status="NOT_RUN",
+            peppol_profile=None,
+            peppol_validation_status="NOT_RUN",
+            peppol_release=None,
+            peppol_document_type=None,
             xrechnung_status="NOT_RUN",
             xrechnung_extension_status="NOT_RUN",
             xrechnung_cvd_status="NOT_RUN",
@@ -628,9 +649,15 @@ def validate_invoice(
     elif peppol_eligible:
         profile_status = "UNSUPPORTED"
         peppol_status = "UNSUPPORTED"
+        peppol_profile = _direct_text(root, "ProfileID")
+        peppol_validation_status = "UNSUPPORTED"
+        peppol_release = "3.1.0"
+        peppol_document_type = etree.QName(root).localname
     else:
         profile_status = "NOT_APPLICABLE"
         peppol_status = "NOT_APPLICABLE"
+        peppol_profile = None
+        peppol_validation_status = "NOT_APPLICABLE"
 
     if detection.syntax == "UBL":
         xsd_status, xsd_findings = _validate_ubl_xsd(root)
@@ -727,6 +754,7 @@ def validate_invoice(
             )
             code_status = en_status
         peppol_status = "NOT_APPLICABLE"
+        peppol_validation_status = "NOT_APPLICABLE"
         if xrechnung_profile == "cius":
             xrechnung_status, xrechnung_findings = _run_xrechnung_schematrons(
                 root,
@@ -816,6 +844,10 @@ def validate_invoice(
         xsd_status=xsd_status,
         en16931_status=en_status,
         peppol_status=peppol_status,
+        peppol_profile=peppol_profile,
+        peppol_validation_status=peppol_validation_status,
+        peppol_release=peppol_release,
+        peppol_document_type=peppol_document_type,
         xrechnung_status=xrechnung_status,
         xrechnung_extension_status=xrechnung_extension_status,
         xrechnung_cvd_status=xrechnung_cvd_status,

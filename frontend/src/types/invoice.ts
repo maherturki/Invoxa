@@ -152,6 +152,10 @@ export interface ValidationResult {
   xsdStatus: ValidationStageStatus;
   en16931Status: ValidationStageStatus;
   peppolStatus: ValidationStageStatus;
+  peppolProfile?: string;
+  peppolValidationStatus: ValidationStageStatus;
+  peppolRelease?: string;
+  peppolDocumentType?: string;
   xrechnungStatus: ValidationStageStatus;
   xrechnungExtensionStatus: ValidationStageStatus;
   xrechnungCvdStatus: ValidationStageStatus;

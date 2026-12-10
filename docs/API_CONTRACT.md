@@ -43,6 +43,10 @@ For successful UBL/CII parsing, conversion responses include:
 - `validation.xsd_status`
 - `validation.en16931_status`
 - `validation.peppol_status`
+- `validation.peppol_profile`
+- `validation.peppol_validation_status`
+- `validation.peppol_release`
+- `validation.peppol_document_type`
 - `validation.xrechnung_status`
 - `validation.xrechnung_extension_status`
 - `validation.xrechnung_cvd_status`
