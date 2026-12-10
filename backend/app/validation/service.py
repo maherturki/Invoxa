@@ -552,6 +552,8 @@ def validate_invoice(
         "facturx": "1.09.2 / ZUGFeRD 2.5.2",
         "facturx-status": "IDENTIFICATION_ONLY",
         "peppol-bis-billing-status": "UNSUPPORTED",
+        "fatturapa-xsd": "UNSUPPORTED",
+        "ebinterface-6.1-xsd": "UNSUPPORTED",
     }
     findings_errors: list[ValidationFinding] = []
     findings_warnings: list[ValidationFinding] = []
@@ -575,6 +577,10 @@ def validate_invoice(
     facturx_validation_status: StageStatus = "NOT_RUN"
     zugferd_status: StageStatus = "NOT_RUN"
     pdfa3_status: StageStatus = "NOT_RUN"
+    fatturapa_status: StageStatus = "NOT_RUN"
+    fatturapa_profile: str | None = None
+    ebinterface_status: StageStatus = "NOT_RUN"
+    ebinterface_version: str | None = None
 
     try:
         root = secure_xml_root(data)
@@ -614,12 +620,26 @@ def validate_invoice(
             facturx_validation_status="NOT_RUN",
             zugferd_status="NOT_RUN",
             pdfa3_status="NOT_RUN",
+            fatturapa_status="NOT_RUN",
+            fatturapa_profile=None,
+            ebinterface_status="NOT_RUN",
+            ebinterface_version=None,
         )
 
     peppol_eligible = _peppol_eligible(root, detection)
     xrechnung_profile, xrechnung_document_type = _xrechnung_profile(root, detection)
     facturx_identified = detection.specification == "Factur-X/ZUGFeRD"
-    if facturx_identified:
+    if detection.syntax == "FatturaPA":
+        fatturapa_status = "UNSUPPORTED"
+        fatturapa_profile = detection.profile
+        profile_status = "UNSUPPORTED"
+        peppol_status = "NOT_APPLICABLE"
+    elif detection.syntax == "ebInterface XML" and detection.version == "6.1":
+        ebinterface_status = "UNSUPPORTED"
+        ebinterface_version = detection.version
+        profile_status = "UNSUPPORTED"
+        peppol_status = "NOT_APPLICABLE"
+    elif facturx_identified:
         facturx_profile = detection.version
         facturx_status = "UNSUPPORTED"
         facturx_validation_status = "UNSUPPORTED"
@@ -791,6 +811,28 @@ def validate_invoice(
             profile_status = "UNSUPPORTED"
         else:
             profile_status = "NOT_APPLICABLE"
+    elif detection.syntax == "FatturaPA":
+        xsd_status = "UNSUPPORTED"
+        en_status = "NOT_APPLICABLE"
+        code_status = "NOT_APPLICABLE"
+        en_findings = []
+        fatturapa_status = "UNSUPPORTED"
+        fatturapa_profile = detection.profile
+        profile_status = "UNSUPPORTED"
+        peppol_status = "NOT_APPLICABLE"
+    elif detection.syntax == "ebInterface XML":
+        xsd_status = "UNSUPPORTED"
+        en_status = "NOT_APPLICABLE"
+        code_status = "NOT_APPLICABLE"
+        en_findings = []
+        ebinterface_status = (
+            "UNSUPPORTED" if detection.version == "6.1" else "NOT_APPLICABLE"
+        )
+        ebinterface_version = detection.version
+        profile_status = (
+            "UNSUPPORTED" if detection.version == "6.1" else "NOT_APPLICABLE"
+        )
+        peppol_status = "NOT_APPLICABLE"
     else:
         xsd_status = "UNSUPPORTED"
         en_status = "NOT_APPLICABLE"
@@ -856,6 +898,10 @@ def validate_invoice(
         facturx_validation_status=facturx_validation_status,
         zugferd_status=zugferd_status,
         pdfa3_status=pdfa3_status,
+        fatturapa_status=fatturapa_status,
+        fatturapa_profile=fatturapa_profile,
+        ebinterface_status=ebinterface_status,
+        ebinterface_version=ebinterface_version,
         code_list_status=code_status,
         profile_status=profile_status,
         detected_syntax=detection.syntax,

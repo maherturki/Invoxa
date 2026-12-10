@@ -50,6 +50,10 @@ For successful UBL/CII parsing, conversion responses include:
 - `validation.xrechnung_status`
 - `validation.xrechnung_extension_status`
 - `validation.xrechnung_cvd_status`
+- `validation.fatturapa_status`
+- `validation.fatturapa_profile`
+- `validation.ebinterface_status`
+- `validation.ebinterface_version`
 - `validation.facturx_status`
 - `validation.facturx_profile`
 - `validation.facturx_validation_status`

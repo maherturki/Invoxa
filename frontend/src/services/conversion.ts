@@ -153,6 +153,10 @@ interface RawValidationResult {
   facturx_validation_status: ValidationResult["facturxValidationStatus"];
   zugferd_status: ValidationResult["zugferdStatus"];
   pdfa3_status: ValidationResult["pdfa3Status"];
+  fatturapa_status: ValidationResult["fatturapaStatus"];
+  fatturapa_profile?: string | null;
+  ebinterface_status: ValidationResult["ebinterfaceStatus"];
+  ebinterface_version?: string | null;
   code_list_status: ValidationResult["codeListStatus"];
   profile_status: ValidationResult["profileStatus"];
   detected_syntax?: string | null;
@@ -279,6 +283,10 @@ function normalizeValidation(
     facturxValidationStatus: raw.facturx_validation_status,
     zugferdStatus: raw.zugferd_status,
     pdfa3Status: raw.pdfa3_status,
+    fatturapaStatus: raw.fatturapa_status,
+    fatturapaProfile: raw.fatturapa_profile || undefined,
+    ebinterfaceStatus: raw.ebinterface_status,
+    ebinterfaceVersion: raw.ebinterface_version || undefined,
     codeListStatus: raw.code_list_status,
     profileStatus: raw.profile_status,
     detectedSyntax: raw.detected_syntax || undefined,

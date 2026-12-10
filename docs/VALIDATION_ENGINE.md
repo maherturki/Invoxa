@@ -21,6 +21,9 @@ parse does not imply that the invoice is XSD-, EN 16931- or profile-valid.
 - Factur-X/ZUGFeRD profile identification and hybrid attachment extraction.
   Profile-specific D22B/D25A validation and PDF/A-3 conformance remain
   unsupported because no pinned official package has been licensed and bundled.
+- Italian FatturaPA FPA12/FPR12 and Austrian ebInterface 6.1 parsing are
+  implemented. National XSD/status validation remains unsupported until exact
+  redistributable official artifacts are pinned.
 - Separate XRechnung Extension status for UBL Invoice only. CVD is identified
   but remains `UNSUPPORTED`; no CII or CreditNote Extension capability is claimed.
 - Code-list bindings packaged inside the official EN 16931 XSLT bundles are

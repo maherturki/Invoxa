@@ -37,6 +37,11 @@ CII D16B CreditNote is `UNSUPPORTED` until an authoritative fixture and
 scenario test verify it. XRechnung Extension is UBL-Invoice-only. CVD is
 identified but unsupported.
 
+National format fields include `fatturapa_status`,
+`fatturapa_profile`, `ebinterface_status`, and `ebinterface_version`.
+They remain `UNSUPPORTED` until redistributable official XSD packages are
+bundled and tested.
+
 Factur-X/ZUGFeRD adds independent `facturx_status`,
 `facturx_profile`, `facturx_validation_status`, `zugferd_status`, and
 `pdfa3_status` fields. Identification and embedded XML extraction do not imply

@@ -164,6 +164,10 @@ export interface ValidationResult {
   facturxValidationStatus: ValidationStageStatus;
   zugferdStatus: ValidationStageStatus;
   pdfa3Status: ValidationStageStatus;
+  fatturapaStatus: ValidationStageStatus;
+  fatturapaProfile?: string;
+  ebinterfaceStatus: ValidationStageStatus;
+  ebinterfaceVersion?: string;
   codeListStatus: ValidationStageStatus;
   profileStatus: ValidationStageStatus;
   detectedSyntax?: string;

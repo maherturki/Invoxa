@@ -326,6 +326,30 @@ def test_facturx_profile_is_identified_but_validation_is_unsupported() -> None:
     assert result.pdfa3_status == "NOT_APPLICABLE"
 
 
+def test_fatturapa_profile_remains_explicitly_unsupported() -> None:
+    data = (FIXTURES / "fatturapa" / "IT01234567890_FPA01.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.profile == "FPA12"
+    assert result.fatturapa_status == "UNSUPPORTED"
+    assert result.fatturapa_profile == "FPA12"
+    assert result.overall_status == "UNSUPPORTED"
+
+
+def test_ebinterface_61_profile_remains_explicitly_unsupported() -> None:
+    data = b"""<Invoice xmlns="http://www.ebinterface.at/schema/6p1/"
+ InvoiceCurrency="EUR" DocumentType="Invoice" GeneratingSystem="Test"
+ Language="en"><InvoiceNumber>AT-1</InvoiceNumber></Invoice>"""
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.version == "6.1"
+    assert result.ebinterface_status == "UNSUPPORTED"
+    assert result.ebinterface_version == "6.1"
+    assert result.overall_status == "UNSUPPORTED"
+
+
 def test_malformed_xml_is_syntax_failure() -> None:
     data = b"<Invoice>"
     detection, xml = detect_invoice(data)

@@ -171,6 +171,10 @@
     "facturxValidation": "Validazione del profilo",
     "zugferd": "ZUGFeRD",
     "pdfa3": "PDF/A-3",
+    "fatturapa": "FatturaPA",
+    "fatturapaProfile": "Profilo FatturaPA",
+    "ebinterface": "ebInterface",
+    "ebinterfaceVersion": "Versione ebInterface",
     "codeLists": "Liste codici",
     "profile": "Profilo",
     "noFindings": "Nessun risultato di validazione"

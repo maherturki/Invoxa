@@ -278,6 +278,10 @@ export function ConversionWorkspace() {
                   [validation("facturxValidation"), result.validation.facturxValidationStatus],
                   [validation("zugferd"), result.validation.zugferdStatus],
                   [validation("pdfa3"), result.validation.pdfa3Status],
+                  [validation("fatturapa"), result.validation.fatturapaStatus],
+                  [validation("fatturapaProfile"), result.validation.fatturapaProfile || "NOT_APPLICABLE"],
+                  [validation("ebinterface"), result.validation.ebinterfaceStatus],
+                  [validation("ebinterfaceVersion"), result.validation.ebinterfaceVersion || "NOT_APPLICABLE"],
                   [validation("codeLists"), result.validation.codeListStatus],
                   [validation("profile"), result.validation.profileStatus],
                 ].map(([label, value]) => (

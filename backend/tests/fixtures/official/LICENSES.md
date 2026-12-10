@@ -44,3 +44,12 @@ No Factur-X/ZUGFeRD official PDF or XML conformance fixture is bundled.
 The PDF extraction tests use synthetic PDFs created locally. Factur-X profile
 identification uses exact guideline URNs and attachment filenames; it does not
 establish D22B/D25A XSD, Schematron, or PDF/A-3 conformance.
+
+FatturaPA public XML examples remain parser/PDF fixtures, not XSD or SdI
+acceptance fixtures. No FatturaPA 1.2.4 XSD is bundled because the source page
+does not state a clear redistribution license.
+
+ebInterface 6.1 is covered by a synthetic parser/PDF fixture. No official
+ebInterface fixture or XSD is bundled. The official repository commit audited
+was `f7e4e4ec8778b7da2bc3468ed976a396fa8b6b29`; no clear LICENSE/NOTICE file
+was established for redistribution.
