@@ -10,6 +10,7 @@ from app.validation.artifacts import (
     CII_D16B_INVOICE_XSD,
     EN16931_CII_XSLT,
     EN16931_UBL_XSLT,
+    KSEF_FA3_1_0E_XSD,
     NLCIUS_CII_10314_XSLT,
     SIUBL_20314_XSLT,
     SIUBL_GACCOUNT_10214_XSLT,
@@ -38,6 +39,11 @@ from app.validation.models import (
 )
 
 SVRL_NS = {"svrl": "http://purl.oclc.org/dsdl/svrl"}
+
+KSEF_FA3_NAMESPACE = "http://crd.gov.pl/wzor/2025/06/25/13775/"
+KSEF_STRUCTURES_NAMESPACE = (
+    "http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/01/05/eD/DefinicjeTypy/"
+)
 
 NLCIUS_CIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
 NLCIUS_GACCOUNT_ID = (
@@ -215,6 +221,85 @@ def _xrechnung_profile(
                 return "cius-credit-note-unverified", "CII"
             return "cius", "CII"
     return None, None
+
+
+class _KsefSchemaResolver(etree.Resolver):
+    def resolve(self, url, pubid, context):
+        if url == (
+            KSEF_STRUCTURES_NAMESPACE
+            + "StrukturyDanych_v10-0E.xsd"
+        ):
+            path = (
+                KSEF_FA3_1_0E_XSD.path.parent.parent
+                / "bazowe"
+                / "StrukturyDanych_v10-0E.xsd"
+            )
+            return self.resolve_filename(str(path), context)
+        return None
+
+
+def _validate_ksef_xsd(
+    root: etree._Element,
+) -> tuple[StageStatus, list[ValidationFinding]]:
+    artifact_ok, artifact_problem = verify_artifact("ksef-fa3-1-0e-main")
+    if not artifact_ok:
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=f"KSeF FA(3) XSD integrity check failed: {artifact_problem}",
+                location=None,
+                source_artifact=KSEF_FA3_1_0E_XSD.name,
+                source_artifact_version=KSEF_FA3_1_0E_XSD.version,
+            )
+        ]
+    if not KSEF_FA3_1_0E_XSD.path.exists():
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message="Pinned KSeF FA(3) 1-0E XSD is missing.",
+                location=None,
+                source_artifact=KSEF_FA3_1_0E_XSD.name,
+                source_artifact_version=KSEF_FA3_1_0E_XSD.version,
+            )
+        ]
+    try:
+        parser = etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            huge_tree=False,
+            recover=False,
+        )
+        parser.resolvers.add(_KsefSchemaResolver())
+        schema_doc = etree.parse(str(KSEF_FA3_1_0E_XSD.path), parser)
+        schema = etree.XMLSchema(schema_doc)
+        if schema.validate(root):
+            return "PASSED", []
+        findings = [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=error.message,
+                location=error.path or None,
+                source_artifact=KSEF_FA3_1_0E_XSD.name,
+                source_artifact_version=KSEF_FA3_1_0E_XSD.version,
+            )
+            for error in schema.error_log
+        ]
+        return "FAILED", findings
+    except (etree.XMLSchemaParseError, etree.XMLSyntaxError, OSError) as exc:
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=f"KSeF FA(3) XSD execution error: {type(exc).__name__}",
+                location=None,
+                source_artifact=KSEF_FA3_1_0E_XSD.name,
+                source_artifact_version=KSEF_FA3_1_0E_XSD.version,
+            )
+        ]
 
 
 def _validate_ubl_xsd(
@@ -733,6 +818,7 @@ def validate_invoice(
         "nlcius-si-ubl": "2.0.3.14",
         "nlcius-g-account": "1.0.2.14",
         "nlcius-cii": "1.0.3.14",
+        "ksef-fa3": "1-0E",
     }
     findings_errors: list[ValidationFinding] = []
     findings_warnings: list[ValidationFinding] = []
@@ -762,6 +848,12 @@ def validate_invoice(
     fatturapa_profile: str | None = None
     ebinterface_status: StageStatus = "NOT_RUN"
     ebinterface_version: str | None = None
+    ksef_status: StageStatus = "NOT_RUN"
+    ksef_version: str | None = None
+    ksef_schema_status: StageStatus = "NOT_RUN"
+    ksef_business_rule_status: StageStatus = "NOT_RUN"
+    ksef_code_list_status: StageStatus = "NOT_RUN"
+    ksef_block_reason: str | None = None
     si_ubl_status: StageStatus = "NOT_RUN"
     si_ubl_version: str | None = None
     nlcius_status: StageStatus = "NOT_RUN"
@@ -813,6 +905,12 @@ def validate_invoice(
             fatturapa_profile=None,
             ebinterface_status="NOT_RUN",
             ebinterface_version=None,
+            ksef_status="NOT_RUN",
+            ksef_version=None,
+            ksef_schema_status="NOT_RUN",
+            ksef_business_rule_status="NOT_RUN",
+            ksef_code_list_status="NOT_RUN",
+            ksef_block_reason=None,
             validation_engine="SaxonCHE 13.1.1",
             manifest_status=manifest_status,
             executed_artifacts=executed_artifacts,
@@ -1089,6 +1187,25 @@ def validate_invoice(
             profile_status = "UNSUPPORTED"
         else:
             profile_status = "NOT_APPLICABLE"
+    elif detection.syntax == "KSeF FA(3)":
+        ksef_status, ksef_findings = _validate_ksef_xsd(root)
+        ksef_schema_status = ksef_status
+        ksef_version = "1-0E"
+        ksef_business_rule_status = "NOT_RUN"
+        ksef_code_list_status = "NOT_RUN"
+        ksef_block_reason = (
+            "Official KSeF XSD validation is available; KSeF business rules "
+            "and code-list validation are not implemented."
+        )
+        xsd_status = ksef_status
+        en_status = "NOT_APPLICABLE"
+        code_status = "NOT_APPLICABLE"
+        en_findings = []
+        findings_errors.extend(
+            finding for finding in ksef_findings if finding.severity == "error"
+        )
+        profile_status = ksef_status
+        peppol_status = "NOT_APPLICABLE"
     elif detection.syntax == "FatturaPA":
         xsd_status = "UNSUPPORTED"
         en_status = "NOT_APPLICABLE"
@@ -1125,7 +1242,9 @@ def validate_invoice(
         else:
             findings_info.append(finding)
 
-    if (
+    if ksef_status == "PASSED":
+        overall: OverallStatus = "PASSED"
+    elif (
         en_status == "EXECUTION_ERROR"
         or xsd_status == "EXECUTION_ERROR"
         or peppol_status == "EXECUTION_ERROR"
@@ -1135,6 +1254,7 @@ def validate_invoice(
         or si_ubl_status == "EXECUTION_ERROR"
         or nlcius_status == "EXECUTION_ERROR"
         or g_account_status == "EXECUTION_ERROR"
+        or ksef_status == "EXECUTION_ERROR"
         or manifest_status == "EXECUTION_ERROR"
         or manifest_status == "FAILED"
     ):
@@ -1148,6 +1268,7 @@ def validate_invoice(
         or si_ubl_status == "FAILED"
         or nlcius_status == "FAILED"
         or g_account_status == "FAILED"
+        or ksef_status == "FAILED"
     ):
         overall = "FAILED"
     elif (
@@ -1193,6 +1314,12 @@ def validate_invoice(
         fatturapa_profile=fatturapa_profile,
         ebinterface_status=ebinterface_status,
         ebinterface_version=ebinterface_version,
+        ksef_status=ksef_status,
+        ksef_version=ksef_version,
+        ksef_schema_status=ksef_schema_status,
+        ksef_business_rule_status=ksef_business_rule_status,
+        ksef_code_list_status=ksef_code_list_status,
+        ksef_block_reason=ksef_block_reason,
         si_ubl_status=si_ubl_status,
         si_ubl_version=si_ubl_version,
         nlcius_status=nlcius_status,

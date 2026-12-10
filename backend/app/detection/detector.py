@@ -36,6 +36,7 @@ XRECHNUNG_3_CVD_ID = (
 )
 FATTURAPA_NAMESPACE = "http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2"
 EBINTERFACE_NAMESPACE_PREFIX = "http://www.ebinterface.at/schema/"
+KSEF_FA3_NAMESPACE = "http://crd.gov.pl/wzor/2025/06/25/13775/"
 NLCIUS_CIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
 NLCIUS_GACCOUNT_ID = (
     NLCIUS_CIUS_ID + "#conformant#urn:fdc:nen.nl:gaccount:v1.0"
@@ -766,6 +767,37 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
         detection = _detect_ubl(root, hybrid_pdf=hybrid_pdf, reasons=reasons)
     elif root_name in CII_ROOTS:
         detection = _detect_cii(root, hybrid_pdf=hybrid_pdf, reasons=reasons)
+    elif root_name == "Faktura" and namespace == KSEF_FA3_NAMESPACE:
+        entry = _registry_entry("KSeF FA(3)")
+        header = _direct_child(root, "Naglowek")
+        code = _direct_child(header, "KodFormularza") if header is not None else None
+        system_code = code.get("kodSystemowy") if code is not None else None
+        schema_version = code.get("wersjaSchemy") if code is not None else None
+        known_profile = (
+            system_code == "FA (3)" and schema_version == "1-0E"
+        )
+        detection = _detection(
+            country="Poland",
+            syntax="KSeF FA(3)",
+            format_name="KSeF FA(3)",
+            specification="KSeF",
+            profile=system_code,
+            version=schema_version,
+            reasons=reasons
+            + ["KSeF FA(3) exact namespace and schema header recognized"]
+            if known_profile
+            else reasons
+            + ["KSeF FA(3) namespace recognized but schema version is unsupported"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=False,
+            parser_adapter=entry.parser_adapter if known_profile else None,
+            capability_status=(
+                "PARSING_AND_PDF_TESTED" if known_profile else "NOT_SUPPORTED"
+            ),
+            identified_specification=True,
+            identified_profile=known_profile,
+        )
     elif root_name == "FatturaElettronica" and namespace == FATTURAPA_NAMESPACE:
         entry = _registry_entry("FatturaPA")
         profile = root.get("versione")

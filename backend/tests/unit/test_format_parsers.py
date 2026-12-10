@@ -10,6 +10,7 @@ from app.detection.detector import detect_invoice, parse_xml_secure
 from app.formats.cii import parse_cii
 from app.formats.ebinterface import parse_ebinterface
 from app.formats.fatturapa import parse_fatturapa
+from app.formats.ksef import parse_ksef
 from app.formats.ubl import parse_ubl
 
 UBL_GENERIC = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
@@ -533,3 +534,25 @@ def test_oversized_xml_attachment_is_rejected() -> None:
     assert detection.recognized_syntax is False
     assert detection.successfully_parsed is False
     assert detection.reasons == ["Embedded XML attachment exceeds the 25 MB limit"]
+
+
+def test_ksef_fa3_official_positive_fixture_is_detected_and_parsed() -> None:
+    fixture = (
+        Path(__file__).parent.parent
+        / "fixtures"
+        / "official"
+        / "ksef"
+        / "FA3-1-0E-positive.xml"
+    ).read_bytes()
+    detection, xml = detect_invoice(fixture)
+    invoice = parse_ksef(parse_xml_secure(xml))
+
+    assert detection.country == "Poland"
+    assert detection.syntax == "KSeF FA(3)"
+    assert detection.profile == "FA (3)"
+    assert detection.version == "1-0E"
+    assert detection.identified_profile is True
+    assert invoice.invoice_number == "FV2026/02/150"
+    assert invoice.seller.name == "ABC AGD sp. z o. o."
+    assert invoice.buyer.name == "F.H.U. Jan Kowalski"
+    assert len(invoice.lines) == 3

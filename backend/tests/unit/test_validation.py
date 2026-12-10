@@ -481,3 +481,26 @@ def test_nlcius_cii_warning_is_not_an_error() -> None:
     assert matching
     assert all(finding.severity == "warning" for finding in matching)
     assert result.nlcius_status == "PASSED"
+
+
+def test_ksef_fa3_official_fixture_passes_xsd_validation() -> None:
+    data = (FIXTURES / "ksef" / "FA3-1-0E-positive.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.country == "Poland"
+    assert detection.syntax == "KSeF FA(3)"
+    assert detection.profile == "FA (3)"
+    assert result.ksef_status == "PASSED"
+    assert result.ksef_schema_status == "PASSED"
+    assert result.ksef_version == "1-0E"
+    assert result.ksef_business_rule_status == "NOT_RUN"
+    assert result.ksef_code_list_status == "NOT_RUN"
+    assert result.artifact_versions["ksef-fa3"] == "1-0E"
+    assert result.overall_status == "PASSED"
+
+
+def test_ksef_fa3_official_fixture_checksum_is_pinned() -> None:
+    fixture = FIXTURES / "ksef" / "FA3-1-0E-positive.xml"
+    actual = hashlib.sha256(fixture.read_bytes()).hexdigest().upper()
+    assert actual == "5FEC107E5415C91B357C89A523EC433E75A4D55DFB872B383B5964C7D8896D20"

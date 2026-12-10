@@ -47,6 +47,12 @@ class ValidationResult(BaseModel):
     nlcius_version: str | None = None
     nlcius_document_type: str | None = None
     g_account_status: StageStatus = "NOT_RUN"
+    ksef_status: StageStatus = "NOT_RUN"
+    ksef_version: str | None = None
+    ksef_schema_status: StageStatus = "NOT_RUN"
+    ksef_business_rule_status: StageStatus = "NOT_RUN"
+    ksef_code_list_status: StageStatus = "NOT_RUN"
+    ksef_block_reason: str | None = None
     xrechnung_status: StageStatus = "NOT_RUN"
     xrechnung_extension_status: StageStatus = "NOT_RUN"
     xrechnung_cvd_status: StageStatus = "NOT_RUN"

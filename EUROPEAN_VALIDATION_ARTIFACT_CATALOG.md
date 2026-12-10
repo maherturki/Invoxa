@@ -30,6 +30,7 @@ support boundaries.
 | KSeF FA(3) | Poland | 2025-06-25 | Official but exact redistribution/rules not verified | Unavailable for runtime |
 | Facturae | Spain | Unknown | Official package not pinned | Unavailable |
 | NLCIUS/SI-UBL | Netherlands | 2026-11-27 | Pinned MIT/Apache-derived package verified | CLEARED |
+| KSeF FA(3) 1-0E | Poland | API tag `2.11.0`, commit `2db2e8a6...` | MIT, XSD and dependencies pinned | CLEARED |
 | OIOUBL/Danish Peppol CIUS | Denmark | OIOUBL unknown; Peppol CIUS 1.17.1 | Package/license review required | Unavailable |
 | EHF | Norway | Unknown | Package/provenance unknown | Unavailable |
 | Finvoice/TEAPPSXML | Finland | Finvoice 3.0 | Public materials; exact machine-readable package/license unknown | Unavailable |

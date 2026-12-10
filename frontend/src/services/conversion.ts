@@ -175,6 +175,12 @@ interface RawValidationResult {
   fatturapa_profile?: string | null;
   ebinterface_status: ValidationResult["ebinterfaceStatus"];
   ebinterface_version?: string | null;
+  ksef_status: ValidationResult["ksefStatus"];
+  ksef_version?: string | null;
+  ksef_schema_status: ValidationResult["ksefSchemaStatus"];
+  ksef_business_rule_status: ValidationResult["ksefBusinessRuleStatus"];
+  ksef_code_list_status: ValidationResult["ksefCodeListStatus"];
+  ksef_block_reason?: string | null;
   validation_engine: string;
   manifest_status: ValidationResult["manifestStatus"];
   executed_artifacts: Record<string, string>;
@@ -452,6 +458,12 @@ function normalizeValidation(
     fatturapaProfile: raw.fatturapa_profile || undefined,
     ebinterfaceStatus: raw.ebinterface_status,
     ebinterfaceVersion: raw.ebinterface_version || undefined,
+    ksefStatus: raw.ksef_status,
+    ksefVersion: raw.ksef_version || undefined,
+    ksefSchemaStatus: raw.ksef_schema_status,
+    ksefBusinessRuleStatus: raw.ksef_business_rule_status,
+    ksefCodeListStatus: raw.ksef_code_list_status,
+    ksefBlockReason: raw.ksef_block_reason || undefined,
     validationEngine: raw.validation_engine,
     manifestStatus: raw.manifest_status,
     executedArtifacts: raw.executed_artifacts || {},

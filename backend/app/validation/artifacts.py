@@ -90,6 +90,17 @@ XRECHNUNG_CII_CIUS_XSLT = ValidationArtifact(
 
 NLCIUS_3_ROOT = ARTIFACT_ROOT / "nlcius" / "2026-11-27"
 
+KSEF_1_0E_ROOT = ARTIFACT_ROOT / "ksef" / "1-0E"
+
+KSEF_FA3_1_0E_XSD = ValidationArtifact(
+    name="KSeF FA(3) 1-0E XSD",
+    version="1-0E",
+    license_name="MIT",
+    source_url="https://github.com/CIRFMF/ksef-api",
+    sha256="ADCFBB10CF0D4D7537DD18D3E86440F2F092F8DCE6BAD68E77A8F191A2C10709",
+    path=KSEF_1_0E_ROOT / "xsd" / "FA" / "schemat_FA(3)_v1-0E.xsd",
+)
+
 SIUBL_20314_XSLT = ValidationArtifact(
     name="SI-UBL 2.0.3.14 NLCIUS Schematron",
     version="2.0.3.14",

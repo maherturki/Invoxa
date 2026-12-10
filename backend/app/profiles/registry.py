@@ -149,12 +149,24 @@ REGISTRY: tuple[FormatRegistryEntry, ...] = (
         hybrid_pdf=False,
         validation_level="NOT_VALIDATED",
     ),
+    FormatRegistryEntry(
+        country="Poland",
+        format_name="KSeF FA(3)",
+        syntax="KSeF FA(3)",
+        specification="KSeF",
+        profile="FA (3)",
+        version="1-0E",
+        capability_status="PARSING_AND_PDF_TESTED",
+        official_source="https://ksef.podatki.gov.pl/",
+        parser_adapter="ksef",
+        hybrid_pdf=False,
+        validation_level="XSD_VALIDATED",
+    ),
 )
 
 PLANNED_COUNTRY_FORMATS = (
     ("Belgium", "Peppol BIS Billing 3.0"),
     ("Netherlands", "NLCIUS", "SI-UBL"),
-    ("Poland", "KSeF", "FA(3)"),
     ("Spain", "Facturae"),
     ("Romania", "RO e-Factura", "RO_CIUS"),
     ("Denmark", "OIOUBL"),
