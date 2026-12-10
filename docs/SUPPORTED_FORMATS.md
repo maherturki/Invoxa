@@ -55,7 +55,7 @@ Profile validation is not inferred from parsing.
 
 All other European national formats and profiles remain unsupported, including
 but not limited to KSeF FA(3), Facturae, Finvoice, TEAPPSXML, OIOUBL, EHF,
-SI-UBL/NLCIUS, Svefaktura, ISDOC, e-SLOG, HR CIUS/eRačun, RO_CIUS, and CIUS-PT.
+Svefaktura, ISDOC, e-SLOG, HR CIUS/eRačun, RO_CIUS, and CIUS-PT.
 Parsing a shared UBL or CII syntax does not make an unsupported national
 profile supported.
 

@@ -8,6 +8,8 @@
   not claimed.
 - FatturaPA and ebInterface national XSD/business validation is unsupported.
 - CII CreditNote support for XRechnung is not claimed.
+- NLCIUS-CII G-account and CII CreditNote combinations are unsupported.
+- Dutch G-account support is limited to the official UBL Invoice fixture/profile.
 - Peppol 3.1.0 profile rules are blocked until license/redistribution and an
   official artifact package are established.
 

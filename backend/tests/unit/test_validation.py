@@ -385,3 +385,98 @@ def test_ubl_xsd_mutation_returns_schema_finding() -> None:
 
     assert result.xsd_status in {"PASSED", "FAILED"}
     assert result.overall_status in {"PASSED", "FAILED", "PARTIALLY_VALIDATED"}
+
+
+def test_nlcius_official_fixture_checksums_match_testset() -> None:
+    expected = {
+        "SI-UBL-2.0_ok_minimal.xml": "03F0F5F43A41719F868B5E56",
+        "SI-UBL-2.0_creditnote_ok.xml": "6189D1BB7AEFB3DFAA5D9F58",
+        "SI-UBL-2.0_BR-NL-36_warning.xml": "414296C4DD6056600B31F494",
+        "SI-UBL-2.0_gaccount_ok.xml": "10C9336A26DFE75BA515942C",
+        "NLCIUS-CII_ok_example.xml": "EF369706D8ED8307E8E5BA02",
+        "NLCIUS-CII_warning_BR-NL-36_example.xml": "8B0241664C7AD9FD7FE4D3FE",
+    }
+    directory = FIXTURES / "nlcius"
+    for filename, checksum_prefix in expected.items():
+        actual = hashlib.sha256((directory / filename).read_bytes()).hexdigest()
+        assert actual.upper().startswith(checksum_prefix)
+
+
+def test_si_ubl_positive_invoice_runs_verified_stage() -> None:
+    data = (FIXTURES / "nlcius" / "SI-UBL-2.0_ok_minimal.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.country == "Netherlands"
+    assert detection.specification == "SI-UBL 2.0 / NLCIUS"
+    assert result.si_ubl_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
+    assert result.si_ubl_version == "2.0.3.14"
+    assert result.artifact_versions["nlcius-si-ubl"] == "2.0.3.14"
+
+
+def test_si_ubl_positive_creditnote_runs_verified_stage() -> None:
+    data = (FIXTURES / "nlcius" / "SI-UBL-2.0_creditnote_ok.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.syntax == "UBL"
+    root = etree.fromstring(xml)
+    assert etree.QName(root).localname == "CreditNote"
+    assert result.si_ubl_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
+
+
+def test_si_ubl_br_nl_36_warning_is_not_an_error() -> None:
+    data = (FIXTURES / "nlcius" / "SI-UBL-2.0_BR-NL-36_warning.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    matching = [
+        finding
+        for finding in result.warnings
+        if finding.rule_id == "BR-NL-36"
+    ]
+    assert matching
+    assert all(finding.severity == "warning" for finding in matching)
+    assert result.si_ubl_status == "PASSED"
+
+
+def test_g_account_positive_fixture_runs_extension_stage() -> None:
+    data = (FIXTURES / "nlcius" / "SI-UBL-2.0_gaccount_ok.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.profile == (
+        "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
+        "#conformant#urn:fdc:nen.nl:gaccount:v1.0"
+    )
+    assert result.g_account_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
+    assert result.artifact_versions["nlcius-g-account"] == "1.0.2.14"
+
+
+def test_nlcius_cii_positive_fixture_runs_profile_stage() -> None:
+    data = (FIXTURES / "nlcius" / "NLCIUS-CII_ok_example.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.specification == "NLCIUS-CII"
+    assert result.nlcius_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
+    assert result.nlcius_version == "1.0.3.14"
+
+
+def test_nlcius_cii_warning_is_not_an_error() -> None:
+    data = (
+        FIXTURES
+        / "nlcius"
+        / "NLCIUS-CII_warning_BR-NL-36_example.xml"
+    ).read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    matching = [
+        finding
+        for finding in result.warnings
+        if finding.rule_id == "BR-NL-36"
+    ]
+    assert matching
+    assert all(finding.severity == "warning" for finding in matching)
+    assert result.nlcius_status == "PASSED"

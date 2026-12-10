@@ -157,6 +157,12 @@ export interface ValidationResult {
   peppolRelease?: string;
   peppolDocumentType?: string;
   peppolBlockReason?: string;
+  siUblStatus: ValidationStageStatus;
+  siUblVersion?: string;
+  nlciusStatus: ValidationStageStatus;
+  nlciusVersion?: string;
+  nlciusDocumentType?: string;
+  gAccountStatus: ValidationStageStatus;
   xrechnungStatus: ValidationStageStatus;
   xrechnungExtensionStatus: ValidationStageStatus;
   xrechnungCvdStatus: ValidationStageStatus;

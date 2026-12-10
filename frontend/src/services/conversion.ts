@@ -146,6 +146,12 @@ interface RawValidationResult {
   peppol_release?: string | null;
   peppol_document_type?: string | null;
   peppol_block_reason?: string | null;
+  si_ubl_status: ValidationResult["siUblStatus"];
+  si_ubl_version?: string | null;
+  nlcius_status: ValidationResult["nlciusStatus"];
+  nlcius_version?: string | null;
+  nlcius_document_type?: string | null;
+  g_account_status: ValidationResult["gAccountStatus"];
   xrechnung_status: ValidationResult["xrechnungStatus"];
   xrechnung_extension_status: ValidationResult["xrechnungExtensionStatus"];
   xrechnung_cvd_status: ValidationResult["xrechnungCvdStatus"];
@@ -280,6 +286,12 @@ function normalizeValidation(
     peppolRelease: raw.peppol_release || undefined,
     peppolDocumentType: raw.peppol_document_type || undefined,
     peppolBlockReason: raw.peppol_block_reason || undefined,
+    siUblStatus: raw.si_ubl_status,
+    siUblVersion: raw.si_ubl_version || undefined,
+    nlciusStatus: raw.nlcius_status,
+    nlciusVersion: raw.nlcius_version || undefined,
+    nlciusDocumentType: raw.nlcius_document_type || undefined,
+    gAccountStatus: raw.g_account_status,
     xrechnungStatus: raw.xrechnung_status,
     xrechnungExtensionStatus: raw.xrechnung_extension_status,
     xrechnungCvdStatus: raw.xrechnung_cvd_status,

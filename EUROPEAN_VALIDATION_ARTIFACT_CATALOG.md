@@ -29,7 +29,7 @@ support boundaries.
 | ebInterface 6.1 XSD | Austria | Master commit `f7e4e4e...` | Official source; clear repository notice/license not established | Not bundled |
 | KSeF FA(3) | Poland | 2025-06-25 | Official but exact redistribution/rules not verified | Unavailable for runtime |
 | Facturae | Spain | Unknown | Official package not pinned | Unavailable |
-| NLCIUS/SI-UBL | Netherlands | Unknown | Official release package not pinned | Unavailable |
+| NLCIUS/SI-UBL | Netherlands | 2026-11-27 | Pinned MIT/Apache-derived package verified | CLEARED |
 | OIOUBL/Danish Peppol CIUS | Denmark | OIOUBL unknown; Peppol CIUS 1.17.1 | Package/license review required | Unavailable |
 | EHF | Norway | Unknown | Package/provenance unknown | Unavailable |
 | Finvoice/TEAPPSXML | Finland | Finvoice 3.0 | Public materials; exact machine-readable package/license unknown | Unavailable |

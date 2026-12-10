@@ -87,3 +87,32 @@ XRECHNUNG_CII_CIUS_XSLT = ValidationArtifact(
     sha256="EC54F662803A87F527EC606D1320BC404F1657A848AF6A76F37F32905E4AAC40",
     path=XRECHNUNG_3_ROOT / "xsl" / "XRechnung-CII-validation.xsl",
 )
+
+NLCIUS_3_ROOT = ARTIFACT_ROOT / "nlcius" / "2026-11-27"
+
+SIUBL_20314_XSLT = ValidationArtifact(
+    name="SI-UBL 2.0.3.14 NLCIUS Schematron",
+    version="2.0.3.14",
+    license_name="MIT / Apache-2.0 CEN-PC434 dependencies",
+    source_url="https://github.com/peppolautoriteit-nl/validation/releases/tag/2026-11-27",
+    sha256="F16127F410C02A25FB92E45ADCB1F1C8E87F957F1D28769DC25AFE5A790A20D1",
+    path=NLCIUS_3_ROOT / "xsl" / "si-ubl-2.0.xsl",
+)
+
+SIUBL_GACCOUNT_10214_XSLT = ValidationArtifact(
+    name="SI-UBL G-account 1.0.2.14 Schematron",
+    version="1.0.2.14",
+    license_name="MIT / Apache-2.0 CEN-PC434 dependencies",
+    source_url="https://github.com/peppolautoriteit-nl/validation/releases/tag/2026-11-27",
+    sha256="4C6F99B376CB5690340BED88F5AC39669C4A2E1B14A22F5EF88026FB7C8C24FC",
+    path=NLCIUS_3_ROOT / "xsl" / "si-ubl-2.0-ext-gaccount.xsl",
+)
+
+NLCIUS_CII_10314_XSLT = ValidationArtifact(
+    name="NLCIUS-CII 1.0.3.14 Schematron",
+    version="1.0.3.14",
+    license_name="MIT / Apache-2.0 CEN-PC434 dependencies",
+    source_url="https://github.com/peppolautoriteit-nl/validation/releases/tag/2026-11-27",
+    sha256="AD3FA923295064B47F6FB3458131D06680A7C2A9CF1CEDCE2AA35E57961DC44F",
+    path=NLCIUS_3_ROOT / "xsl" / "nlcius-cii-1.0.xsl",
+)

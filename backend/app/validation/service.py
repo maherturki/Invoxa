@@ -10,6 +10,9 @@ from app.validation.artifacts import (
     CII_D16B_INVOICE_XSD,
     EN16931_CII_XSLT,
     EN16931_UBL_XSLT,
+    NLCIUS_CII_10314_XSLT,
+    SIUBL_20314_XSLT,
+    SIUBL_GACCOUNT_10214_XSLT,
     UBL_21_CREDIT_NOTE_XSD,
     UBL_21_INVOICE_XSD,
     XRECHNUNG_CII_CIUS_XSLT,
@@ -35,6 +38,11 @@ from app.validation.models import (
 )
 
 SVRL_NS = {"svrl": "http://purl.oclc.org/dsdl/svrl"}
+
+NLCIUS_CIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
+NLCIUS_GACCOUNT_ID = (
+    NLCIUS_CIUS_ID + "#conformant#urn:fdc:nen.nl:gaccount:v1.0"
+)
 
 
 def _manifest_integrity_status() -> tuple[StageStatus, list[str]]:
@@ -104,6 +112,49 @@ def _peppol_eligible(root: etree._Element, detection: DetectionResult) -> bool:
             and profile_id == "urn:peppol:bis:billing_with_response"
         )
     )
+
+
+def _nlcius_profile(
+    root: etree._Element,
+    detection: DetectionResult,
+) -> tuple[str | None, str | None, str | None]:
+    if detection.syntax == "UBL":
+        customization = _direct_text(root, "CustomizationID")
+        if customization == NLCIUS_GACCOUNT_ID:
+            return "gaccount", etree.QName(root).localname, customization
+        if customization and customization.startswith(NLCIUS_CIUS_ID):
+            return "si-ubl", etree.QName(root).localname, customization
+        return None, etree.QName(root).localname, None
+    if detection.syntax == "UN/CEFACT CII":
+        context = next(
+            (
+                node
+                for node in root
+                if isinstance(node.tag, str)
+                and etree.QName(node).localname == "ExchangedDocumentContext"
+            ),
+            None,
+        )
+        guideline = (
+            next(
+                (
+                    node
+                    for node in context
+                    if isinstance(node.tag, str)
+                    and etree.QName(node).localname
+                    == "GuidelineSpecifiedDocumentContextParameter"
+                ),
+                None,
+            )
+            if context is not None
+            else None
+        )
+        guideline_id = _direct_text(guideline, "ID")
+        if guideline_id == NLCIUS_GACCOUNT_ID:
+            return "gaccount-cii", "CII", guideline_id
+        if guideline_id == NLCIUS_CIUS_ID:
+            return "nlcius-cii", "CII", guideline_id
+    return None, None, None
 
 
 def _xrechnung_profile(
@@ -411,6 +462,9 @@ def _run_xslt(
                 XRECHNUNG_EN16931_CII_XSLT,
                 XRECHNUNG_UBL_CIUS_XSLT,
                 XRECHNUNG_CII_CIUS_XSLT,
+                SIUBL_20314_XSLT,
+                SIUBL_GACCOUNT_10214_XSLT,
+                NLCIUS_CII_10314_XSLT,
             )
             if artifact.path == artifact_path
         ),
@@ -562,11 +616,12 @@ def _parse_svrl(
             or "Official EN 16931 rule failed."
         )
         role = (failure.get("role") or "").lower()
+        flag = (failure.get("flag") or "").lower()
         severity: Literal["error", "warning", "info"] = (
             severity_overrides.get(rule_id)
             if severity_overrides and rule_id in severity_overrides
             else "warning"
-            if "warning" in role
+            if "warning" in role or "warning" in flag
             else "error"
         )
         if severity == "warning":
@@ -626,7 +681,7 @@ def _parse_svrl(
         )
 
     return (
-        "FAILED" if errors or warnings else "PASSED",
+        "FAILED" if errors else "PASSED",
         errors + warnings + informational,
     )
 
@@ -675,6 +730,9 @@ def validate_invoice(
         "selected-validation-release": (
             selected_release["id"] if selected_release is not None else "none"
         ),
+        "nlcius-si-ubl": "2.0.3.14",
+        "nlcius-g-account": "1.0.2.14",
+        "nlcius-cii": "1.0.3.14",
     }
     findings_errors: list[ValidationFinding] = []
     findings_warnings: list[ValidationFinding] = []
@@ -703,6 +761,12 @@ def validate_invoice(
     fatturapa_profile: str | None = None
     ebinterface_status: StageStatus = "NOT_RUN"
     ebinterface_version: str | None = None
+    si_ubl_status: StageStatus = "NOT_RUN"
+    si_ubl_version: str | None = None
+    nlcius_status: StageStatus = "NOT_RUN"
+    nlcius_version: str | None = None
+    nlcius_document_type: str | None = None
+    g_account_status: StageStatus = "NOT_RUN"
 
     try:
         root = secure_xml_root(data)
@@ -750,10 +814,20 @@ def validate_invoice(
             validation_engine="SaxonCHE 13.1.1",
             manifest_status=manifest_status,
             executed_artifacts=executed_artifacts,
+            si_ubl_status="NOT_RUN",
+            si_ubl_version=None,
+            nlcius_status="NOT_RUN",
+            nlcius_version=None,
+            nlcius_document_type=None,
+            g_account_status="NOT_RUN",
         )
 
     peppol_eligible = _peppol_eligible(root, detection)
     xrechnung_profile, xrechnung_document_type = _xrechnung_profile(root, detection)
+    nlcius_profile, nlcius_document_type, nlcius_profile_id = _nlcius_profile(
+        root,
+        detection,
+    )
     facturx_identified = detection.specification == "Factur-X/ZUGFeRD"
     if detection.syntax == "FatturaPA":
         fatturapa_status = "UNSUPPORTED"
@@ -824,6 +898,49 @@ def validate_invoice(
             EN16931_UBL_XSLT.version,
         )
         code_status = en_status
+        if nlcius_profile in {"si-ubl", "gaccount"}:
+            if nlcius_document_type in {"Invoice", "CreditNote"}:
+                si_ubl_status, si_ubl_findings = _run_xslt(
+                    root,
+                    SIUBL_20314_XSLT.path,
+                    SIUBL_20314_XSLT.name,
+                    SIUBL_20314_XSLT.version,
+                    "SI-UBL 2.0",
+                )
+                executed_artifacts["si-ubl"] = SIUBL_20314_XSLT.version
+                for finding in si_ubl_findings:
+                    if finding.severity == "error":
+                        findings_errors.append(finding)
+                    elif finding.severity == "warning":
+                        findings_warnings.append(finding)
+                    else:
+                        findings_info.append(finding)
+            else:
+                si_ubl_status = "UNSUPPORTED"
+            if nlcius_profile == "gaccount":
+                g_account_status, g_account_findings = _run_xslt(
+                    root,
+                    SIUBL_GACCOUNT_10214_XSLT.path,
+                    SIUBL_GACCOUNT_10214_XSLT.name,
+                    SIUBL_GACCOUNT_10214_XSLT.version,
+                    "SI-UBL G-account",
+                )
+                executed_artifacts["nlcius-g-account"] = SIUBL_GACCOUNT_10214_XSLT.version
+                for finding in g_account_findings:
+                    if finding.severity == "error":
+                        findings_errors.append(finding)
+                    elif finding.severity == "warning":
+                        findings_warnings.append(finding)
+                    else:
+                        findings_info.append(finding)
+            else:
+                g_account_status = "NOT_APPLICABLE"
+            si_ubl_version = SIUBL_20314_XSLT.version
+            profile_status = (
+                si_ubl_status
+                if g_account_status in {"NOT_APPLICABLE", "PASSED", "FAILED"}
+                else g_account_status
+            )
         if peppol_eligible:
             peppol_status = "UNSUPPORTED"
         if xrechnung_profile == "cius" and xrechnung_document_type in {
@@ -903,6 +1020,30 @@ def validate_invoice(
                 EN16931_CII_XSLT.version,
             )
             code_status = en_status
+            if nlcius_profile == "nlcius-cii" and nlcius_document_type == "CII":
+                nlcius_status, nlcius_findings = _run_xslt(
+                    root,
+                    NLCIUS_CII_10314_XSLT.path,
+                    NLCIUS_CII_10314_XSLT.name,
+                    NLCIUS_CII_10314_XSLT.version,
+                    "NLCIUS-CII",
+                )
+                executed_artifacts["nlcius-cii"] = NLCIUS_CII_10314_XSLT.version
+                nlcius_version = NLCIUS_CII_10314_XSLT.version
+                nlcius_document_type = "CrossIndustryInvoice"
+                for finding in nlcius_findings:
+                    if finding.severity == "error":
+                        findings_errors.append(finding)
+                    elif finding.severity == "warning":
+                        findings_warnings.append(finding)
+                    else:
+                        findings_info.append(finding)
+                profile_status = nlcius_status
+            elif nlcius_profile == "gaccount-cii":
+                nlcius_status = "UNSUPPORTED"
+                g_account_status = "UNSUPPORTED"
+                nlcius_document_type = "CrossIndustryInvoice"
+                profile_status = "UNSUPPORTED"
         peppol_status = "NOT_APPLICABLE"
         peppol_validation_status = "NOT_APPLICABLE"
         if xrechnung_profile == "cius":
@@ -984,6 +1125,9 @@ def validate_invoice(
         or xrechnung_status == "EXECUTION_ERROR"
         or xrechnung_extension_status == "EXECUTION_ERROR"
         or xrechnung_cvd_status == "EXECUTION_ERROR"
+        or si_ubl_status == "EXECUTION_ERROR"
+        or nlcius_status == "EXECUTION_ERROR"
+        or g_account_status == "EXECUTION_ERROR"
         or manifest_status == "EXECUTION_ERROR"
         or manifest_status == "FAILED"
     ):
@@ -994,6 +1138,9 @@ def validate_invoice(
         or peppol_status == "FAILED"
         or xrechnung_status == "FAILED"
         or xrechnung_extension_status == "FAILED"
+        or si_ubl_status == "FAILED"
+        or nlcius_status == "FAILED"
+        or g_account_status == "FAILED"
     ):
         overall = "FAILED"
     elif (
@@ -1002,6 +1149,9 @@ def validate_invoice(
         and peppol_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
         and xrechnung_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
         and xrechnung_extension_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
+        and si_ubl_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
+        and nlcius_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
+        and g_account_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
     ):
         if profile_status == "UNSUPPORTED":
             overall = "PARTIALLY_VALIDATED"
@@ -1035,6 +1185,12 @@ def validate_invoice(
         fatturapa_profile=fatturapa_profile,
         ebinterface_status=ebinterface_status,
         ebinterface_version=ebinterface_version,
+        si_ubl_status=si_ubl_status,
+        si_ubl_version=si_ubl_version,
+        nlcius_status=nlcius_status,
+        nlcius_version=nlcius_version,
+        nlcius_document_type=nlcius_document_type,
+        g_account_status=g_account_status,
         validation_engine="SaxonCHE 13.1.1",
         manifest_status=manifest_status,
         executed_artifacts=executed_artifacts,

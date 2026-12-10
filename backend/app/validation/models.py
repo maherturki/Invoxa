@@ -41,6 +41,12 @@ class ValidationResult(BaseModel):
     peppol_release: str | None = None
     peppol_document_type: str | None = None
     peppol_block_reason: str | None = None
+    si_ubl_status: StageStatus = "NOT_RUN"
+    si_ubl_version: str | None = None
+    nlcius_status: StageStatus = "NOT_RUN"
+    nlcius_version: str | None = None
+    nlcius_document_type: str | None = None
+    g_account_status: StageStatus = "NOT_RUN"
     xrechnung_status: StageStatus = "NOT_RUN"
     xrechnung_extension_status: StageStatus = "NOT_RUN"
     xrechnung_cvd_status: StageStatus = "NOT_RUN"

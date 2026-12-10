@@ -33,6 +33,10 @@ XRECHNUNG_3_CVD_ID = (
 )
 FATTURAPA_NAMESPACE = "http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2"
 EBINTERFACE_NAMESPACE_PREFIX = "http://www.ebinterface.at/schema/"
+NLCIUS_CIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
+NLCIUS_GACCOUNT_ID = (
+    NLCIUS_CIUS_ID + "#conformant#urn:fdc:nen.nl:gaccount:v1.0"
+)
 FACTURX_PROFILES = {
     "urn:factur-x.eu:1p0:minimum": "MINIMUM",
     "urn:factur-x.eu:1p0:basicwl": "BASIC WL",
@@ -187,6 +191,36 @@ def _detect_ubl(
     customization_id = _text(root, "CustomizationID")
     profile_id = _text(root, "ProfileID")
     if (
+        customization_id
+        and (
+            customization_id == NLCIUS_CIUS_ID
+            or customization_id.startswith(NLCIUS_CIUS_ID)
+        )
+        and root_name in UBL_ROOTS
+    ):
+        entry = _registry_entry("UBL XML")
+        is_gaccount = customization_id == NLCIUS_GACCOUNT_ID
+        return _detection(
+            country="Netherlands",
+            syntax="UBL",
+            format_name="SI-UBL 2.0",
+            specification="SI-UBL 2.0 / NLCIUS",
+            profile=customization_id,
+            version="2.0.3.14",
+            reasons=reasons
+            + [
+                "SI-UBL 2.0 exact NLCIUS customization identifier recognized"
+                + (" with G-account extension" if is_gaccount else "")
+            ],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status="PARTIALLY_SUPPORTED",
+            identified_specification=True,
+            identified_profile=True,
+        )
+    if (
         customization_id == PEPPOL_CUSTOMIZATION_ID
         and profile_id in PEPPOL_PROFILE_IDS
         and root_name in UBL_ROOTS
@@ -286,6 +320,29 @@ def _detect_cii(
     guideline = _direct_child(context, "GuidelineSpecifiedDocumentContextParameter")
     guideline_id = _text(guideline, "ID") if guideline is not None else None
     facturx_profile = FACTURX_PROFILES.get(guideline_id or "")
+    if guideline_id in {NLCIUS_CIUS_ID, NLCIUS_GACCOUNT_ID}:
+        entry = _registry_entry("UN/CEFACT CII")
+        is_gaccount = guideline_id == NLCIUS_GACCOUNT_ID
+        return _detection(
+            country="Netherlands",
+            syntax="UN/CEFACT CII",
+            format_name="NLCIUS-CII",
+            specification="NLCIUS-CII",
+            profile=guideline_id,
+            version="1.0.3.14",
+            reasons=reasons
+            + [
+                "NLCIUS-CII exact guideline identifier recognized"
+                + (" with G-account extension" if is_gaccount else "")
+            ],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status="PARTIALLY_SUPPORTED",
+            identified_specification=True,
+            identified_profile=True,
+        )
     if facturx_profile and guideline_id != "urn:cen.eu:en16931:2017":
         entry = _registry_entry("Factur-X/ZUGFeRD CII")
         return _detection(
