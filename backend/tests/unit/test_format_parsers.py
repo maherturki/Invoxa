@@ -536,6 +536,22 @@ def test_oversized_xml_attachment_is_rejected() -> None:
     assert detection.reasons == ["Embedded XML attachment exceeds the 25 MB limit"]
 
 
+def test_facturae_namespace_is_identified_but_unsupported() -> None:
+    source = b"""<Facturae xmlns="http://www.facturae.es/Facturae/2014/v3.2.2/Facturae">
+    <FileHeader><SchemaVersion>3.2.2</SchemaVersion></FileHeader>
+</Facturae>"""
+    detection, _ = detect_invoice(source)
+
+    assert detection.country == "Spain"
+    assert detection.syntax == "Facturae XML"
+    assert detection.profile.endswith("/v3.2.2/Facturae")
+    assert detection.version == "3.2.2"
+    assert detection.identified_specification is True
+    assert detection.identified_profile is True
+    assert detection.parser_adapter is None
+    assert detection.capability_status == "NOT_SUPPORTED"
+
+
 def test_ksef_fa3_official_positive_fixture_is_detected_and_parsed() -> None:
     fixture = (
         Path(__file__).parent.parent

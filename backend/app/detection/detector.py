@@ -36,6 +36,7 @@ XRECHNUNG_3_CVD_ID = (
 )
 FATTURAPA_NAMESPACE = "http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2"
 EBINTERFACE_NAMESPACE_PREFIX = "http://www.ebinterface.at/schema/"
+FACTURAE_NAMESPACE_PREFIX = "http://www.facturae.es/Facturae/"
 KSEF_FA3_NAMESPACE = "http://crd.gov.pl/wzor/2025/06/25/13775/"
 NLCIUS_CIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
 NLCIUS_GACCOUNT_ID = (
@@ -797,6 +798,24 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
             ),
             identified_specification=True,
             identified_profile=known_profile,
+        )
+    elif root_name == "Facturae" and namespace.startswith(FACTURAE_NAMESPACE_PREFIX):
+        entry = _registry_entry("Facturae")
+        version = namespace.rsplit("/v", 1)[-1].split("/", 1)[0] if "/v" in namespace else None
+        detection = _detection(
+            country="Spain",
+            syntax="Facturae XML",
+            format_name="Facturae",
+            specification="Facturae",
+            profile=namespace,
+            version=version,
+            reasons=reasons + ["Facturae root and namespace recognized"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=False,
+            capability_status="NOT_SUPPORTED",
+            identified_specification=True,
+            identified_profile=version is not None,
         )
     elif root_name == "FatturaElettronica" and namespace == FATTURAPA_NAMESPACE:
         entry = _registry_entry("FatturaPA")

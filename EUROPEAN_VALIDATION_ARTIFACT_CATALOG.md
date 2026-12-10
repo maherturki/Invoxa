@@ -28,7 +28,7 @@ support boundaries.
 | FatturaPA XSD | Italy | 1.2.4 from 2027-01-11 | Official public download; redistribution unclear | Not bundled |
 | ebInterface 6.1 XSD | Austria | Master commit `f7e4e4e...` | Official source; clear repository notice/license not established | Not bundled |
 | KSeF FA(3) | Poland | 2025-06-25 | Official but exact redistribution/rules not verified | Unavailable for runtime |
-| Facturae | Spain | Unknown | Official package not pinned | Unavailable |
+| Facturae | Spain | 3.2.x namespace seen; exact release unverified | Official package download/license unverified | Unavailable |
 | NLCIUS/SI-UBL | Netherlands | 2026-11-27 | Pinned MIT/Apache-derived package verified | CLEARED |
 | KSeF FA(3) 1-0E | Poland | API tag `2.11.0`, commit `2db2e8a6...` | MIT, XSD and dependencies pinned | CLEARED |
 | OIOUBL/Danish Peppol CIUS | Denmark | OIOUBL unknown; Peppol CIUS 1.17.1 | Package/license review required | Unavailable |

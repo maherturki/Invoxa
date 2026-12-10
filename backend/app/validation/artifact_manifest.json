@@ -2,6 +2,19 @@
   "manifest_version": "1.0",
   "blocked_releases": [
     {
+      "id": "facturae-current",
+      "standard": "Facturae",
+      "specification_release": "UNKNOWN_CURRENT",
+      "source_tag": null,
+      "source_commit": null,
+      "status": "SOURCE_UNVERIFIED",
+      "license_status": "LICENSE_REVIEW_REQUIRED",
+      "commercial_use_status": "UNKNOWN",
+      "redistribution_status": "LICENSE_REVIEW_REQUIRED",
+      "block_reason": "The current official Spanish Facturae XSD, Schematron, fixture and license package could not be pinned to an authoritative working download.",
+      "verification_date": "2026-12-10"
+    },
+    {
       "id": "facturx-zugferd-1.10.0",
       "standard": "Factur-X 1.10 / ZUGFeRD 2.6",
       "specification_release": "1.10.0 / 2.6",

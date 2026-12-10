@@ -178,6 +178,11 @@ export interface ValidationResult {
   fatturapaProfile?: string;
   ebinterfaceStatus: ValidationStageStatus;
   ebinterfaceVersion?: string;
+  facturaeStatus: ValidationStageStatus;
+  facturaeVersion?: string;
+  facturaeValidationStatus: ValidationStageStatus;
+  facturaeSignatureStatus: ValidationStageStatus;
+  facturaeBlockReason?: string;
   ksefStatus: ValidationStageStatus;
   ksefVersion?: string;
   ksefSchemaStatus: ValidationStageStatus;

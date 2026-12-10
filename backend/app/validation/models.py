@@ -66,6 +66,11 @@ class ValidationResult(BaseModel):
     fatturapa_profile: str | None = None
     ebinterface_status: StageStatus = "NOT_RUN"
     ebinterface_version: str | None = None
+    facturae_status: StageStatus = "NOT_RUN"
+    facturae_version: str | None = None
+    facturae_validation_status: StageStatus = "NOT_RUN"
+    facturae_signature_status: StageStatus = "NOT_RUN"
+    facturae_block_reason: str | None = None
     code_list_status: StageStatus
     profile_status: StageStatus
     detected_syntax: str | None = None

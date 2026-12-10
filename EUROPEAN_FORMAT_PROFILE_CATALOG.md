@@ -26,7 +26,7 @@
 | Format/profile | Countries | Underlying syntax | Implementation status | Primary blocker |
 |---|---|---|---|---|
 | KSeF FA(3) | Poland | KSeF XML/schema distinct from UBL/CII | UNSUPPORTED | Exact parser/model and clearance API scope |
-| Facturae | Spain | Spanish national XML with XMLDSig/XAdES | UNSUPPORTED | Exact current schema/package and license |
+| Facturae | Spain | Spanish national XML with XMLDSig/XAdES | IDENTIFICATION ONLY | Namespace identified; current XSD/business/signature package blocked |
 | NLCIUS/SI-UBL | Netherlands | UBL 2.1 profile | PARTIALLY_SUPPORTED | SI-UBL 2.0.3.14; CII 1.0.3.14; G-account UBL only |
 | KSeF FA(3) | Poland | National XML | IMPLEMENTED WITH LIMITATIONS | Parsing and official 1-0E XSD validation; business rules/code lists/submission unsupported |
 | OIOUBL/Danish Peppol CIUS | Denmark | UBL; separate OIOUBL legacy profile | UNSUPPORTED | Exact OIOUBL and NemHandel releases |

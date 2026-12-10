@@ -150,6 +150,19 @@ REGISTRY: tuple[FormatRegistryEntry, ...] = (
         validation_level="NOT_VALIDATED",
     ),
     FormatRegistryEntry(
+        country="Spain",
+        format_name="Facturae",
+        syntax="Facturae XML",
+        specification="Facturae",
+        profile=None,
+        version=None,
+        capability_status="NOT_SUPPORTED",
+        official_source="https://administracionelectronica.gob.es/",
+        parser_adapter=None,
+        hybrid_pdf=False,
+        validation_level="NOT_VALIDATED",
+    ),
+    FormatRegistryEntry(
         country="Poland",
         format_name="KSeF FA(3)",
         syntax="KSeF FA(3)",
@@ -167,7 +180,6 @@ REGISTRY: tuple[FormatRegistryEntry, ...] = (
 PLANNED_COUNTRY_FORMATS = (
     ("Belgium", "Peppol BIS Billing 3.0"),
     ("Netherlands", "NLCIUS", "SI-UBL"),
-    ("Spain", "Facturae"),
     ("Romania", "RO e-Factura", "RO_CIUS"),
     ("Denmark", "OIOUBL"),
     ("Norway", "EHF"),

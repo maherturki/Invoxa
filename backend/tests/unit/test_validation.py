@@ -504,3 +504,18 @@ def test_ksef_fa3_official_fixture_checksum_is_pinned() -> None:
     fixture = FIXTURES / "ksef" / "FA3-1-0E-positive.xml"
     actual = hashlib.sha256(fixture.read_bytes()).hexdigest().upper()
     assert actual == "5FEC107E5415C91B357C89A523EC433E75A4D55DFB872B383B5964C7D8896D20"
+
+
+def test_facturae_is_identified_but_validation_is_blocked() -> None:
+    data = b"""<Facturae xmlns="http://www.facturae.es/Facturae/2014/v3.2.2/Facturae">
+    <FileHeader><SchemaVersion>3.2.2</SchemaVersion></FileHeader>
+</Facturae>"""
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.country == "Spain"
+    assert result.facturae_status == "UNSUPPORTED"
+    assert result.facturae_version == "3.2.2"
+    assert result.facturae_validation_status == "UNSUPPORTED"
+    assert result.facturae_signature_status == "NOT_RUN"
+    assert "authoritative" in (result.facturae_block_reason or "")

@@ -14,6 +14,8 @@
 - Dutch G-account support is limited to the official UBL Invoice fixture/profile.
 - KSeF FA(3) parsing and XSD validation are implemented only for schema
   `1-0E`; business rules, code lists and KSeF submission/acceptance are unsupported.
+- Facturae is identification-only; parsing, XSD/business rules, signature
+  verification and FACe submission remain unsupported.
 - Peppol 3.1.0 profile rules are blocked until license/redistribution and an
   official artifact package are established.
 

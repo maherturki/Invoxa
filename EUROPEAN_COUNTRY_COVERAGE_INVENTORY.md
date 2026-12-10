@@ -42,7 +42,7 @@ establish that INVOXA supports a country or legal regime.
 | Romania | RO | EU/EEA | ANAF | RO_CIUS; UBL 2.1; RO e-Factura | Exact current profile package and API rules require confirmation | NOT IMPLEMENTED | [ANAF](https://www.anaf.ro/) |
 | Slovakia | SK | EU/EEA | Financial Administration; Ministry of Finance | Peppol BIS; EN 16931; future national solution | Future 2027 B2B mandate; exact launch CIUS/package unknown | PEPPOL IDENTIFICATION PARTIAL | [OpenPeppol](https://docs.peppol.eu/poacc/billing/3.0/) |
 | Slovenia | SI | EU/EEA | Public Payments Administration | e-SLOG 2.0; EN 16931 | Future B2B mandate and exact 2028 package require confirmation | NOT IMPLEMENTED | [PPA](https://www.gov.si/en/state-authorities/bodies-within-ministries/public-payments-administration/) |
-| Spain | ES | EU/EEA | AEAT; Ministerio de Hacienda | Facturae; UBL/CII public-solution profile | System implementation is staged; exact technical profile package unknown | NOT IMPLEMENTED | [AEAT](https://sede.agenciatributaria.gob.es/); [Facturae](https://www.facturae.gob.es/formato/) |
+| Spain | ES | EU/EEA | AEAT; Ministerio de Hacienda | Facturae; UBL/CII public-solution profile | Facturae root/namespace identified; current XSD/signature package blocked | IDENTIFICATION ONLY | [AEAT](https://sede.agenciatributaria.gob.es/); [Facturae](https://administracionelectronica.gob.es/ctt/40) |
 | Sweden | SE | EU/EEA | Swedish Tax Agency; National Agency for Public Procurement | Peppol BIS; Svefaktura legacy/legacy status unclear | No general B2B mandate confirmed | PEPPOL IDENTIFICATION PARTIAL | [EC factsheet](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467108902/eInvoicing+in+Sweden) |
 
 ## EFTA and wider European scope

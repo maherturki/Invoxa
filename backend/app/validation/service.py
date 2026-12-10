@@ -848,6 +848,11 @@ def validate_invoice(
     fatturapa_profile: str | None = None
     ebinterface_status: StageStatus = "NOT_RUN"
     ebinterface_version: str | None = None
+    facturae_status: StageStatus = "NOT_RUN"
+    facturae_version: str | None = None
+    facturae_validation_status: StageStatus = "NOT_RUN"
+    facturae_signature_status: StageStatus = "NOT_RUN"
+    facturae_block_reason: str | None = None
     ksef_status: StageStatus = "NOT_RUN"
     ksef_version: str | None = None
     ksef_schema_status: StageStatus = "NOT_RUN"
@@ -905,6 +910,11 @@ def validate_invoice(
             fatturapa_profile=None,
             ebinterface_status="NOT_RUN",
             ebinterface_version=None,
+            facturae_status="NOT_RUN",
+            facturae_version=None,
+            facturae_validation_status="NOT_RUN",
+            facturae_signature_status="NOT_RUN",
+            facturae_block_reason=None,
             ksef_status="NOT_RUN",
             ksef_version=None,
             ksef_schema_status="NOT_RUN",
@@ -1206,6 +1216,21 @@ def validate_invoice(
         )
         profile_status = ksef_status
         peppol_status = "NOT_APPLICABLE"
+    elif detection.syntax == "Facturae XML":
+        facturae_status = "UNSUPPORTED"
+        facturae_version = detection.version
+        facturae_validation_status = "UNSUPPORTED"
+        facturae_signature_status = "NOT_RUN"
+        facturae_block_reason = (
+            "Facturae XSD, business-rule and signature packages could not be "
+            "verified from an authoritative current source."
+        )
+        xsd_status = "UNSUPPORTED"
+        en_status = "NOT_APPLICABLE"
+        code_status = "NOT_APPLICABLE"
+        en_findings = []
+        profile_status = "UNSUPPORTED"
+        peppol_status = "NOT_APPLICABLE"
     elif detection.syntax == "FatturaPA":
         xsd_status = "UNSUPPORTED"
         en_status = "NOT_APPLICABLE"
@@ -1314,6 +1339,11 @@ def validate_invoice(
         fatturapa_profile=fatturapa_profile,
         ebinterface_status=ebinterface_status,
         ebinterface_version=ebinterface_version,
+        facturae_status=facturae_status,
+        facturae_version=facturae_version,
+        facturae_validation_status=facturae_validation_status,
+        facturae_signature_status=facturae_signature_status,
+        facturae_block_reason=facturae_block_reason,
         ksef_status=ksef_status,
         ksef_version=ksef_version,
         ksef_schema_status=ksef_schema_status,
