@@ -1,4 +1,4 @@
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +14,25 @@ class Settings(BaseSettings):
     pdf_render_timeout_seconds: float = Field(default=30, ge=5, le=120)
     pdf_max_concurrent_jobs: int = Field(default=2, ge=1, le=8)
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+
+    @model_validator(mode="after")
+    def validate_environment_config(self) -> "Settings":
+        if self.environment.lower() == "production":
+            origins = [
+                origin.strip()
+                for origin in self.cors_origins.split(",")
+                if origin.strip()
+            ]
+            if not origins:
+                raise ValueError("CORS_ORIGINS must be set in production.")
+            if "*" in origins or any(
+                origin.startswith(("http://localhost", "http://127.0.0.1"))
+                for origin in origins
+            ):
+                raise ValueError(
+                    "Production CORS_ORIGINS must use explicit HTTPS origins."
+                )
+        return self
 
 
 settings = Settings()

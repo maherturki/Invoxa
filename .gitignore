@@ -3,6 +3,10 @@ Thumbs.db
 *.log
 .env
 .env.local
+.env.staging
+.env.production
+*.pdf
+*.tmp
 .venv/
 venv/
 __pycache__/

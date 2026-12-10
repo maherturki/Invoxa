@@ -43,6 +43,13 @@ def no_store_headers() -> dict[str, str]:
 
 @router.post("", response_model=ConversionResponse)
 async def create_conversion(file: UploadFile = File(...)):  # noqa: B008
+    filename = file.filename or "invoice.bin"
+    suffix = PurePath(filename).suffix.lower()
+    if suffix not in {".xml", ".pdf"}:
+        raise HTTPException(
+            status_code=415,
+            detail="Only XML and PDF invoice files are supported.",
+        )
     data = await file.read(settings.max_upload_bytes + 1)
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(
@@ -50,6 +57,17 @@ async def create_conversion(file: UploadFile = File(...)):  # noqa: B008
         )
     if not data:
         raise HTTPException(status_code=400, detail="The uploaded file is empty.")
+    is_pdf = data.startswith(b"%PDF")
+    if suffix == ".pdf" and not is_pdf:
+        raise HTTPException(
+            status_code=415,
+            detail="The PDF file type does not match the document content.",
+        )
+    if suffix == ".xml" and is_pdf:
+        raise HTTPException(
+            status_code=415,
+            detail="The XML file type does not match the document content.",
+        )
     detection, xml_data = detect_invoice(data)
     if not detection.recognized_syntax or detection.parser_adapter is None:
         malformed = any("Malformed XML" in reason for reason in detection.reasons)

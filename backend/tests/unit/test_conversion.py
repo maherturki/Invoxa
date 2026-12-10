@@ -146,3 +146,30 @@ def test_upload_limit_rejects_oversized_documents() -> None:
             },
         )
         assert response.status_code == 413
+
+
+def test_upload_rejects_unsupported_extension() -> None:
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/conversions",
+            files={"file": ("invoice.txt", UBL_INVOICE, "text/plain")},
+        )
+        assert response.status_code == 415
+
+
+def test_upload_rejects_pdf_extension_for_xml_content() -> None:
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/conversions",
+            files={"file": ("invoice.pdf", UBL_INVOICE, "application/pdf")},
+        )
+        assert response.status_code == 415
+
+
+def test_upload_rejects_xml_extension_for_pdf_content() -> None:
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/conversions",
+            files={"file": ("invoice.xml", b"%PDF-1.7\n", "application/xml")},
+        )
+        assert response.status_code == 415
