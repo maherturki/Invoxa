@@ -24,7 +24,7 @@ support boundaries.
 | XRechnung configuration | Germany | KoSIT `v2026-08-31`, commit `b436fc4b...`; XSLT 2.6.0 | Apache-2.0/CEN/EUPL components; commercial review required for redistribution | Bundled |
 | Peppol 3.1.0 rules and code lists | Cross-border | Tag `3.1.0`, commit `35f81dfd97a01043af84e4c546686fd6ff824877` | LICENSE_REVIEW_REQUIRED; no clear repository LICENSE/NOTICE/redistribution evidence | Not bundled |
 | Factur-X 1.09.2/ZUGFeRD 2.5.2 | France/Germany | 2026-08-04 joint release | Gated package; redistribution unclear | Not bundled |
-| Factur-X 1.10/ZUGFeRD 2.6 | France/Germany | 2026-12-08 | Gated package; archive/checksum unverified | Not bundled |
+| Factur-X 1.10/ZUGFeRD 2.6 | France/Germany | 2026-12-08, effective 2027-01-04 | Official package gated by disclaimer/terms; archive/checksum unverified | Not bundled |
 | FatturaPA XSD | Italy | 1.2.4 from 2027-01-11 | Official public download; redistribution unclear | Not bundled |
 | ebInterface 6.1 XSD | Austria | Master commit `f7e4e4e...` | Official source; clear repository notice/license not established | Not bundled |
 | KSeF FA(3) | Poland | 2025-06-25 | Official but exact redistribution/rules not verified | Unavailable for runtime |

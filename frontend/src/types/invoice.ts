@@ -171,6 +171,7 @@ export interface ValidationResult {
   facturxStatus: ValidationStageStatus;
   facturxProfile?: string;
   facturxValidationStatus: ValidationStageStatus;
+  facturxBlockReason?: string;
   zugferdStatus: ValidationStageStatus;
   pdfa3Status: ValidationStageStatus;
   fatturapaStatus: ValidationStageStatus;

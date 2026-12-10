@@ -183,6 +183,7 @@
     "facturx": "Factur-X/ZUGFeRD",
     "facturxProfile": "Factur-X/ZUGFeRD profile",
     "facturxValidation": "Profile validation",
+    "facturxBlockReason": "Factur-X/ZUGFeRD validation blocker",
     "zugferd": "ZUGFeRD",
     "pdfa3": "PDF/A-3",
     "fatturapa": "FatturaPA",

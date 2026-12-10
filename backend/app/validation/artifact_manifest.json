@@ -2,6 +2,19 @@
   "manifest_version": "1.0",
   "blocked_releases": [
     {
+      "id": "facturx-zugferd-1.10.0",
+      "standard": "Factur-X 1.10 / ZUGFeRD 2.6",
+      "specification_release": "1.10.0 / 2.6",
+      "source_tag": "core-2.27.0",
+      "source_commit": "41bbf47dcd72590bb01e8308ae3defaeb8134d64",
+      "status": "LICENSE_REVIEW_REQUIRED",
+      "license_status": "LICENSE_REVIEW_REQUIRED",
+      "commercial_use_status": "UNKNOWN",
+      "redistribution_status": "LICENSE_REVIEW_REQUIRED",
+      "block_reason": "The official FeRD release package is subject to its download disclaimer and terms of use; no redistribution-cleared official profile XSD/Schematron package was established for runtime registration.",
+      "verification_date": "2026-12-10"
+    },
+    {
       "id": "peppol-bis-3.1.0",
       "standard": "Peppol BIS Billing 3.0",
       "specification_release": "3.1.0",

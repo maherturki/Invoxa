@@ -324,6 +324,7 @@ def test_facturx_profile_is_identified_but_validation_is_unsupported() -> None:
     assert result.facturx_status == "UNSUPPORTED"
     assert result.facturx_profile == "BASIC"
     assert result.facturx_validation_status == "UNSUPPORTED"
+    assert "redistribution-cleared" in (result.facturx_block_reason or "")
     assert result.pdfa3_status == "NOT_APPLICABLE"
 
 

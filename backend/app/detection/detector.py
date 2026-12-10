@@ -47,6 +47,11 @@ FACTURX_PROFILES = {
     "urn:factur-x.eu:1p0:en16931": "EN 16931",
     "urn:cen.eu:en16931:2017": "EN 16931",
     "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended": "EXTENDED",
+    "urn:zugferd.de:2p0:minimum": "MINIMUM",
+    "urn:zugferd.de:2p0:basicwl": "BASIC WL",
+    "urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:basic": "BASIC",
+    "urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:en16931": "EN 16931",
+    "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended": "EXTENDED",
 }
 FACTURX_ATTACHMENT_NAMES = {
     "factur-x.xml",
@@ -300,6 +305,9 @@ def _is_facturx_guideline(guideline_id: str | None) -> bool:
             "urn:ferd:CrossIndustryDocument:",
             "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:",
             "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:",
+            "urn:zugferd.de:",
+            "urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:",
+            "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:",
         )
     )
 

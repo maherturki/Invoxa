@@ -168,6 +168,7 @@ interface RawValidationResult {
   facturx_status: ValidationResult["facturxStatus"];
   facturx_profile?: string | null;
   facturx_validation_status: ValidationResult["facturxValidationStatus"];
+  facturx_block_reason?: string | null;
   zugferd_status: ValidationResult["zugferdStatus"];
   pdfa3_status: ValidationResult["pdfa3Status"];
   fatturapa_status: ValidationResult["fatturapaStatus"];
@@ -444,6 +445,7 @@ function normalizeValidation(
     facturxStatus: raw.facturx_status,
     facturxProfile: raw.facturx_profile || undefined,
     facturxValidationStatus: raw.facturx_validation_status,
+    facturxBlockReason: raw.facturx_block_reason || undefined,
     zugferdStatus: raw.zugferd_status,
     pdfa3Status: raw.pdfa3_status,
     fatturapaStatus: raw.fatturapa_status,

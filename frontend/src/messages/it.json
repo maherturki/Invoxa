@@ -180,6 +180,7 @@
     "facturx": "Factur-X/ZUGFeRD",
     "facturxProfile": "Profilo Factur-X/ZUGFeRD",
     "facturxValidation": "Validazione del profilo",
+    "facturxBlockReason": "Motivo di blocco Factur-X/ZUGFeRD",
     "zugferd": "ZUGFeRD",
     "pdfa3": "PDF/A-3",
     "fatturapa": "FatturaPA",

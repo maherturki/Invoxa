@@ -755,6 +755,7 @@ def validate_invoice(
     facturx_status: StageStatus = "NOT_RUN"
     facturx_profile: str | None = None
     facturx_validation_status: StageStatus = "NOT_RUN"
+    facturx_block_reason: str | None = None
     zugferd_status: StageStatus = "NOT_RUN"
     pdfa3_status: StageStatus = "NOT_RUN"
     fatturapa_status: StageStatus = "NOT_RUN"
@@ -805,6 +806,7 @@ def validate_invoice(
             facturx_status="NOT_RUN",
             facturx_profile=None,
             facturx_validation_status="NOT_RUN",
+            facturx_block_reason=None,
             zugferd_status="NOT_RUN",
             pdfa3_status="NOT_RUN",
             fatturapa_status="NOT_RUN",
@@ -843,6 +845,11 @@ def validate_invoice(
         facturx_profile = detection.version
         facturx_status = "UNSUPPORTED"
         facturx_validation_status = "UNSUPPORTED"
+        facturx_block_reason = (
+            "Factur-X/ZUGFeRD profile validation is blocked: no official "
+            "redistribution-cleared profile XSD/XSLT release package was "
+            "registered. XML guideline identification remains available."
+        )
         zugferd_status = "NOT_APPLICABLE"
         pdfa3_status = "UNSUPPORTED" if detection.hybrid_pdf else "NOT_APPLICABLE"
         profile_status = "UNSUPPORTED"
@@ -1179,6 +1186,7 @@ def validate_invoice(
         facturx_status=facturx_status,
         facturx_profile=facturx_profile,
         facturx_validation_status=facturx_validation_status,
+        facturx_block_reason=facturx_block_reason,
         zugferd_status=zugferd_status,
         pdfa3_status=pdfa3_status,
         fatturapa_status=fatturapa_status,

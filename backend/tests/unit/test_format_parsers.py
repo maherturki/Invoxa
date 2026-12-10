@@ -323,6 +323,45 @@ def test_facturx_profile_identification_is_exact() -> None:
     assert detection.identified_profile is True
 
 
+@pytest.mark.parametrize(
+    ("guideline_id", "profile"),
+    [
+        ("urn:zugferd.de:2p0:minimum", "MINIMUM"),
+        ("urn:zugferd.de:2p0:basicwl", "BASIC WL"),
+        (
+            "urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:basic",
+            "BASIC",
+        ),
+        (
+            "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended",
+            "EXTENDED",
+        ),
+    ],
+)
+def test_zugferd_260_profile_identifiers_are_exact(
+    guideline_id: str,
+    profile: str,
+) -> None:
+    source = CII_INVOICE.decode("utf-8").replace(
+        "<rsm:ExchangedDocument>",
+        (
+            "<rsm:ExchangedDocumentContext>"
+            "<ram:GuidelineSpecifiedDocumentContextParameter>"
+            f"<ram:ID>{guideline_id}</ram:ID>"
+            "</ram:GuidelineSpecifiedDocumentContextParameter>"
+            "</rsm:ExchangedDocumentContext>"
+            "<rsm:ExchangedDocument>"
+        ),
+    )
+
+    detection, _ = detect_invoice(source.encode("utf-8"))
+
+    assert detection.specification == "Factur-X/ZUGFeRD"
+    assert detection.profile == guideline_id
+    assert detection.version == profile
+    assert detection.identified_profile is True
+
+
 def _pdf_with_attachments(
     *attachments: tuple[str, bytes],
     associated: bool = False,

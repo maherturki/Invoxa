@@ -330,6 +330,7 @@ export function ConversionWorkspace() {
                   [validation("facturx"), result.validation.facturxStatus],
                   [validation("facturxProfile"), result.validation.facturxProfile || "NOT_APPLICABLE"],
                   [validation("facturxValidation"), result.validation.facturxValidationStatus],
+                  [validation("facturxBlockReason"), result.validation.facturxBlockReason || "NOT_APPLICABLE"],
                   [validation("zugferd"), result.validation.zugferdStatus],
                   [validation("pdfa3"), result.validation.pdfa3Status],
                   [validation("fatturapa"), result.validation.fatturapaStatus],

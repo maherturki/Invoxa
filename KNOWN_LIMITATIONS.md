@@ -4,6 +4,8 @@
 
 - Peppol 3.1.0 validation is unsupported.
 - Factur-X/ZUGFeRD profile validation and PDF/A-3 conformance are unsupported.
+- Factur-X 1.10/ZUGFeRD 2.6 profile validation is blocked until an independently
+  redistribution-cleared official package is established.
 - XRechnung CII CreditNote, CVD and unsupported Extension combinations are
   not claimed.
 - FatturaPA and ebInterface national XSD/business validation is unsupported.

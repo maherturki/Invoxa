@@ -53,6 +53,7 @@ class ValidationResult(BaseModel):
     facturx_status: StageStatus = "NOT_RUN"
     facturx_profile: str | None = None
     facturx_validation_status: StageStatus = "NOT_RUN"
+    facturx_block_reason: str | None = None
     zugferd_status: StageStatus = "NOT_RUN"
     pdfa3_status: StageStatus = "NOT_RUN"
     fatturapa_status: StageStatus = "NOT_RUN"
