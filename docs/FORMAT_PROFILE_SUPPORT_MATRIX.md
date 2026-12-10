@@ -45,6 +45,11 @@ redistribution conditions are recorded in
 rendering only; they do not establish XSD, Schematron, national acceptance, or
 compliance results.
 
+Phase 8 adds generic EN 16931 XSD/Schematron execution for UBL 2.1 and
+precompiled CII Schematron 1.3.17 execution. CII D16B XSD remains unsupported
+until an exact official matching XSD package is pinned. No Peppol, XRechnung,
+Factur-X/ZUGFeRD or national-CIUS profile validation is claimed.
+
 ## EU-wide legal baseline
 
 * Directive 2014/55/EU requires contracting authorities and contracting

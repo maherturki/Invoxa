@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from app.normalization.invoice_model import DetectionResult, InvoiceModel
+from app.validation.models import ValidationResult
 
 
 @dataclass
@@ -21,6 +22,7 @@ class ConversionSession:
     detection: DetectionResult
     validation_status: str
     findings: list[dict] = field(default_factory=list)
+    validation: ValidationResult | None = None
 
 
 class SessionStore:
@@ -41,6 +43,7 @@ class SessionStore:
         detection: DetectionResult,
         validation_status: str,
         findings: list[dict],
+        validation: ValidationResult | None = None,
     ) -> ConversionSession:
         session_id = uuid.uuid4().hex
         directory = Path(tempfile.mkdtemp(prefix=f"{session_id}-", dir=self.root))
@@ -56,6 +59,7 @@ class SessionStore:
             detection=detection,
             validation_status=validation_status,
             findings=findings,
+            validation=validation,
         )
         (directory / "original.bin").write_bytes(original_data)
         with self.lock:

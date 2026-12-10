@@ -1,8 +1,10 @@
 # INVOXA Validation Artifact Inventory
 
 **Evidence cut-off:** 9 December 2026. **Applicability date assessed:** 1 January 2027.
-**Research only:** no artifacts have been downloaded, copied, bundled, or
-integrated into INVOXA.
+**Phase 8 update:** INVOXA bundles the OASIS UBL 2.1 XSD package and official
+EN 16931 1.3.17 precompiled UBL/CII XSLT artifacts under controlled local paths.
+Peppol and national profile artifacts remain unbundled. CII D16B XSD remains
+unsupported until an exact matching official package is verified.
 
 This inventory is a prerequisite register, not an implementation. Links lead
 to official publishers or their official registries. A source landing page is

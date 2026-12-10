@@ -1,4 +1,6 @@
+import json
 import re
+from datetime import datetime, timezone
 from pathlib import PurePath
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
@@ -17,6 +19,7 @@ from app.formats.ubl import parse_ubl
 from app.normalization.invoice_model import InvoiceModel, ValidationFinding
 from app.rendering.pdf_generator import PdfRenderError, generate_pdf
 from app.storage.sessions import SessionStore
+from app.validation.service import validate_invoice
 
 router = APIRouter(prefix="/api/conversions", tags=["conversions"])
 PARSER_ADAPTERS: dict[str, InvoiceParser] = {
@@ -76,6 +79,7 @@ async def create_conversion(file: UploadFile = File(...)):  # noqa: B008
             invoice=InvoiceModel(),
             validation_status=status,
             findings=[finding],
+            validation=None,
         )
     try:
         root = parse_xml_secure(xml_data)
@@ -84,30 +88,42 @@ async def create_conversion(file: UploadFile = File(...)):  # noqa: B008
             raise ValueError("No parser adapter is registered for the detected syntax.")
         invoice = parser(root)
         detection.successfully_parsed = True
-        finding = ValidationFinding(
-            stage="unsupported",
-            severity="warning",
-            code="OFFICIAL_VALIDATION_UNAVAILABLE",
-            message=(
-                "Parsing succeeded, but no XSD, Schematron, or profile validation "
-                "was performed."
-            ),
-        )
-        findings = [finding]
+        validation = validate_invoice(xml_data, detection)
+        if detection.syntax in {"UBL", "UN/CEFACT CII"}:
+            detection.validation_capability = "SCHEMATRON_VALIDATION_AVAILABLE"
+        if validation.xsd_status == "PASSED":
+            detection.validation_level = "XSD_VALIDATED"
+        elif validation.en16931_status in {"PASSED", "FAILED"}:
+            detection.validation_level = "SCHEMATRON_VALIDATED"
+
+        if validation.overall_status == "FAILED":
+            outcome_status = "validation_failed"
+        else:
+            outcome_status = "valid_with_warnings"
+        findings = [
+            ValidationFinding(
+                stage="unsupported",
+                severity="info",
+                code="VALIDATION_EXECUTED",
+                message="Official validation stages were executed as described in the result.",
+            )
+        ]
         session = store.create(
             file.filename or "invoice.xml",
             data,
             invoice,
             detection,
-            "valid_with_warnings",
+            outcome_status,
             [item.model_dump() for item in findings],
+            validation,
         )
         return ConversionResponse(
             session_id=session.id,
             detection=detection,
             invoice=invoice,
-            validation_status="valid_with_warnings",
+            validation_status=outcome_status,
             findings=findings,
+            validation=validation,
         )
     except (ValueError, etree.XMLSyntaxError, ValidationError):
         detection.successfully_parsed = False
@@ -132,6 +148,7 @@ async def create_conversion(file: UploadFile = File(...)):  # noqa: B008
             invoice=InvoiceModel(),
             validation_status="parsing_failed",
             findings=findings,
+            validation=None,
         )
 
 
@@ -149,7 +166,44 @@ async def get_conversion(session_id: str):
             invoice=session.invoice,
             validation_status=session.validation_status,
             findings=session.findings,
+            validation=session.validation,
         ).model_dump_json(),
+        media_type="application/json",
+        headers=no_store_headers(),
+    )
+
+
+@router.get("/{session_id}/validation")
+async def get_conversion_validation(session_id: str):
+    session = store.get(session_id)
+    if not session:
+        raise HTTPException(
+            status_code=404, detail="Conversion session not found or expired."
+        )
+    if session.validation is None:
+        return Response(
+            content=json.dumps(
+                {
+                    "overall_status": "UNSUPPORTED",
+                    "syntax_status": "NOT_RUN",
+                    "xsd_status": "NOT_RUN",
+                    "en16931_status": "NOT_RUN",
+                    "code_list_status": "NOT_RUN",
+                    "profile_status": "UNSUPPORTED",
+                    "detected_syntax": None,
+                    "detected_profile": None,
+                    "artifact_versions": {},
+                    "validation_timestamp": datetime.now(timezone.utc).isoformat(),
+                    "errors": [],
+                    "warnings": [],
+                    "informational": [],
+                }
+            ),
+            media_type="application/json",
+            headers=no_store_headers(),
+        )
+    return Response(
+        content=session.validation.model_dump_json(),
         media_type="application/json",
         headers=no_store_headers(),
     )

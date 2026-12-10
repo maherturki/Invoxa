@@ -240,6 +240,74 @@ export function ConversionWorkspace() {
             </dl>
           </div>
 
+          {result.validation && (
+            <section className="rounded-xl border border-[#D8DFDB] bg-white p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="font-semibold text-[#183D35]">
+                  {validation("validationSection")}
+                </h3>
+                <StatusBadge
+                  tone={
+                    result.validation.overallStatus === "PASSED"
+                      ? "success"
+                      : result.validation.overallStatus === "FAILED" ||
+                          result.validation.overallStatus ===
+                            "EXECUTION_ERROR"
+                        ? "error"
+                        : "warning"
+                  }
+                >
+                  {result.validation.overallStatus}
+                </StatusBadge>
+              </div>
+              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-5">
+                {[
+                  [validation("syntax"), result.validation.syntaxStatus],
+                  [validation("xsd"), result.validation.xsdStatus],
+                  [validation("en16931"), result.validation.en16931Status],
+                  [validation("codeLists"), result.validation.codeListStatus],
+                  [validation("profile"), result.validation.profileStatus],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-lg bg-[#F7F8F6] p-3">
+                    <dt className="text-xs text-[#65736D]">{label}</dt>
+                    <dd className="mt-1 font-semibold text-[#26332F]">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {(result.validation.errors.length > 0 ||
+                result.validation.warnings.length > 0) && (
+                <div className="mt-4 space-y-2">
+                  {[...result.validation.errors, ...result.validation.warnings].map(
+                    (finding, index) => (
+                      <div
+                        key={`${finding.ruleId || finding.message}-${index}`}
+                        className="rounded-lg border border-[#E8ECE9] px-3 py-2 text-sm"
+                      >
+                        {finding.ruleId && (
+                          <strong className="mr-2 text-[#183D35]">
+                            {finding.ruleId}
+                          </strong>
+                        )}
+                        <span>{finding.message}</span>
+                        {finding.location && (
+                          <span className="ml-2 text-xs text-[#65736D]">
+                            {finding.location}
+                          </span>
+                        )}
+                      </div>
+                    ),
+                  )}
+                </div>
+              )}
+              {result.validation.errors.length === 0 &&
+                result.validation.warnings.length === 0 && (
+                  <p className="mt-4 text-sm text-[#65736D]">
+                    {validation("noFindings")}
+                  </p>
+                )}
+            </section>
+          )}
+
           <InvoicePreview invoice={result.invoice} />
 
           <div className="rounded-xl border border-[#D8DFDB] bg-white p-5">

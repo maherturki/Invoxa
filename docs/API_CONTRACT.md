@@ -36,6 +36,26 @@ compliance verdict.
 `validation_capability` reports whether a runtime validation stage is
 implemented. It is independent of parsing and starts as `NOT_IMPLEMENTED`.
 
+For successful UBL/CII parsing, conversion responses include:
+
+- `validation.overall_status`
+- `validation.syntax_status`
+- `validation.xsd_status`
+- `validation.en16931_status`
+- `validation.code_list_status`
+- `validation.profile_status`
+- `validation.detected_syntax`
+- `validation.detected_profile`
+- `validation.artifact_versions`
+- `validation.validation_timestamp`
+- `validation.errors`
+- `validation.warnings`
+- `validation.informational`
+
+The validation endpoint is:
+
+`GET /api/conversions/{session_id}/validation`
+
 ### Read conversion
 
 `GET /api/conversions/{session_id}`

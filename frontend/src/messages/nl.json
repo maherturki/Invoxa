@@ -156,7 +156,14 @@
     "partiallySupported": "Alleen generieke verwerking",
     "detectedOnly": "Alleen gedetecteerd",
     "unsupportedCapability": "Niet ondersteund",
-    "notValidated": "Niet gevalideerd volgens officiële regels"
+    "notValidated": "Niet gevalideerd volgens officiële regels",
+    "validationSection": "Validatie",
+    "syntax": "XML-syntaxis",
+    "xsd": "XSD",
+    "en16931": "EN 16931",
+    "codeLists": "Codelijsten",
+    "profile": "Profiel",
+    "noFindings": "Geen validatieresultaten"
   },
   "invoice": {
     "header": "Factuur",

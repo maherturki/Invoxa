@@ -51,12 +51,15 @@ def test_ubl_conversion_and_pdf() -> None:
         assert body["detection"]["recognized_syntax"] is True
         assert body["detection"]["syntax"] == "UBL"
         assert body["detection"]["capability_status"] == "PARSING_AND_PDF_TESTED"
-        assert body["detection"]["validation_level"] == "NOT_VALIDATED"
-        assert body["detection"]["validation_capability"] == "NOT_IMPLEMENTED"
+        assert body["detection"]["validation_level"] == "XSD_VALIDATED"
+        assert (
+            body["detection"]["validation_capability"]
+            == "SCHEMATRON_VALIDATION_AVAILABLE"
+        )
         assert body["invoice"]["invoice_number"] == "INV-2026-001"
         assert body["invoice"]["lines"][0]["description"] == "Consulting service"
-        assert body["validation_status"] == "valid_with_warnings"
-        assert body["findings"][0]["code"] == "OFFICIAL_VALIDATION_UNAVAILABLE"
+        assert body["validation_status"] == "validation_failed"
+        assert body["findings"][0]["code"] == "VALIDATION_EXECUTED"
 
         pdf_response = client.post(
             f"/api/conversions/{body['session_id']}/pdf",
@@ -108,7 +111,10 @@ def test_conversion_dispatches_registered_cii_and_national_adapters() -> None:
             body = response.json()
             assert body["detection"]["parser_adapter"] == adapter
             assert body["detection"]["successfully_parsed"] is True
-            assert body["detection"]["validation_level"] == "NOT_VALIDATED"
+            if adapter == "cii":
+                assert body["detection"]["validation_level"] == "SCHEMATRON_VALIDATED"
+            else:
+                assert body["detection"]["validation_level"] == "NOT_VALIDATED"
             assert body["invoice"]["invoice_number"] == expected_number
 
 

@@ -1,0 +1,54 @@
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+StageStatus = Literal[
+    "NOT_RUN",
+    "PASSED",
+    "FAILED",
+    "NOT_APPLICABLE",
+    "UNSUPPORTED",
+    "EXECUTION_ERROR",
+]
+
+OverallStatus = Literal[
+    "PASSED",
+    "FAILED",
+    "PARTIALLY_VALIDATED",
+    "UNSUPPORTED",
+    "EXECUTION_ERROR",
+]
+
+
+class ValidationFinding(BaseModel):
+    rule_id: str | None = None
+    severity: Literal["error", "warning", "info"]
+    message: str
+    location: str | None = None
+    source_artifact: str
+    source_artifact_version: str
+
+
+class ValidationResult(BaseModel):
+    overall_status: OverallStatus
+    syntax_status: StageStatus
+    xsd_status: StageStatus
+    en16931_status: StageStatus
+    code_list_status: StageStatus
+    profile_status: StageStatus
+    detected_syntax: str | None = None
+    detected_profile: str | None = None
+    artifact_versions: dict[str, str] = Field(default_factory=dict)
+    validation_timestamp: datetime
+    errors: list[ValidationFinding] = Field(default_factory=list)
+    warnings: list[ValidationFinding] = Field(default_factory=list)
+    informational: list[ValidationFinding] = Field(default_factory=list)
+
+    @property
+    def error_count(self) -> int:
+        return len(self.errors)
+
+    @property
+    def warning_count(self) -> int:
+        return len(self.warnings)

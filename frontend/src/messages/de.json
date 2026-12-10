@@ -156,7 +156,14 @@
     "partiallySupported": "Nur generische Analyse",
     "detectedOnly": "Nur erkannt",
     "unsupportedCapability": "Nicht unterstützt",
-    "notValidated": "Nicht anhand offizieller Regeln validiert"
+    "notValidated": "Nicht anhand offizieller Regeln validiert",
+    "validationSection": "Validierung",
+    "syntax": "XML-Syntax",
+    "xsd": "XSD",
+    "en16931": "EN 16931",
+    "codeLists": "Codelisten",
+    "profile": "Profil",
+    "noFindings": "Keine Validierungsergebnisse"
   },
   "invoice": {
     "header": "Rechnung",

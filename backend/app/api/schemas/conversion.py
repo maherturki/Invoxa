@@ -6,6 +6,7 @@ from app.normalization.invoice_model import (
     ValidationFinding,
     ValidationStatus,
 )
+from app.validation.models import ValidationResult
 
 
 class ConversionResponse(BaseModel):
@@ -14,6 +15,7 @@ class ConversionResponse(BaseModel):
     invoice: InvoiceModel
     validation_status: ValidationStatus
     findings: list[ValidationFinding]
+    validation: ValidationResult | None = None
 
 
 class PdfRequest(BaseModel):

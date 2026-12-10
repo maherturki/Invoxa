@@ -4,6 +4,8 @@ import type {
   Party,
   Payment,
   ValidationStatus,
+  ValidationResult,
+  ValidationFinding,
 } from "@/types/invoice";
 
 const API_BASE_URL =
@@ -22,6 +24,7 @@ export interface ConversionResult {
     message: string;
     source_path?: string | null;
   }>;
+  validation: ValidationResult | null;
 }
 
 export interface PdfResult {
@@ -123,6 +126,31 @@ interface RawInvoice {
   }>;
 }
 
+interface RawValidationFinding {
+  rule_id?: string | null;
+  severity: "error" | "warning" | "info";
+  message: string;
+  location?: string | null;
+  source_artifact: string;
+  source_artifact_version: string;
+}
+
+interface RawValidationResult {
+  overall_status: ValidationResult["overallStatus"];
+  syntax_status: ValidationResult["syntaxStatus"];
+  xsd_status: ValidationResult["xsdStatus"];
+  en16931_status: ValidationResult["en16931Status"];
+  code_list_status: ValidationResult["codeListStatus"];
+  profile_status: ValidationResult["profileStatus"];
+  detected_syntax?: string | null;
+  detected_profile?: string | null;
+  artifact_versions: Record<string, string>;
+  validation_timestamp: string;
+  errors: RawValidationFinding[];
+  warnings: RawValidationFinding[];
+  informational: RawValidationFinding[];
+}
+
 function stringValue(value?: string | number | null): string | undefined {
   return value === null || value === undefined ? undefined : String(value);
 }
@@ -205,6 +233,38 @@ function normalizeInvoice(raw: RawInvoice): InvoicePreviewData {
   };
 }
 
+function normalizeFinding(finding: RawValidationFinding): ValidationFinding {
+  return {
+    ruleId: finding.rule_id || undefined,
+    severity: finding.severity,
+    message: finding.message,
+    location: finding.location || undefined,
+    sourceArtifact: finding.source_artifact,
+    sourceArtifactVersion: finding.source_artifact_version,
+  };
+}
+
+function normalizeValidation(
+  raw: RawValidationResult | null,
+): ValidationResult | null {
+  if (!raw) return null;
+  return {
+    overallStatus: raw.overall_status,
+    syntaxStatus: raw.syntax_status,
+    xsdStatus: raw.xsd_status,
+    en16931Status: raw.en16931_status,
+    codeListStatus: raw.code_list_status,
+    profileStatus: raw.profile_status,
+    detectedSyntax: raw.detected_syntax || undefined,
+    detectedProfile: raw.detected_profile || undefined,
+    artifactVersions: raw.artifact_versions,
+    validationTimestamp: raw.validation_timestamp,
+    errors: raw.errors.map(normalizeFinding),
+    warnings: raw.warnings.map(normalizeFinding),
+    informational: raw.informational.map(normalizeFinding),
+  };
+}
+
 async function readError(response: Response): Promise<Error> {
   try {
     const body = (await response.json()) as { detail?: string };
@@ -233,6 +293,7 @@ export async function requestConversion(
     invoice: RawInvoice;
     validation_status: ValidationStatus;
     findings: ConversionResult["findings"];
+    validation: RawValidationResult | null;
   };
   const detection: DetectionResult = {
     country: raw.detection.country,
@@ -270,6 +331,7 @@ export async function requestConversion(
     demo: false,
     validationStatus: raw.validation_status,
     findings: raw.findings,
+    validation: normalizeValidation(raw.validation),
   };
 }
 

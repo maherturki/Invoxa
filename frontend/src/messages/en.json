@@ -156,7 +156,14 @@
     "partiallySupported": "Generic parsing only",
     "detectedOnly": "Detected only",
     "unsupportedCapability": "Not supported",
-    "notValidated": "Not validated against official rules"
+    "notValidated": "Not validated against official rules",
+    "validationSection": "Validation",
+    "syntax": "XML syntax",
+    "xsd": "XSD",
+    "en16931": "EN 16931",
+    "codeLists": "Code lists",
+    "profile": "Profile",
+    "noFindings": "No validation findings"
   },
   "invoice": {
     "header": "Invoice",

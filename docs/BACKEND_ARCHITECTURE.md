@@ -31,6 +31,8 @@ No service may introduce persistent invoice storage or a database for implementa
 - Jinja2 HTML templates rendered to PDF by a managed Playwright Chromium process.
 - Independent presentation-language labels; source invoice values remain data.
 - FastAPI conversion, PDF and session deletion endpoints.
+- Generic EN 16931 UBL XSD and 1.3.17 UBL/CII precompiled Schematron
+  validation, with CII XSD and national/profile stages reported explicitly.
 
 The adapters do not rewrite source descriptions or translate invoice content.
 Profile identifiers can be recognized without claiming that the associated

@@ -45,9 +45,10 @@ not be read as a compliance result. Conversion findings state explicitly that
 official validation was not performed.
 
 `detection.validation_capability` is a separate implementation capability
-dimension. It defaults to `NOT_IMPLEMENTED` and must only be changed when the
-corresponding runtime validation implementation and tests exist. It is not
-inferred from successful parsing.
+dimension. Generic UBL/CII Schematron validation may report
+`SCHEMATRON_VALIDATION_AVAILABLE`. UBL XSD validation may report
+`XSD_VALIDATED` in `validation_level`. CII XSD validation remains unsupported.
+Profile validation is not inferred from parsing.
 
 ## Deferred support
 

@@ -153,7 +153,14 @@
     "partiallySupported": "Solo analisi generica",
     "detectedOnly": "Solo rilevato",
     "unsupportedCapability": "Non supportato",
-    "notValidated": "Non convalidato secondo le regole ufficiali"
+    "notValidated": "Non convalidato secondo le regole ufficiali",
+    "validationSection": "Validazione",
+    "syntax": "Sintassi XML",
+    "xsd": "XSD",
+    "en16931": "EN 16931",
+    "codeLists": "Liste codici",
+    "profile": "Profilo",
+    "noFindings": "Nessun risultato di validazione"
   },
   "invoice": {
     "header": "Fattura",

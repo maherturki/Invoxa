@@ -123,3 +123,41 @@ export interface DetectionResult {
   validation: ValidationStatus;
   warnings: string[];
 }
+
+export type ValidationStageStatus =
+  | "NOT_RUN"
+  | "PASSED"
+  | "FAILED"
+  | "NOT_APPLICABLE"
+  | "UNSUPPORTED"
+  | "EXECUTION_ERROR";
+
+export interface ValidationFinding {
+  ruleId?: string;
+  severity: "error" | "warning" | "info";
+  message: string;
+  location?: string;
+  sourceArtifact: string;
+  sourceArtifactVersion: string;
+}
+
+export interface ValidationResult {
+  overallStatus:
+    | "PASSED"
+    | "FAILED"
+    | "PARTIALLY_VALIDATED"
+    | "UNSUPPORTED"
+    | "EXECUTION_ERROR";
+  syntaxStatus: ValidationStageStatus;
+  xsdStatus: ValidationStageStatus;
+  en16931Status: ValidationStageStatus;
+  codeListStatus: ValidationStageStatus;
+  profileStatus: ValidationStageStatus;
+  detectedSyntax?: string;
+  detectedProfile?: string;
+  artifactVersions: Record<string, string>;
+  validationTimestamp: string;
+  errors: ValidationFinding[];
+  warnings: ValidationFinding[];
+  informational: ValidationFinding[];
+}
