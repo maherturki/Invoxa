@@ -2,6 +2,19 @@
   "manifest_version": "1.0",
   "blocked_releases": [
     {
+      "id": "rocius-1.0.1",
+      "standard": "Romania RO_CIUS/e-Factura",
+      "specification_release": "1.0.1",
+      "source_tag": null,
+      "source_commit": null,
+      "status": "IDENTIFICATION_ONLY",
+      "license_status": "LICENSE_REVIEW_REQUIRED",
+      "commercial_use_status": "UNKNOWN",
+      "redistribution_status": "LICENSE_REVIEW_REQUIRED",
+      "block_reason": "The exact UBL RO_CIUS 1.0.1 customization identifier is recognized, but the redistributable Romanian XSD/Schematron/code-list package and exact CII 16B national guidance could not be cleared for runtime validation.",
+      "verification_date": "2026-12-11"
+    },
+    {
       "id": "croatia-eracun-fiscalization-2",
       "standard": "Croatian eRačun / Fiscalization 2.0",
       "specification_release": "2026-CURRENT",

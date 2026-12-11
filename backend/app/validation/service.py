@@ -48,6 +48,7 @@ KSEF_STRUCTURES_NAMESPACE = (
 )
 ISDOC_NAMESPACE = "http://isdoc.cz/namespace/2013"
 XMLDSIG_NAMESPACE = "http://www.w3.org/2000/09/xmldsig#"
+ROCIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1"
 
 NLCIUS_CIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
 NLCIUS_GACCOUNT_ID = (
@@ -888,6 +889,8 @@ def validate_invoice(
         "ksef-fa3": "1-0E",
         "isdoc": "6.0.2",
         "eslog": "2.0",
+        "rocius": "1.0.1",
+        "rocius-status": "IDENTIFICATION_ONLY",
     }
     findings_errors: list[ValidationFinding] = []
     findings_warnings: list[ValidationFinding] = []
@@ -928,6 +931,10 @@ def validate_invoice(
     eslog_xsd_status: StageStatus = "NOT_RUN"
     eslog_signature_status: StageStatus = "NOT_RUN"
     eslog_block_reason: str | None = None
+    rocius_status: StageStatus = "NOT_RUN"
+    rocius_version: str | None = None
+    rocius_document_type: str | None = None
+    rocius_block_reason: str | None = None
     facturae_status: StageStatus = "NOT_RUN"
     facturae_version: str | None = None
     facturae_validation_status: StageStatus = "NOT_RUN"
@@ -1104,6 +1111,26 @@ def validate_invoice(
             EN16931_UBL_XSLT.version,
         )
         code_status = en_status
+        if detection.country == "Romania" and detection.profile == ROCIUS_ID:
+            rocius_status = "UNSUPPORTED"
+            rocius_version = "1.0.1"
+            rocius_document_type = document_type
+            rocius_block_reason = (
+                "RO_CIUS 1.0.1 has been identified, but the official redistributable "
+                "national Schematron, Romanian code lists and CII national artifacts "
+                "have not been pinned or license-cleared."
+            )
+            findings_info.append(
+                ValidationFinding(
+                    rule_id="RO-CIUS-IDENTIFICATION",
+                    severity="info",
+                    message="RO_CIUS 1.0.1 UBL identification is supported; national rule validation is blocked.",
+                    location=None,
+                    source_artifact="ANAF / RO_CIUS",
+                    source_artifact_version="1.0.1",
+                )
+            )
+            profile_status = rocius_status
         if nlcius_profile in {"si-ubl", "gaccount"}:
             if nlcius_document_type in {"Invoice", "CreditNote"}:
                 si_ubl_status, si_ubl_findings = _run_xslt(
@@ -1494,6 +1521,10 @@ def validate_invoice(
         eslog_xsd_status=eslog_xsd_status,
         eslog_signature_status=eslog_signature_status,
         eslog_block_reason=eslog_block_reason,
+        rocius_status=rocius_status,
+        rocius_version=rocius_version,
+        rocius_document_type=rocius_document_type,
+        rocius_block_reason=rocius_block_reason,
         facturae_status=facturae_status,
         facturae_version=facturae_version,
         facturae_validation_status=facturae_validation_status,

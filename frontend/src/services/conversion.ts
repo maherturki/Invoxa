@@ -191,6 +191,10 @@ interface RawValidationResult {
   eslog_xsd_status: ValidationResult["eslogXsdStatus"];
   eslog_signature_status: ValidationResult["eslogSignatureStatus"];
   eslog_block_reason?: string | null;
+  rocius_status: ValidationResult["rociusStatus"];
+  rocius_version?: string | null;
+  rocius_document_type?: string | null;
+  rocius_block_reason?: string | null;
   ksef_status: ValidationResult["ksefStatus"];
   ksef_version?: string | null;
   ksef_schema_status: ValidationResult["ksefSchemaStatus"];
@@ -490,6 +494,10 @@ function normalizeValidation(
     eslogXsdStatus: raw.eslog_xsd_status,
     eslogSignatureStatus: raw.eslog_signature_status,
     eslogBlockReason: raw.eslog_block_reason || undefined,
+    rociusStatus: raw.rocius_status,
+    rociusVersion: raw.rocius_version || undefined,
+    rociusDocumentType: raw.rocius_document_type || undefined,
+    rociusBlockReason: raw.rocius_block_reason || undefined,
     ksefStatus: raw.ksef_status,
     ksefVersion: raw.ksef_version || undefined,
     ksefSchemaStatus: raw.ksef_schema_status,

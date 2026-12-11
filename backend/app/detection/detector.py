@@ -36,6 +36,7 @@ XRECHNUNG_3_CVD_ID = (
 )
 FATTURAPA_NAMESPACE = "http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2"
 EBINTERFACE_NAMESPACE_PREFIX = "http://www.ebinterface.at/schema/"
+ROCIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1"
 FACTURAE_NAMESPACE_PREFIX = "http://www.facturae.es/Facturae/"
 ISDOC_NAMESPACE = "http://isdoc.cz/namespace/2013"
 ESLOG_NAMESPACE = "urn:eslog:2.00"
@@ -462,6 +463,24 @@ def _detect_ubl(
 
     customization_id = _text(root, "CustomizationID")
     profile_id = _text(root, "ProfileID")
+    if customization_id == ROCIUS_ID and root_name in UBL_ROOTS:
+        entry = _registry_entry("UBL XML")
+        return _detection(
+            country="Romania",
+            syntax="UBL",
+            format_name="RO_CIUS",
+            specification="RO_CIUS",
+            profile=customization_id,
+            version="1.0.1",
+            reasons=reasons + ["Exact RO_CIUS 1.0.1 customization identifier recognized"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status="PARTIALLY_SUPPORTED",
+            identified_specification=True,
+            identified_profile=True,
+        )
     if (
         customization_id
         and (

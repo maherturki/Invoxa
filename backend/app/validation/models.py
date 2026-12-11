@@ -82,6 +82,10 @@ class ValidationResult(BaseModel):
     eslog_xsd_status: StageStatus = "NOT_RUN"
     eslog_signature_status: StageStatus = "NOT_RUN"
     eslog_block_reason: str | None = None
+    rocius_status: StageStatus = "NOT_RUN"
+    rocius_version: str | None = None
+    rocius_document_type: str | None = None
+    rocius_block_reason: str | None = None
     code_list_status: StageStatus
     profile_status: StageStatus
     detected_syntax: str | None = None

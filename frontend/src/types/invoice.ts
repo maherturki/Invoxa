@@ -194,6 +194,10 @@ export interface ValidationResult {
   eslogXsdStatus: ValidationStageStatus;
   eslogSignatureStatus: ValidationStageStatus;
   eslogBlockReason?: string;
+  rociusStatus: ValidationStageStatus;
+  rociusVersion?: string;
+  rociusDocumentType?: string;
+  rociusBlockReason?: string;
   ksefStatus: ValidationStageStatus;
   ksefVersion?: string;
   ksefSchemaStatus: ValidationStageStatus;

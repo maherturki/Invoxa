@@ -525,6 +525,26 @@ def test_isdoc_synthetic_invoice_passes_official_xsd() -> None:
     assert result.xsd_status == "PASSED"
 
 
+def test_rocius_synthetic_invoice_is_identified_but_national_rules_are_blocked() -> None:
+    data = (
+        FIXTURES.parent
+        / "synthetic"
+        / "rocius"
+        / "RO_CIUS-1.0.1-synthetic-invoice.xml"
+    ).read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.country == "Romania"
+    assert detection.syntax == "UBL"
+    assert detection.format == "RO_CIUS"
+    assert detection.profile == "urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1"
+    assert result.rocius_status == "UNSUPPORTED"
+    assert result.rocius_version == "1.0.1"
+    assert result.rocius_document_type == "Invoice"
+    assert result.rocius_block_reason is not None
+
+
 def test_eslog_synthetic_invoice_is_parsed_but_xsd_is_blocked() -> None:
     data = (
         FIXTURES.parent
