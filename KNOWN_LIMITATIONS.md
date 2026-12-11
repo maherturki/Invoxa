@@ -30,6 +30,8 @@
   cryptographic signature verification and ISDOC.PDF extraction are unsupported.
 - Slovenia e-SLOG 2.0 parsing is implemented, but its invoice/envelope XSD,
   signature verification and national validation remain blocked by artifact license evidence.
+- Croatia Fiscalization 2.0/eRačun remains blocked because exact 2026
+  UBL/CII schemas, validator rules and KPD code-list evidence were not established.
 - Peppol 3.1.0 profile rules are blocked until license/redistribution and an
   official artifact package are established.
 

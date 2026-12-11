@@ -2,6 +2,19 @@
   "manifest_version": "1.0",
   "blocked_releases": [
     {
+      "id": "croatia-eracun-fiscalization-2",
+      "standard": "Croatian eRačun / Fiscalization 2.0",
+      "specification_release": "2026-CURRENT",
+      "source_tag": null,
+      "source_commit": null,
+      "status": "SOURCE_UNVERIFIED",
+      "license_status": "LICENSE_REVIEW_REQUIRED",
+      "commercial_use_status": "UNKNOWN",
+      "redistribution_status": "LICENSE_REVIEW_REQUIRED",
+      "block_reason": "Official Croatian Tax Administration pages were unavailable or errored and the exact 2026 UBL/CII schema, KPD code list, validator and license package could not be pinned.",
+      "verification_date": "2026-12-11"
+    },
+    {
       "id": "eslog-2.0",
       "standard": "e-SLOG 2.0",
       "specification_release": "2.0",

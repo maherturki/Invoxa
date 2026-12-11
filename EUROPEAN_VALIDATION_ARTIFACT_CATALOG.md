@@ -38,7 +38,7 @@ support boundaries.
 | CIUS-PT | Portugal | UNKNOWN_CURRENT | Official release/artifacts/fixtures unverified | Not bundled |
 | ISDOC | Czechia | 6.0.2 archive, commit `b5863461...` | Permissive ISDOC distribution notice; XMLDSIG W3C notice separately recorded | XSD/Schematron bundled; only XSD is runtime-executed |
 | e-SLOG | Slovenia | 2.0 (August 2020 invoice package) | Official package identified; redistribution/license and fixture clearance incomplete | Parser implemented; XSD blocked |
-| HR CIUS/eRačun | Croatia | Unknown | Exact package unknown | Unavailable |
+| Croatian eRačun/HR CIUS | Croatia | 2026 rollout | Exact UBL/CII schema, validator, KPD list and license unpinned | Unavailable |
 | RO_CIUS/RO e-Factura | Romania | Unknown | Exact package unknown | Unavailable |
 
 ## Fixture requirements
