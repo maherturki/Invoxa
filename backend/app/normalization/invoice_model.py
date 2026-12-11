@@ -23,6 +23,49 @@ ValidationCapability = Literal[
     "CODE_LIST_VALIDATION_AVAILABLE",
     "PROFILE_VALIDATION_AVAILABLE",
 ]
+ProfileResolutionStatus = Literal[
+    "IDENTIFIED_SUPPORTED",
+    "IDENTIFIED_NOT_IMPLEMENTED",
+    "AMBIGUOUS",
+    "UNSUPPORTED_VERSION",
+    "GENERIC_SYNTAX",
+    "UNKNOWN_PROFILE",
+    "UNRECOGNIZED",
+]
+
+
+class ProfileCandidate(BaseModel):
+    syntax: str
+    format: str | None = None
+    country: str | None = None
+    specification: str | None = None
+    profile: str | None = None
+    version: str | None = None
+    document_type: str | None = None
+    implementation_status: Literal[
+        "IDENTIFIED_SUPPORTED",
+        "IDENTIFIED_NOT_IMPLEMENTED",
+        "UNSUPPORTED_VERSION",
+    ]
+    evidence: list[str] = Field(default_factory=list)
+    reason: str | None = None
+
+
+class ProfileResolution(BaseModel):
+    status: ProfileResolutionStatus = "UNRECOGNIZED"
+    syntax: str = "unknown"
+    format: str | None = None
+    country: str | None = None
+    specification: str | None = None
+    profile: str | None = None
+    version: str | None = None
+    document_type: str | None = None
+    selected_profile: ProfileCandidate | None = None
+    candidates: list[ProfileCandidate] = Field(default_factory=list)
+    identifiers: dict[str, str] = Field(default_factory=dict)
+    confidence: Literal["high", "medium", "low"] = "low"
+    evidence: list[str] = Field(default_factory=list)
+    reason: str | None = None
 
 
 class Party(BaseModel):
@@ -172,3 +215,4 @@ class DetectionResult(BaseModel):
     validation_level: ValidationLevel = "NOT_VALIDATED"
     validation_capability: ValidationCapability = "NOT_IMPLEMENTED"
     parser_adapter: str | None = None
+    profile_resolution: ProfileResolution = Field(default_factory=ProfileResolution)

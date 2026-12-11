@@ -22,6 +22,16 @@ const unsupportedResponse = {
     validation_level: "NOT_VALIDATED",
     validation_capability: "NOT_IMPLEMENTED",
     parser_adapter: null,
+    profile_resolution: {
+      status: "UNRECOGNIZED",
+      syntax: "unknown",
+      selected_profile: null,
+      candidates: [],
+      identifiers: {},
+      confidence: "low",
+      evidence: [],
+      reason: "No supported invoice syntax was identified.",
+    },
   },
   invoice: {
     seller: {},
@@ -72,6 +82,61 @@ describe("requestConversion", () => {
     expect(result.detection.embeddedXmlDetected).toBe(true);
     expect(result.detection.successfullyParsed).toBe(false);
     expect(result.detection.processing).toBe("failed");
+  });
+
+  it("normalizes ambiguous profile candidates without choosing one", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ...unsupportedResponse,
+          detection: {
+            ...unsupportedResponse.detection,
+            syntax: "UBL",
+            recognized_syntax: true,
+            profile_resolution: {
+              status: "AMBIGUOUS",
+              syntax: "UBL",
+              format: "UBL XML",
+              document_type: "Invoice",
+              selected_profile: null,
+              candidates: [
+                {
+                  syntax: "UBL",
+                  format: "Peppol BIS Billing",
+                  specification: "Peppol BIS Billing",
+                  implementation_status: "IDENTIFIED_NOT_IMPLEMENTED",
+                  evidence: ["profile_id=peppol"],
+                  reason: "Required identifiers are incomplete.",
+                },
+                {
+                  syntax: "UBL",
+                  format: "UBL XML",
+                  implementation_status: "IDENTIFIED_SUPPORTED",
+                  evidence: ["UBL root recognized"],
+                },
+              ],
+              identifiers: { profile_id: "peppol" },
+              confidence: "medium",
+              evidence: ["profile_id=peppol"],
+              reason: "Profile identifiers conflict.",
+            },
+          },
+        }),
+      }),
+    );
+
+    const result = await requestConversion(
+      new File(["invoice"], "invoice.xml", { type: "application/xml" }),
+    );
+
+    expect(result.detection.profileResolution.status).toBe("AMBIGUOUS");
+    expect(result.detection.profileResolution.selectedProfile).toBeUndefined();
+    expect(result.detection.profileResolution.candidates).toHaveLength(2);
+    expect(result.detection.profileResolution.identifiers.profile_id).toBe(
+      "peppol",
+    );
   });
 
   it("rejects malformed or incomplete successful responses", async () => {

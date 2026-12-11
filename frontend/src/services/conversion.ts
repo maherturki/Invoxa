@@ -6,6 +6,8 @@ import type {
   ValidationStatus,
   ValidationResult,
   ValidationFinding,
+  ProfileResolution,
+  ProfileCandidate,
 } from "@/types/invoice";
 
 const API_BASE_URL =
@@ -79,6 +81,35 @@ interface RawDetectionResult {
   validation_level: DetectionResult["validationLevel"];
   validation_capability: DetectionResult["validationCapability"];
   parser_adapter: string | null;
+  profile_resolution: {
+    status: ProfileResolution["status"];
+    syntax: string;
+    format?: string | null;
+    country?: string | null;
+    specification?: string | null;
+    profile?: string | null;
+    version?: string | null;
+    document_type?: string | null;
+    selected_profile?: RawProfileCandidate | null;
+    candidates: RawProfileCandidate[];
+    identifiers: Record<string, string>;
+    confidence: "high" | "medium" | "low";
+    evidence: string[];
+    reason?: string | null;
+  };
+}
+
+interface RawProfileCandidate {
+  syntax: string;
+  format?: string | null;
+  country?: string | null;
+  specification?: string | null;
+  profile?: string | null;
+  version?: string | null;
+  document_type?: string | null;
+  implementation_status: ProfileCandidate["implementationStatus"];
+  evidence: string[];
+  reason?: string | null;
 }
 
 interface RawInvoice {
@@ -287,8 +318,118 @@ function isRawDetectionResult(value: unknown): value is RawDetectionResult {
       "CODE_LIST_VALIDATION_AVAILABLE",
       "PROFILE_VALIDATION_AVAILABLE",
     ].includes(value.validation_capability) &&
-    (value.parser_adapter === null || typeof value.parser_adapter === "string")
+    (value.parser_adapter === null || typeof value.parser_adapter === "string") &&
+    isRawProfileResolution(value.profile_resolution)
   );
+}
+
+function isRawProfileCandidate(value: unknown): value is RawProfileCandidate {
+  return (
+    isRecord(value) &&
+    typeof value.syntax === "string" &&
+    (value.format === undefined ||
+      value.format === null ||
+      typeof value.format === "string") &&
+    (value.country === undefined ||
+      value.country === null ||
+      typeof value.country === "string") &&
+    (value.specification === undefined ||
+      value.specification === null ||
+      typeof value.specification === "string") &&
+    (value.profile === undefined ||
+      value.profile === null ||
+      typeof value.profile === "string") &&
+    (value.version === undefined ||
+      value.version === null ||
+      typeof value.version === "string") &&
+    (value.document_type === undefined ||
+      value.document_type === null ||
+      typeof value.document_type === "string") &&
+    typeof value.implementation_status === "string" &&
+    [
+      "IDENTIFIED_SUPPORTED",
+      "IDENTIFIED_NOT_IMPLEMENTED",
+      "UNSUPPORTED_VERSION",
+    ].includes(value.implementation_status) &&
+    Array.isArray(value.evidence) &&
+    value.evidence.every((item) => typeof item === "string") &&
+    (value.reason === undefined ||
+      value.reason === null ||
+      typeof value.reason === "string")
+  );
+}
+
+function isRawProfileResolution(
+  value: unknown,
+): value is RawDetectionResult["profile_resolution"] {
+  return (
+    isRecord(value) &&
+    typeof value.status === "string" &&
+    typeof value.syntax === "string" &&
+    [
+      "IDENTIFIED_SUPPORTED",
+      "IDENTIFIED_NOT_IMPLEMENTED",
+      "AMBIGUOUS",
+      "UNSUPPORTED_VERSION",
+      "GENERIC_SYNTAX",
+      "UNKNOWN_PROFILE",
+      "UNRECOGNIZED",
+    ].includes(value.status) &&
+    (value.selected_profile === null ||
+      value.selected_profile === undefined ||
+      isRawProfileCandidate(value.selected_profile)) &&
+    Array.isArray(value.candidates) &&
+    value.candidates.every(isRawProfileCandidate) &&
+    isRecord(value.identifiers) &&
+    Object.values(value.identifiers).every((item) => typeof item === "string") &&
+    Array.isArray(value.evidence) &&
+    value.evidence.every((item) => typeof item === "string") &&
+    typeof value.confidence === "string" &&
+    ["high", "medium", "low"].includes(value.confidence) &&
+    (value.reason === undefined ||
+      value.reason === null ||
+      typeof value.reason === "string")
+  );
+}
+
+function normalizeProfileCandidate(
+  candidate: RawProfileCandidate,
+): ProfileCandidate {
+  return {
+    syntax: candidate.syntax,
+    format: candidate.format || undefined,
+    country: candidate.country || undefined,
+    specification: candidate.specification || undefined,
+    profile: candidate.profile || undefined,
+    version: candidate.version || undefined,
+    documentType: candidate.document_type || undefined,
+    implementationStatus: candidate.implementation_status,
+    evidence: candidate.evidence,
+    reason: candidate.reason || undefined,
+  };
+}
+
+function normalizeProfileResolution(
+  resolution: RawDetectionResult["profile_resolution"],
+): ProfileResolution {
+  return {
+    status: resolution.status,
+    syntax: resolution.syntax,
+    format: resolution.format || undefined,
+    country: resolution.country || undefined,
+    specification: resolution.specification || undefined,
+    profile: resolution.profile || undefined,
+    version: resolution.version || undefined,
+    documentType: resolution.document_type || undefined,
+    selectedProfile: resolution.selected_profile
+      ? normalizeProfileCandidate(resolution.selected_profile)
+      : undefined,
+    candidates: resolution.candidates.map(normalizeProfileCandidate),
+    identifiers: resolution.identifiers,
+    confidence: resolution.confidence,
+    evidence: resolution.evidence,
+    reason: resolution.reason || undefined,
+  };
 }
 
 function isRawInvoice(value: unknown): value is RawInvoice {
@@ -593,6 +734,9 @@ export async function requestConversion(
     validationLevel: raw.detection.validation_level,
     validationCapability: raw.detection.validation_capability,
     parserAdapter: raw.detection.parser_adapter,
+    profileResolution: normalizeProfileResolution(
+      raw.detection.profile_resolution,
+    ),
     processing: !raw.detection.successfully_parsed
       ? "failed"
       : raw.validation_status === "valid_with_warnings"

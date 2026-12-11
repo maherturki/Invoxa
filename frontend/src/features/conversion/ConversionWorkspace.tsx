@@ -197,6 +197,19 @@ export function ConversionWorkspace() {
       ? validation("notValidated")
       : result.detection.validationCapability
     : "";
+  const profileResolutionLabel = result
+    ? validation(
+        {
+          IDENTIFIED_SUPPORTED: "profileIdentifiedSupported",
+          IDENTIFIED_NOT_IMPLEMENTED: "profileIdentifiedNotImplemented",
+          AMBIGUOUS: "profileAmbiguous",
+          UNSUPPORTED_VERSION: "profileUnsupportedVersion",
+          GENERIC_SYNTAX: "genericSyntaxOnly",
+          UNKNOWN_PROFILE: "unknownProfile",
+          UNRECOGNIZED: "syntaxUnrecognized",
+        }[result.detection.profileResolution.status],
+      )
+    : "";
 
   return (
     <section id="upload" className="scroll-mt-24">
@@ -270,6 +283,7 @@ export function ConversionWorkspace() {
                 {capabilityLabel}
               </StatusBadge>
               <StatusBadge tone="warning">{validationLabel}</StatusBadge>
+              <StatusBadge>{profileResolutionLabel}</StatusBadge>
             </div>
             <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
               {[
@@ -277,6 +291,14 @@ export function ConversionWorkspace() {
                 [t("format"), result.detection.format],
                 [t("profile"), result.detection.profile],
                 [t("version"), result.detection.version],
+                [
+                  validation("documentType"),
+                  result.detection.profileResolution.documentType ||
+                    result.detection.profileResolution.selectedProfile?.documentType ||
+                    (result.detection.profileResolution.candidates.length === 1
+                      ? result.detection.profileResolution.candidates[0].documentType
+                      : undefined),
+                ],
               ].map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-[#65736D]">{label}</dt>
@@ -286,6 +308,37 @@ export function ConversionWorkspace() {
                 </div>
               ))}
             </dl>
+            {result.detection.profileResolution.reason && (
+              <p className="mt-4 text-sm text-[#52615B]">
+                {result.detection.profileResolution.reason}
+              </p>
+            )}
+            <p className="mt-2 text-xs text-[#65736D]">
+              {validation("identificationConfidence")}:{" "}
+              {result.detection.profileResolution.confidence}
+            </p>
+            {result.detection.profileResolution.candidates.length > 1 && (
+              <ul
+                className="mt-3 list-inside list-disc text-sm text-[#52615B]"
+                aria-label={validation("profileCandidates")}
+              >
+                {result.detection.profileResolution.candidates.map(
+                  (candidate, index) => (
+                    <li key={`${candidate.profile || candidate.syntax}-${index}`}>
+                      {[
+                        candidate.country,
+                        candidate.format,
+                        candidate.specification,
+                        candidate.profile,
+                        candidate.version,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || candidate.syntax}
+                    </li>
+                  ),
+                )}
+              </ul>
+            )}
           </div>
 
           {result.validation && (

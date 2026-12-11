@@ -6,16 +6,23 @@ from pypdf import PdfReader, get_configuration
 from pypdf.errors import PdfReadError, PyPdfError
 from pypdf.generic import ArrayObject, DictionaryObject, NullObject
 
-from app.normalization.invoice_model import CapabilityStatus, DetectionResult
+from app.normalization.invoice_model import (
+    CapabilityStatus,
+    DetectionResult,
+    ProfileCandidate,
+    ProfileResolutionStatus,
+)
 from app.profiles.registry import REGISTRY, FormatRegistryEntry
+from app.profiles.resolver import resolve_profile
 
 UBL_ROOTS = {"Invoice", "CreditNote"}
 CII_ROOTS = {"CrossIndustryInvoice"}
 UBL_NAMESPACE_PREFIX = "urn:oasis:names:specification:ubl:schema:xsd:"
 CII_NAMESPACE_PREFIX = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:"
-PEPPOL_CUSTOMIZATION_ID = (
-    "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
+PEPPOL_CUSTOMIZATION_PREFIX = (
+    "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:"
 )
+PEPPOL_CUSTOMIZATION_ID = PEPPOL_CUSTOMIZATION_PREFIX + "3.0"
 PEPPOL_PROFILE_IDS = {
     "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
     "urn:peppol:bis:billing_with_response",
@@ -42,6 +49,7 @@ ISDOC_NAMESPACE = "http://isdoc.cz/namespace/2013"
 ESLOG_NAMESPACE = "urn:eslog:2.00"
 KSEF_FA3_NAMESPACE = "http://crd.gov.pl/wzor/2025/06/25/13775/"
 NLCIUS_CIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
+NLCIUS_BASE_PREFIX = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:"
 NLCIUS_GACCOUNT_ID = (
     NLCIUS_CIUS_ID + "#conformant#urn:fdc:nen.nl:gaccount:v1.0"
 )
@@ -150,7 +158,15 @@ def _detection(
     capability_status: CapabilityStatus = "NOT_SUPPORTED",
     identified_specification: bool = False,
     identified_profile: bool = False,
+    document_type: str | None = None,
+    identifiers: dict[str, str] | None = None,
+    resolution_status: ProfileResolutionStatus | None = None,
+    ambiguous_candidates: list[ProfileCandidate] | None = None,
 ) -> DetectionResult:
+    source_identifiers = {
+        "payload_source": "embedded_pdf_xml" if hybrid_pdf else "xml_payload",
+        **(identifiers or {}),
+    }
     return DetectionResult(
         country=country,
         format=format_name,
@@ -169,6 +185,25 @@ def _detection(
         validation_level="NOT_VALIDATED",
         validation_capability="NOT_IMPLEMENTED",
         parser_adapter=parser_adapter,
+        profile_resolution=resolve_profile(
+            syntax=syntax,
+            country=country,
+            format_name=format_name,
+            specification=specification,
+            profile=profile,
+            version=version,
+            document_type=document_type,
+            confidence=confidence,
+            recognized_syntax=recognized_syntax,
+            identified_specification=identified_specification,
+            identified_profile=identified_profile,
+            capability_status=capability_status,
+            parser_adapter=parser_adapter,
+            identifiers=source_identifiers,
+            evidence=reasons,
+            status_override=resolution_status,
+            ambiguous_candidates=ambiguous_candidates,
+        ),
     )
 
 
@@ -299,6 +334,28 @@ def _cii_guideline_id(root: etree._Element) -> str | None:
     context = _direct_child(root, "ExchangedDocumentContext")
     guideline = _direct_child(context, "GuidelineSpecifiedDocumentContextParameter")
     return _text(guideline, "ID") if guideline is not None else None
+
+
+def _fatturapa_document_type(root: etree._Element) -> tuple[str | None, str | None]:
+    body = _direct_child(root, "FatturaElettronicaBody")
+    general_data = _direct_child(body, "DatiGenerali")
+    document_data = _direct_child(general_data, "DatiGeneraliDocumento")
+    type_code = _text(document_data, "TipoDocumento")
+    if type_code in {"TD04", "TD08"}:
+        return "CreditNote", type_code
+    if type_code in {
+        "TD01",
+        "TD02",
+        "TD03",
+        "TD05",
+        "TD06",
+        "TD24",
+        "TD25",
+        "TD26",
+        "TD27",
+    }:
+        return "Invoice", type_code
+    return None, type_code
 
 
 def _is_facturx_guideline(guideline_id: str | None) -> bool:
@@ -450,19 +507,145 @@ def _detect_ubl(
     root_name = etree.QName(root).localname
     namespace = etree.QName(root).namespace or ""
     expected_suffix = f":{root_name}-2"
-    if not namespace.startswith(UBL_NAMESPACE_PREFIX) or not namespace.endswith(
-        expected_suffix
-    ):
+    if not namespace.startswith(UBL_NAMESPACE_PREFIX):
         return _detection(
             syntax="unknown",
             reasons=reasons + ["UBL-like root has an unrecognized namespace"],
             confidence="low",
             recognized_syntax=False,
             hybrid_pdf=hybrid_pdf,
+            document_type=root_name,
+            identifiers={"root_element": root_name, "root_namespace": namespace},
+        )
+    if not namespace.endswith(expected_suffix):
+        release = namespace.rsplit("-", 1)[-1]
+        return _detection(
+            syntax="UBL",
+            format_name="UBL XML",
+            version=release or None,
+            reasons=reasons + ["UBL namespace version is not implemented"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            document_type=root_name,
+            identifiers={"root_element": root_name, "root_namespace": namespace},
+            resolution_status="UNSUPPORTED_VERSION",
         )
 
     customization_id = _text(root, "CustomizationID")
     profile_id = _text(root, "ProfileID")
+    identifiers = {"root_element": root_name, "root_namespace": namespace}
+    if customization_id:
+        identifiers["customization_id"] = customization_id
+    if profile_id:
+        identifiers["profile_id"] = profile_id
+    if (
+        customization_id
+        and customization_id.startswith(PEPPOL_CUSTOMIZATION_PREFIX)
+        and customization_id != PEPPOL_CUSTOMIZATION_ID
+    ):
+        entry = _registry_entry("UBL XML")
+        unsupported_version = customization_id[
+            len(PEPPOL_CUSTOMIZATION_PREFIX) :
+        ].split("#", 1)[0]
+        return _detection(
+            syntax="UBL",
+            format_name="Peppol BIS Billing",
+            specification="Peppol BIS Billing",
+            profile=customization_id,
+            version=unsupported_version or None,
+            reasons=reasons
+            + ["Peppol customization identifier names an unsupported release"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            identified_specification=True,
+            document_type=root_name,
+            identifiers=identifiers,
+            resolution_status="UNSUPPORTED_VERSION",
+        )
+    peppol_customization = customization_id == PEPPOL_CUSTOMIZATION_ID
+    peppol_profile = profile_id in PEPPOL_PROFILE_IDS
+    recognized_other_customization = (
+        customization_id
+        in {
+            ROCIUS_ID,
+            NLCIUS_CIUS_ID,
+            EN16931_CUSTOMIZATION_ID,
+            XRECHNUNG_3_CIUS_ID,
+            XRECHNUNG_3_EXTENSION_ID,
+            XRECHNUNG_3_CVD_ID,
+        }
+        or bool(
+            customization_id
+            and customization_id.startswith(
+                (NLCIUS_BASE_PREFIX, XRECHNUNG_CUSTOMIZATION_PREFIX)
+            )
+        )
+    )
+    invalid_peppol_pair = (
+        (
+            peppol_customization
+            and not (
+                peppol_profile
+                and not (
+                    root_name == "CreditNote"
+                    and profile_id == "urn:peppol:bis:billing_with_response"
+                )
+            )
+        )
+        or (
+            peppol_profile
+            and not peppol_customization
+            and not recognized_other_customization
+        )
+    )
+    if invalid_peppol_pair:
+        entry = _registry_entry("UBL XML")
+        peppol_candidate = ProfileCandidate(
+            syntax="UBL",
+            format="Peppol BIS Billing",
+            specification="Peppol BIS Billing",
+            profile=customization_id or profile_id,
+            version="3.0",
+            document_type=root_name,
+            implementation_status="IDENTIFIED_NOT_IMPLEMENTED",
+            evidence=[
+                value
+                for value in (customization_id, profile_id)
+                if value is not None
+            ],
+            reason=(
+                "The Peppol customization and process identifiers are incomplete "
+                "or inconsistent for this document type."
+            ),
+        )
+        generic_candidate = ProfileCandidate(
+            syntax="UBL",
+            format="UBL XML",
+            profile=None,
+            document_type=root_name,
+            implementation_status="IDENTIFIED_SUPPORTED",
+            evidence=[f"UBL root and namespace: {namespace}"],
+            reason="Generic UBL remains parseable; no Peppol profile was selected.",
+        )
+        return _detection(
+            syntax="UBL",
+            format_name="UBL XML",
+            profile=customization_id or profile_id,
+            reasons=reasons
+            + ["Peppol identifiers are incomplete or conflict with document type"],
+            confidence="medium",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            document_type=root_name,
+            identifiers=identifiers,
+            ambiguous_candidates=[peppol_candidate, generic_candidate],
+        )
     if customization_id == ROCIUS_ID and root_name in UBL_ROOTS:
         entry = _registry_entry("UBL XML")
         return _detection(
@@ -480,13 +663,35 @@ def _detect_ubl(
             capability_status="PARTIALLY_SUPPORTED",
             identified_specification=True,
             identified_profile=True,
+            document_type=root_name,
+            identifiers=identifiers,
+        )
+    if customization_id and customization_id.startswith(
+        "urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:"
+    ):
+        entry = _registry_entry("UBL XML")
+        unsupported_version = customization_id.rsplit(":", 1)[-1]
+        return _detection(
+            country="Romania",
+            syntax="UBL",
+            format_name="RO_CIUS",
+            specification="RO_CIUS",
+            profile=customization_id,
+            version=unsupported_version or None,
+            reasons=reasons + ["RO_CIUS identifier recognized, but its version is not implemented"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            identified_specification=True,
+            document_type=root_name,
+            identifiers=identifiers,
+            resolution_status="UNSUPPORTED_VERSION",
         )
     if (
         customization_id
-        and (
-            customization_id == NLCIUS_CIUS_ID
-            or customization_id.startswith(NLCIUS_CIUS_ID)
-        )
+        and customization_id in {NLCIUS_CIUS_ID, NLCIUS_GACCOUNT_ID}
         and root_name in UBL_ROOTS
     ):
         entry = _registry_entry("UBL XML")
@@ -510,15 +715,34 @@ def _detect_ubl(
             capability_status="PARTIALLY_SUPPORTED",
             identified_specification=True,
             identified_profile=True,
+            document_type=root_name,
+            identifiers=identifiers,
+        )
+    if customization_id and customization_id.startswith(NLCIUS_BASE_PREFIX):
+        entry = _registry_entry("UBL XML")
+        return _detection(
+            country="Netherlands",
+            syntax="UBL",
+            format_name="SI-UBL 2.0",
+            specification="SI-UBL 2.0 / NLCIUS",
+            profile=customization_id,
+            version=customization_id[len(NLCIUS_BASE_PREFIX) :].split("#", 1)[0]
+            or None,
+            reasons=reasons + ["NLCIUS identifier recognized, but its version is not implemented"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            identified_specification=True,
+            document_type=root_name,
+            identifiers=identifiers,
+            resolution_status="UNSUPPORTED_VERSION",
         )
     if (
         customization_id == PEPPOL_CUSTOMIZATION_ID
         and profile_id in PEPPOL_PROFILE_IDS
         and root_name in UBL_ROOTS
-        and not (
-            root_name == "CreditNote"
-            and profile_id == "urn:peppol:bis:billing_with_response"
-        )
     ):
         entry = _registry_entry("Peppol BIS Billing")
         return _detection(
@@ -535,6 +759,8 @@ def _detect_ubl(
             capability_status=entry.capability_status,
             identified_specification=True,
             identified_profile=True,
+            document_type=root_name,
+            identifiers=identifiers,
         )
     if customization_id in {
         XRECHNUNG_3_CIUS_ID,
@@ -563,6 +789,44 @@ def _detect_ubl(
             capability_status=entry.capability_status,
             identified_specification=True,
             identified_profile=True,
+            document_type=root_name,
+            identifiers=identifiers,
+        )
+    if customization_id and customization_id.startswith(
+        XRECHNUNG_CUSTOMIZATION_PREFIX
+    ):
+        entry = _registry_entry("XRechnung UBL")
+        customization_suffix = customization_id.removeprefix(
+            XRECHNUNG_CUSTOMIZATION_PREFIX
+        )
+        unsupported_version = customization_suffix.split("#", 1)[0]
+        release_status: ProfileResolutionStatus = (
+            "IDENTIFIED_NOT_IMPLEMENTED"
+            if "#" in customization_suffix and unsupported_version == "3.0"
+            else "UNSUPPORTED_VERSION"
+        )
+        version_reason = (
+            "XRechnung profile identifier is recognized but this profile variant is not implemented"
+            if release_status == "IDENTIFIED_NOT_IMPLEMENTED"
+            else "XRechnung identifier recognized, but its version is not implemented"
+        )
+        return _detection(
+            country="Germany",
+            syntax="UBL",
+            format_name="XRechnung UBL",
+            specification="XRechnung",
+            profile=customization_id,
+            version=unsupported_version or None,
+            reasons=reasons + [version_reason],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            identified_specification=True,
+            document_type=root_name,
+            identifiers=identifiers,
+            resolution_status=release_status,
         )
     if customization_id == EN16931_CUSTOMIZATION_ID:
         entry = _registry_entry("EN 16931 UBL")
@@ -579,6 +843,8 @@ def _detect_ubl(
             capability_status=entry.capability_status,
             identified_specification=True,
             identified_profile=True,
+            document_type=root_name,
+            identifiers=identifiers,
         )
 
     entry = _registry_entry("UBL XML")
@@ -591,6 +857,8 @@ def _detect_ubl(
         hybrid_pdf=hybrid_pdf,
         parser_adapter=entry.parser_adapter,
         capability_status=entry.capability_status,
+        document_type=root_name,
+        identifiers=identifiers,
     )
 
 
@@ -605,11 +873,21 @@ def _detect_cii(
             confidence="low",
             recognized_syntax=False,
             hybrid_pdf=hybrid_pdf,
+            document_type="CrossIndustryInvoice",
+            identifiers={"root_element": "CrossIndustryInvoice", "root_namespace": namespace},
         )
 
+    exchanged_document = _direct_child(root, "ExchangedDocument")
+    cii_type_code = _text(exchanged_document, "TypeCode")
+    document_type = {"380": "Invoice", "381": "CreditNote"}.get(cii_type_code or "")
     context = _direct_child(root, "ExchangedDocumentContext")
     guideline = _direct_child(context, "GuidelineSpecifiedDocumentContextParameter")
     guideline_id = _text(guideline, "ID") if guideline is not None else None
+    identifiers = {"root_element": "CrossIndustryInvoice", "root_namespace": namespace}
+    if guideline_id:
+        identifiers["guideline_id"] = guideline_id
+    if cii_type_code:
+        identifiers["document_type_code"] = cii_type_code
     facturx_profile = FACTURX_PROFILES.get(guideline_id or "")
     if guideline_id in {NLCIUS_CIUS_ID, NLCIUS_GACCOUNT_ID}:
         entry = _registry_entry("UN/CEFACT CII")
@@ -633,11 +911,36 @@ def _detect_cii(
             capability_status="PARTIALLY_SUPPORTED",
             identified_specification=True,
             identified_profile=True,
+            document_type=document_type,
+            identifiers=identifiers,
+        )
+    if guideline_id and guideline_id.startswith(NLCIUS_BASE_PREFIX):
+        entry = _registry_entry("UN/CEFACT CII")
+        unsupported_version = guideline_id[len(NLCIUS_BASE_PREFIX) :].split(
+            "#", 1
+        )[0]
+        return _detection(
+            country="Netherlands",
+            syntax="UN/CEFACT CII",
+            format_name="NLCIUS-CII",
+            specification="NLCIUS-CII",
+            profile=guideline_id,
+            version=unsupported_version or None,
+            reasons=reasons
+            + ["NLCIUS-CII identifier recognized, but its version is not implemented"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            identified_specification=True,
+            document_type=document_type,
+            identifiers=identifiers,
+            resolution_status="UNSUPPORTED_VERSION",
         )
     if facturx_profile and guideline_id != "urn:cen.eu:en16931:2017":
         entry = _registry_entry("Factur-X/ZUGFeRD CII")
         return _detection(
-            country="France" if facturx_profile != "MINIMUM" else None,
             syntax="UN/CEFACT CII",
             format_name="Factur-X/ZUGFeRD CII",
             specification="Factur-X/ZUGFeRD",
@@ -654,11 +957,12 @@ def _detect_cii(
             capability_status="PARTIALLY_SUPPORTED",
             identified_specification=True,
             identified_profile=True,
+            document_type=document_type,
+            identifiers=identifiers,
         )
     if hybrid_pdf and guideline_id == "urn:cen.eu:en16931:2017":
         entry = _registry_entry("Factur-X/ZUGFeRD CII")
         return _detection(
-            country="France",
             syntax="UN/CEFACT CII",
             format_name="Factur-X/ZUGFeRD CII",
             specification="Factur-X/ZUGFeRD",
@@ -675,6 +979,8 @@ def _detect_cii(
             capability_status="PARTIALLY_SUPPORTED",
             identified_specification=True,
             identified_profile=True,
+            document_type=document_type,
+            identifiers=identifiers,
         )
     if guideline_id == EN16931_CUSTOMIZATION_ID:
         entry = _registry_entry("EN 16931 CII")
@@ -691,6 +997,8 @@ def _detect_cii(
             capability_status=entry.capability_status,
             identified_specification=True,
             identified_profile=True,
+            document_type=document_type,
+            identifiers=identifiers,
         )
     if guideline_id in {
         XRECHNUNG_3_CIUS_ID,
@@ -719,6 +1027,42 @@ def _detect_cii(
             capability_status=entry.capability_status,
             identified_specification=True,
             identified_profile=True,
+            document_type=document_type,
+            identifiers=identifiers,
+        )
+    if guideline_id and guideline_id.startswith(XRECHNUNG_GUIDELINE_PREFIX):
+        entry = _registry_entry("XRechnung CII")
+        guideline_suffix = guideline_id.removeprefix(
+            XRECHNUNG_GUIDELINE_PREFIX
+        )
+        unsupported_version = guideline_suffix.split("#", 1)[0]
+        release_status: ProfileResolutionStatus = (
+            "IDENTIFIED_NOT_IMPLEMENTED"
+            if "#" in guideline_suffix and unsupported_version == "3.0"
+            else "UNSUPPORTED_VERSION"
+        )
+        version_reason = (
+            "XRechnung CII profile identifier is recognized but this profile variant is not implemented"
+            if release_status == "IDENTIFIED_NOT_IMPLEMENTED"
+            else "XRechnung CII identifier recognized, but its version is not implemented"
+        )
+        return _detection(
+            country="Germany",
+            syntax="UN/CEFACT CII",
+            format_name="XRechnung CII",
+            specification="XRechnung",
+            profile=guideline_id,
+            version=unsupported_version or None,
+            reasons=reasons + [version_reason],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            identified_specification=True,
+            document_type=document_type,
+            identifiers=identifiers,
+            resolution_status=release_status,
         )
     if _is_facturx_guideline(guideline_id):
         return _detection(
@@ -733,6 +1077,9 @@ def _detect_cii(
             hybrid_pdf=hybrid_pdf,
             capability_status="NOT_SUPPORTED",
             identified_specification=True,
+            document_type=document_type,
+            identifiers=identifiers,
+            resolution_status="UNSUPPORTED_VERSION",
         )
 
     entry = _registry_entry("UN/CEFACT CII")
@@ -745,6 +1092,8 @@ def _detect_cii(
         hybrid_pdf=hybrid_pdf,
         parser_adapter=entry.parser_adapter,
         capability_status=entry.capability_status,
+        document_type=document_type,
+        identifiers=identifiers,
     )
 
 
@@ -806,6 +1155,8 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
             capability_status="PARTIALLY_SUPPORTED",
             identified_specification=True,
             identified_profile=True,
+            document_type="Invoice",
+            identifiers={"root_element": root_name, "root_namespace": namespace},
         )
     elif root_name == "Invoice" and namespace == ISDOC_NAMESPACE:
         entry = _registry_entry("ISDOC")
@@ -831,6 +1182,13 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
             capability_status="PARTIALLY_SUPPORTED" if known_version else "NOT_SUPPORTED",
             identified_specification=known_version,
             identified_profile=known_version,
+            document_type="Invoice",
+            identifiers={
+                "root_element": root_name,
+                "root_namespace": namespace,
+                **({"format_version": version} if version else {}),
+            },
+            resolution_status=None if known_version else "UNSUPPORTED_VERSION",
         )
         detection.profile = namespace
     elif root_name == "Faktura" and namespace == KSEF_FA3_NAMESPACE:
@@ -863,6 +1221,18 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
             ),
             identified_specification=True,
             identified_profile=known_profile,
+            document_type=(
+                "Invoice"
+                if system_code == "FA (3)"
+                else root_name
+            ),
+            identifiers={
+                "root_element": root_name,
+                "root_namespace": namespace,
+                **({"form_code": system_code} if system_code else {}),
+                **({"schema_version": schema_version} if schema_version else {}),
+            },
+            resolution_status=None if known_profile else "UNSUPPORTED_VERSION",
         )
     elif root_name == "Facturae" and namespace.startswith(FACTURAE_NAMESPACE_PREFIX):
         entry = _registry_entry("Facturae")
@@ -881,28 +1251,43 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
             capability_status="NOT_SUPPORTED",
             identified_specification=True,
             identified_profile=version is not None,
+            document_type="Invoice",
+            identifiers={
+                "root_element": root_name,
+                "root_namespace": namespace,
+                **({"facturae_version": version} if version else {}),
+            },
         )
     elif root_name == "FatturaElettronica" and namespace == FATTURAPA_NAMESPACE:
         entry = _registry_entry("FatturaPA")
         profile = root.get("versione")
         known_profile = profile in {"FPR12", "FPA12"}
+        document_type, type_code = _fatturapa_document_type(root)
         detection = _detection(
             country="Italy",
             syntax="FatturaPA",
             format_name="FatturaPA",
             specification="FatturaPA",
             profile=profile,
-            version="1.2",
+            version="1.2" if known_profile else None,
             reasons=reasons + ["FatturaPA root and v1.2 namespace recognized"],
             confidence="high",
             recognized_syntax=True,
             hybrid_pdf=hybrid_pdf,
-            parser_adapter=entry.parser_adapter,
+            parser_adapter=entry.parser_adapter if known_profile else None,
             capability_status=(
-                entry.capability_status if known_profile else "PARTIALLY_SUPPORTED"
+                entry.capability_status if known_profile else "NOT_SUPPORTED"
             ),
             identified_specification=True,
             identified_profile=known_profile,
+            document_type=document_type,
+            identifiers={
+                "root_element": root_name,
+                "root_namespace": namespace,
+                **({"format_profile": profile} if profile else {}),
+                **({"document_type_code": type_code} if type_code else {}),
+            },
+            resolution_status=None if known_profile else "UNSUPPORTED_VERSION",
         )
     elif root_name == "Invoice" and namespace.startswith(EBINTERFACE_NAMESPACE_PREFIX):
         entry = _registry_entry("ebInterface")
@@ -926,6 +1311,9 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
             parser_adapter=entry.parser_adapter if is_61 else None,
             capability_status=(entry.capability_status if is_61 else "NOT_SUPPORTED"),
             identified_specification=True,
+            document_type="Invoice",
+            identifiers={"root_element": root_name, "root_namespace": namespace},
+            resolution_status=None if is_61 else "UNSUPPORTED_VERSION",
         )
     else:
         detection = _detection(

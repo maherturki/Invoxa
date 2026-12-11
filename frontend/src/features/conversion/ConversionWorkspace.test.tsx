@@ -55,6 +55,17 @@ const successfulResult: ConversionResult = {
     validationLevel: "NOT_VALIDATED",
     validationCapability: "NOT_IMPLEMENTED",
     parserAdapter: "ubl",
+    profileResolution: {
+      status: "GENERIC_SYNTAX",
+      syntax: "UBL",
+      format: "UBL XML",
+      candidates: [],
+      identifiers: {},
+      confidence: "high",
+      evidence: ["UBL root and namespace recognized"],
+      reason:
+        "Syntax is recognized, but no national or specification profile was confirmed.",
+    },
     processing: "warning",
     validation: "valid_with_warnings",
     warnings: [],
@@ -150,6 +161,9 @@ describe("ConversionWorkspace", () => {
     await submitInvoice();
 
     expect(await screen.findByText("INV-1")).toBeInTheDocument();
+    expect(
+      screen.getByText("validation.genericSyntaxOnly"),
+    ).toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 250));
     expect(
       screen.queryByText("workflow.indeterminate"),
@@ -167,6 +181,42 @@ describe("ConversionWorkspace", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "workflow.downloadSuccess",
     );
+  });
+
+  it("shows ambiguous profile candidates without presenting a selected profile", async () => {
+    vi.mocked(requestConversion).mockResolvedValue({
+      ...successfulResult,
+      detection: {
+        ...successfulResult.detection,
+        profileResolution: {
+          ...successfulResult.detection.profileResolution,
+          status: "AMBIGUOUS",
+          selectedProfile: undefined,
+          candidates: [
+            {
+              syntax: "UBL",
+              format: "Peppol BIS Billing",
+              specification: "Peppol BIS Billing",
+              implementationStatus: "IDENTIFIED_NOT_IMPLEMENTED",
+              evidence: ["profile_id=peppol"],
+            },
+            {
+              syntax: "UBL",
+              format: "UBL XML",
+              implementationStatus: "IDENTIFIED_SUPPORTED",
+              evidence: ["UBL root recognized"],
+            },
+          ],
+        },
+      },
+    });
+    render(<ConversionWorkspace />);
+
+    await submitInvoice();
+
+    expect(await screen.findByText("validation.profileAmbiguous")).toBeInTheDocument();
+    expect(screen.getByText(/Peppol BIS Billing/)).toBeInTheDocument();
+    expect(screen.getByText(/UBL XML/)).toBeInTheDocument();
   });
 
   it("shows an invalid-response error when no invoice was parsed", async () => {

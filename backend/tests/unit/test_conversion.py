@@ -74,6 +74,8 @@ def test_ubl_conversion_and_pdf() -> None:
         assert body["detection"]["hybrid_pdf"] is False
         assert body["detection"]["embedded_xml_detected"] is False
         assert body["detection"]["syntax"] == "UBL"
+        assert body["detection"]["profile_resolution"]["status"] == "GENERIC_SYNTAX"
+        assert body["detection"]["profile_resolution"]["document_type"] == "Invoice"
         assert body["detection"]["capability_status"] == "PARSING_AND_PDF_TESTED"
         assert body["detection"]["validation_level"] == "XSD_VALIDATED"
         assert (
@@ -84,6 +86,12 @@ def test_ubl_conversion_and_pdf() -> None:
         assert body["invoice"]["lines"][0]["description"] == "Consulting service"
         assert body["validation_status"] == "validation_failed"
         assert body["findings"][0]["code"] == "VALIDATION_EXECUTED"
+        session_response = client.get(f"/api/conversions/{body['session_id']}")
+        assert session_response.status_code == 200
+        assert (
+            session_response.json()["detection"]["profile_resolution"]["status"]
+            == "GENERIC_SYNTAX"
+        )
 
         pdf_response = client.post(
             f"/api/conversions/{body['session_id']}/pdf",
@@ -118,6 +126,10 @@ def test_malformed_xml_is_parsing_failed() -> None:
         )
         assert response.status_code == 200
         assert response.json()["validation_status"] == "parsing_failed"
+        assert (
+            response.json()["detection"]["profile_resolution"]["status"]
+            == "UNRECOGNIZED"
+        )
 
 
 def test_conversion_dispatches_registered_cii_and_national_adapters() -> None:

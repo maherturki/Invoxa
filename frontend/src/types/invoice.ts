@@ -17,6 +17,48 @@ export type ValidationCapability =
   | "CODE_LIST_VALIDATION_AVAILABLE"
   | "PROFILE_VALIDATION_AVAILABLE";
 
+export type ProfileResolutionStatus =
+  | "IDENTIFIED_SUPPORTED"
+  | "IDENTIFIED_NOT_IMPLEMENTED"
+  | "AMBIGUOUS"
+  | "UNSUPPORTED_VERSION"
+  | "GENERIC_SYNTAX"
+  | "UNKNOWN_PROFILE"
+  | "UNRECOGNIZED";
+
+export interface ProfileCandidate {
+  syntax: string;
+  format?: string;
+  country?: string;
+  specification?: string;
+  profile?: string;
+  version?: string;
+  documentType?: string;
+  implementationStatus:
+    | "IDENTIFIED_SUPPORTED"
+    | "IDENTIFIED_NOT_IMPLEMENTED"
+    | "UNSUPPORTED_VERSION";
+  evidence: string[];
+  reason?: string;
+}
+
+export interface ProfileResolution {
+  status: ProfileResolutionStatus;
+  syntax: string;
+  format?: string;
+  country?: string;
+  specification?: string;
+  profile?: string;
+  version?: string;
+  documentType?: string;
+  selectedProfile?: ProfileCandidate;
+  candidates: ProfileCandidate[];
+  identifiers: Record<string, string>;
+  confidence: "high" | "medium" | "low";
+  evidence: string[];
+  reason?: string;
+}
+
 export interface Party {
   name?: string;
   address?: string[];
@@ -121,6 +163,7 @@ export interface DetectionResult {
   validationLevel: ValidationLevel;
   validationCapability: ValidationCapability;
   parserAdapter: string | null;
+  profileResolution: ProfileResolution;
   processing: "success" | "warning" | "failed";
   validation: ValidationStatus;
   warnings: string[];
