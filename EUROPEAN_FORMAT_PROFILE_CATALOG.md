@@ -30,7 +30,7 @@
 | NLCIUS/SI-UBL | Netherlands | UBL 2.1 profile | PARTIALLY_SUPPORTED | SI-UBL 2.0.3.14; CII 1.0.3.14; G-account UBL only |
 | KSeF FA(3) | Poland | National XML | IMPLEMENTED WITH LIMITATIONS | Parsing and official 1-0E XSD validation; business rules/code lists/submission unsupported |
 | OIOUBL/Danish Peppol CIUS | Denmark | UBL; separate OIOUBL production profile | BLOCKED | OIOUBL 2.1 remains production; official package unreachable, exact commit/license/fixtures unverified |
-| EHF | Norway | Peppol BIS/UBL | UNSUPPORTED | Exact national package and fixture |
+| EHF | Norway | Peppol BIS/UBL | DOCUMENTED ONLY | EHF is UBL/Peppol-based; exact national package and fixture unverified |
 | Finvoice/TEAPPSXML | Finland | National XML | UNSUPPORTED | Exact package and license |
 | Svefaktura | Sweden | National/legacy XML | UNSUPPORTED | Current applicability unknown |
 | CIUS-PT | Portugal | UBL 2.1 EN 16931 CIUS | UNSUPPORTED | Official release/artifacts/fixtures unknown |

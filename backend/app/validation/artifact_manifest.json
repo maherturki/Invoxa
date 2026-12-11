@@ -2,6 +2,19 @@
   "manifest_version": "1.0",
   "blocked_releases": [
     {
+      "id": "ehf-current",
+      "standard": "EHF Post-Award",
+      "specification_release": "UNKNOWN_CURRENT",
+      "source_tag": null,
+      "source_commit": null,
+      "status": "SOURCE_UNVERIFIED",
+      "license_status": "LICENSE_REVIEW_REQUIRED",
+      "commercial_use_status": "UNKNOWN",
+      "redistribution_status": "LICENSE_REVIEW_REQUIRED",
+      "block_reason": "No exact current EHF release, profile identifier, redistribution-cleared XSD/Schematron package or official fixture was established. EHF is not a separate UBL/CII syntax.",
+      "verification_date": "2026-12-11"
+    },
+    {
       "id": "oioubl-2.1-production",
       "standard": "OIOUBL 2.1",
       "specification_release": "2.1",

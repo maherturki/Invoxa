@@ -20,6 +20,8 @@
   established.
 - Denmark OIOUBL 2.1 remains unsupported because the authoritative production
   package could not be reached, pinned or checksum-verified.
+- Norway EHF remains documentation-only; no independent EHF validation stage
+  was added because it is UBL/Peppol-based and no cleared national artifact was established.
 - Peppol 3.1.0 profile rules are blocked until license/redistribution and an
   official artifact package are established.
 

@@ -51,7 +51,7 @@ establish that INVOXA supports a country or legal regime.
 |---|---|---|---|---|---|---|
 | Iceland | IS | EEA/EFTA | EN 16931; Peppol; Icelandic tax-platform rules unknown | Iceland Revenue and Customs | NOT RESEARCHED FOR IMPLEMENTATION | [EC e-invoicing](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467108000/eInvoicing) |
 | Liechtenstein | LI | EEA/EFTA | EN 16931; Swiss/European exchange rules unknown | Tax administration | NOT RESEARCHED FOR IMPLEMENTATION | Official authority source to be confirmed |
-| Norway | NO | EEA/EFTA | Peppol BIS; EHF | DFØ; Norwegian Tax Administration | NOT IMPLEMENTED | [DFØ](https://www.dfo.no/) |
+| Norway | NO | EEA/EFTA | Peppol BIS; EHF | DFØ; Norwegian Tax Administration | DOCUMENTED ONLY; EHF is UBL/Peppol-based, no independent artifact stage | [DFØ](https://www.dfo.no/) |
 | Switzerland | CH | EFTA/non-EU | Swiss QR-bill; EN 16931/Peppol market use; ZUGFeRD | Swiss federal tax/customs authorities | NOT IMPLEMENTED | [Federal Administration](https://www.admin.ch/) |
 | United Kingdom | GB | Non-EU/EEA | EN 16931 market use; Peppol M11A historically; UK-specific VAT reporting | HMRC | NOT IMPLEMENTED | [HMRC](https://www.gov.uk/government/organisations/hm-revenue-customs) |
 | Albania | AL | Candidate | National platform and format status unknown | Tax administration | NOT RESEARCHED | Official authority source required |
