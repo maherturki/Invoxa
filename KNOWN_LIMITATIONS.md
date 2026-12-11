@@ -24,6 +24,8 @@
   was added because it is UBL/Peppol-based and no cleared national artifact was established.
 - Finnish Finvoice 3.0 and TEAPPSXML 3.0 remain blocked because exact
   redistributable XSD/fixture/license evidence was not established.
+- Sweden uses Peppol BIS as the current applicable implementation; Svefaktura
+  1.0 remains legacy/documented only and is not a separate runtime format.
 - Peppol 3.1.0 profile rules are blocked until license/redistribution and an
   official artifact package are established.
 

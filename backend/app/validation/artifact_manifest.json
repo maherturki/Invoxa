@@ -2,6 +2,19 @@
   "manifest_version": "1.0",
   "blocked_releases": [
     {
+      "id": "svefaktura-1.0-legacy",
+      "standard": "Svefaktura 1.0",
+      "specification_release": "1.0",
+      "source_tag": null,
+      "source_commit": null,
+      "status": "DEPRECATED",
+      "license_status": "LICENSE_REVIEW_REQUIRED",
+      "commercial_use_status": "UNKNOWN",
+      "redistribution_status": "LICENSE_REVIEW_REQUIRED",
+      "block_reason": "Svefaktura 1.0 is legacy-only for this assessment; no authoritative current XSD, fixture, license or redistribution evidence was established.",
+      "verification_date": "2026-12-11"
+    },
+    {
       "id": "finvoice-3.0",
       "standard": "Finvoice 3.0",
       "specification_release": "3.0",

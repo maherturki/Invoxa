@@ -32,7 +32,7 @@
 | OIOUBL/Danish Peppol CIUS | Denmark | UBL; separate OIOUBL production profile | BLOCKED | OIOUBL 2.1 remains production; official package unreachable, exact commit/license/fixtures unverified |
 | EHF | Norway | Peppol BIS/UBL | DOCUMENTED ONLY | EHF is UBL/Peppol-based; exact national package and fixture unverified |
 | Finvoice/TEAPPSXML | Finland | Two distinct national XML formats | BLOCKED | Finvoice 3.0 and TEAPPSXML 3.0 documented; exact pinned licensed runtime packages unavailable |
-| Svefaktura | Sweden | National/legacy XML | UNSUPPORTED | Current applicability unknown |
+| Svefaktura | Sweden | Legacy XML | LEGACY/DOCUMENTED ONLY | Svefaktura 1.0 is not current; official package/fixtures unverified |
 | CIUS-PT | Portugal | UBL 2.1 EN 16931 CIUS | UNSUPPORTED | Official release/artifacts/fixtures unknown |
 | ISDOC | Czechia | ISDOC XML | UNSUPPORTED | Exact XSD/license/parser scope |
 | e-SLOG | Slovenia | UBL/national profile | UNSUPPORTED | Exact release/package |

@@ -34,6 +34,7 @@ support boundaries.
 | OIOUBL/Danish Peppol CIUS | Denmark | OIOUBL 2.1 production; Danish Peppol CIUS 1.17.1 | OIOUBL package unreachable/license unverified | Unavailable |
 | EHF | Norway | UNKNOWN_CURRENT | Package/provenance unknown; generic UBL/Peppol only | Unavailable |
 | Finvoice/TEAPPSXML | Finland | Finvoice 3.0; TEAPPSXML 3.0 | Public documentation/mapping; exact pinned package/license/fixture evidence unavailable | Unavailable |
+| Svefaktura 1.0 | Sweden | Legacy 1.0 | Official package/fixture/license unverified; not current | Legacy-only/Unavailable |
 | CIUS-PT | Portugal | UNKNOWN_CURRENT | Official release/artifacts/fixtures unverified | Not bundled |
 | ISDOC | Czechia | 6.0.2 archive | Redistribution review required | Unavailable |
 | e-SLOG | Slovenia | 2.0 identified | Exact archive/license unknown | Unavailable |
