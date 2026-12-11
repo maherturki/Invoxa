@@ -2,6 +2,32 @@
   "manifest_version": "1.0",
   "blocked_releases": [
     {
+      "id": "finvoice-3.0",
+      "standard": "Finvoice 3.0",
+      "specification_release": "3.0",
+      "source_tag": null,
+      "source_commit": null,
+      "status": "SOURCE_UNVERIFIED",
+      "license_status": "LICENSE_REVIEW_REQUIRED",
+      "commercial_use_status": "UNKNOWN",
+      "redistribution_status": "LICENSE_REVIEW_REQUIRED",
+      "block_reason": "Finance Finland provides the current Finvoice 3.0 documentation and mapping, but no pinned redistributable XSD/package, checksum, repository tag or official licensed fixture was established.",
+      "verification_date": "2026-12-11"
+    },
+    {
+      "id": "teappsxml-3.0",
+      "standard": "TEAPPSXML 3.0",
+      "specification_release": "3.0",
+      "source_tag": null,
+      "source_commit": null,
+      "status": "SOURCE_UNVERIFIED",
+      "license_status": "LICENSE_REVIEW_REQUIRED",
+      "commercial_use_status": "UNKNOWN",
+      "redistribution_status": "LICENSE_REVIEW_REQUIRED",
+      "block_reason": "Tieto publishes TEAPPSXML 3.0 documentation and an XSD link, but no exact source commit, checksum, license/redistribution notice or official fixture package was established.",
+      "verification_date": "2026-12-11"
+    },
+    {
       "id": "ehf-current",
       "standard": "EHF Post-Award",
       "specification_release": "UNKNOWN_CURRENT",

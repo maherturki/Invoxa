@@ -31,7 +31,7 @@
 | KSeF FA(3) | Poland | National XML | IMPLEMENTED WITH LIMITATIONS | Parsing and official 1-0E XSD validation; business rules/code lists/submission unsupported |
 | OIOUBL/Danish Peppol CIUS | Denmark | UBL; separate OIOUBL production profile | BLOCKED | OIOUBL 2.1 remains production; official package unreachable, exact commit/license/fixtures unverified |
 | EHF | Norway | Peppol BIS/UBL | DOCUMENTED ONLY | EHF is UBL/Peppol-based; exact national package and fixture unverified |
-| Finvoice/TEAPPSXML | Finland | National XML | UNSUPPORTED | Exact package and license |
+| Finvoice/TEAPPSXML | Finland | Two distinct national XML formats | BLOCKED | Finvoice 3.0 and TEAPPSXML 3.0 documented; exact pinned licensed runtime packages unavailable |
 | Svefaktura | Sweden | National/legacy XML | UNSUPPORTED | Current applicability unknown |
 | CIUS-PT | Portugal | UBL 2.1 EN 16931 CIUS | UNSUPPORTED | Official release/artifacts/fixtures unknown |
 | ISDOC | Czechia | ISDOC XML | UNSUPPORTED | Exact XSD/license/parser scope |
