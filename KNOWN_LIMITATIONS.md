@@ -18,6 +18,8 @@
   verification and FACe submission remain unsupported.
 - CIUS-PT remains unsupported; no authoritative current artifact package was
   established.
+- Denmark OIOUBL 2.1 remains unsupported because the authoritative production
+  package could not be reached, pinned or checksum-verified.
 - Peppol 3.1.0 profile rules are blocked until license/redistribution and an
   official artifact package are established.
 

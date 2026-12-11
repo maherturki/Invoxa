@@ -31,7 +31,7 @@ support boundaries.
 | Facturae | Spain | 3.2.x namespace seen; exact release unverified | Official package download/license unverified | Unavailable |
 | NLCIUS/SI-UBL | Netherlands | 2026-11-27 | Pinned MIT/Apache-derived package verified | CLEARED |
 | KSeF FA(3) 1-0E | Poland | API tag `2.11.0`, commit `2db2e8a6...` | MIT, XSD and dependencies pinned | CLEARED |
-| OIOUBL/Danish Peppol CIUS | Denmark | OIOUBL unknown; Peppol CIUS 1.17.1 | Package/license review required | Unavailable |
+| OIOUBL/Danish Peppol CIUS | Denmark | OIOUBL 2.1 production; Danish Peppol CIUS 1.17.1 | OIOUBL package unreachable/license unverified | Unavailable |
 | EHF | Norway | Unknown | Package/provenance unknown | Unavailable |
 | Finvoice/TEAPPSXML | Finland | Finvoice 3.0 | Public materials; exact machine-readable package/license unknown | Unavailable |
 | CIUS-PT | Portugal | UNKNOWN_CURRENT | Official release/artifacts/fixtures unverified | Not bundled |
