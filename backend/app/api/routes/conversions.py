@@ -14,6 +14,7 @@ from app.detection.detector import detect_invoice, parse_xml_secure
 from app.formats.base import InvoiceParser
 from app.formats.cii import parse_cii
 from app.formats.ebinterface import parse_ebinterface
+from app.formats.eslog import parse_eslog
 from app.formats.fatturapa import parse_fatturapa
 from app.formats.isdoc import parse_isdoc
 from app.formats.ksef import parse_ksef
@@ -29,6 +30,7 @@ PARSER_ADAPTERS: dict[str, InvoiceParser] = {
     "cii": parse_cii,
     "fatturapa": parse_fatturapa,
     "ksef": parse_ksef,
+    "eslog": parse_eslog,
     "isdoc": parse_isdoc,
     "ebinterface": parse_ebinterface,
 }

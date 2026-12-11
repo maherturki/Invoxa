@@ -9,6 +9,7 @@ from pypdf.generic import ArrayObject, NameObject
 from app.detection.detector import detect_invoice, parse_xml_secure
 from app.formats.cii import parse_cii
 from app.formats.ebinterface import parse_ebinterface
+from app.formats.eslog import parse_eslog
 from app.formats.fatturapa import parse_fatturapa
 from app.formats.isdoc import parse_isdoc
 from app.formats.ksef import parse_ksef
@@ -575,6 +576,29 @@ def test_isdoc_602_synthetic_invoice_is_detected_and_parsed() -> None:
     assert len(invoice.lines) == 1
     assert invoice.lines[0].description == "Testovací položka"
     assert invoice.totals.amount_due == Decimal("121.00")
+
+
+def test_eslog_20_synthetic_invoice_is_detected_and_parsed() -> None:
+    fixture = (
+        Path(__file__).parent.parent
+        / "fixtures"
+        / "synthetic"
+        / "eslog"
+        / "e-SLOG-2.0-synthetic-invoice.xml"
+    ).read_bytes()
+    detection, xml = detect_invoice(fixture)
+    invoice = parse_eslog(parse_xml_secure(xml))
+
+    assert detection.country == "Slovenia"
+    assert detection.syntax == "e-SLOG"
+    assert detection.version == "2.0"
+    assert detection.profile == "urn:eslog:2.00"
+    assert invoice.invoice_number == "ESLOG-SYNTH-1"
+    assert invoice.seller.name == "Testni dobavitelj d.o.o."
+    assert invoice.buyer.name == "Testni kupec d.o.o."
+    assert len(invoice.lines) == 1
+    assert invoice.lines[0].description == "Testni artikel"
+    assert invoice.totals.amount_due == Decimal("250.00")
 
 
 def test_ksef_fa3_official_positive_fixture_is_detected_and_parsed() -> None:

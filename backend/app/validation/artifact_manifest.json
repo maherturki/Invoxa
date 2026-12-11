@@ -2,6 +2,19 @@
   "manifest_version": "1.0",
   "blocked_releases": [
     {
+      "id": "eslog-2.0",
+      "standard": "e-SLOG 2.0",
+      "specification_release": "2.0",
+      "source_tag": null,
+      "source_commit": null,
+      "status": "LICENSE_REVIEW_REQUIRED",
+      "license_status": "LICENSE_REVIEW_REQUIRED",
+      "commercial_use_status": "UNKNOWN",
+      "redistribution_status": "LICENSE_REVIEW_REQUIRED",
+      "block_reason": "Official e-SLOG 2.0 invoice and envelope packages were identified, but no clear redistribution license or fixture license was established for runtime artifact bundling.",
+      "verification_date": "2026-12-11"
+    },
+    {
       "id": "svefaktura-1.0-legacy",
       "standard": "Svefaktura 1.0",
       "specification_release": "1.0",

@@ -887,6 +887,7 @@ def validate_invoice(
         "nlcius-cii": "1.0.3.14",
         "ksef-fa3": "1-0E",
         "isdoc": "6.0.2",
+        "eslog": "2.0",
     }
     findings_errors: list[ValidationFinding] = []
     findings_warnings: list[ValidationFinding] = []
@@ -922,6 +923,11 @@ def validate_invoice(
     isdoc_signature_status: StageStatus = "NOT_RUN"
     isdoc_signature_present: bool | None = None
     isdoc_block_reason: str | None = None
+    eslog_status: StageStatus = "NOT_RUN"
+    eslog_version: str | None = None
+    eslog_xsd_status: StageStatus = "NOT_RUN"
+    eslog_signature_status: StageStatus = "NOT_RUN"
+    eslog_block_reason: str | None = None
     facturae_status: StageStatus = "NOT_RUN"
     facturae_version: str | None = None
     facturae_validation_status: StageStatus = "NOT_RUN"
@@ -990,6 +996,11 @@ def validate_invoice(
             isdoc_signature_status="NOT_RUN",
             isdoc_signature_present=None,
             isdoc_block_reason=None,
+            eslog_status="NOT_RUN",
+            eslog_version=None,
+            eslog_xsd_status="NOT_RUN",
+            eslog_signature_status="NOT_RUN",
+            eslog_block_reason=None,
             facturae_status="NOT_RUN",
             facturae_version=None,
             facturae_validation_status="NOT_RUN",
@@ -1277,6 +1288,21 @@ def validate_invoice(
             profile_status = "UNSUPPORTED"
         else:
             profile_status = "NOT_APPLICABLE"
+    elif detection.syntax == "e-SLOG":
+        eslog_status = "PASSED"
+        eslog_version = "2.0"
+        eslog_xsd_status = "UNSUPPORTED"
+        eslog_signature_status = "NOT_RUN"
+        eslog_block_reason = (
+            "e-SLOG 2.0 XSD and envelope validation are blocked because no "
+            "redistribution-cleared artifact package was registered."
+        )
+        xsd_status = "UNSUPPORTED"
+        en_status = "NOT_APPLICABLE"
+        code_status = "NOT_APPLICABLE"
+        en_findings = []
+        profile_status = "UNSUPPORTED"
+        peppol_status = "NOT_APPLICABLE"
     elif detection.syntax == "ISDOC":
         isdoc_status = "NOT_RUN"
         isdoc_version = detection.version
@@ -1379,7 +1405,9 @@ def validate_invoice(
         else:
             findings_info.append(finding)
 
-    if isdoc_status == "PASSED":
+    if eslog_status == "PASSED":
+        overall: OverallStatus = "PARTIALLY_VALIDATED"
+    elif isdoc_status == "PASSED":
         overall: OverallStatus = "PASSED"
     elif ksef_status == "PASSED":
         overall: OverallStatus = "PASSED"
@@ -1461,6 +1489,11 @@ def validate_invoice(
         isdoc_signature_status=isdoc_signature_status,
         isdoc_signature_present=isdoc_signature_present,
         isdoc_block_reason=isdoc_block_reason,
+        eslog_status=eslog_status,
+        eslog_version=eslog_version,
+        eslog_xsd_status=eslog_xsd_status,
+        eslog_signature_status=eslog_signature_status,
+        eslog_block_reason=eslog_block_reason,
         facturae_status=facturae_status,
         facturae_version=facturae_version,
         facturae_validation_status=facturae_validation_status,

@@ -189,6 +189,11 @@ export interface ValidationResult {
   isdocSignatureStatus: ValidationStageStatus;
   isdocSignaturePresent?: boolean;
   isdocBlockReason?: string;
+  eslogStatus: ValidationStageStatus;
+  eslogVersion?: string;
+  eslogXsdStatus: ValidationStageStatus;
+  eslogSignatureStatus: ValidationStageStatus;
+  eslogBlockReason?: string;
   ksefStatus: ValidationStageStatus;
   ksefVersion?: string;
   ksefSchemaStatus: ValidationStageStatus;

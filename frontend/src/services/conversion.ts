@@ -186,6 +186,11 @@ interface RawValidationResult {
   isdoc_signature_status: ValidationResult["isdocSignatureStatus"];
   isdoc_signature_present?: boolean | null;
   isdoc_block_reason?: string | null;
+  eslog_status: ValidationResult["eslogStatus"];
+  eslog_version?: string | null;
+  eslog_xsd_status: ValidationResult["eslogXsdStatus"];
+  eslog_signature_status: ValidationResult["eslogSignatureStatus"];
+  eslog_block_reason?: string | null;
   ksef_status: ValidationResult["ksefStatus"];
   ksef_version?: string | null;
   ksef_schema_status: ValidationResult["ksefSchemaStatus"];
@@ -480,6 +485,11 @@ function normalizeValidation(
     isdocSignatureStatus: raw.isdoc_signature_status,
     isdocSignaturePresent: raw.isdoc_signature_present ?? undefined,
     isdocBlockReason: raw.isdoc_block_reason || undefined,
+    eslogStatus: raw.eslog_status,
+    eslogVersion: raw.eslog_version || undefined,
+    eslogXsdStatus: raw.eslog_xsd_status,
+    eslogSignatureStatus: raw.eslog_signature_status,
+    eslogBlockReason: raw.eslog_block_reason || undefined,
     ksefStatus: raw.ksef_status,
     ksefVersion: raw.ksef_version || undefined,
     ksefSchemaStatus: raw.ksef_schema_status,

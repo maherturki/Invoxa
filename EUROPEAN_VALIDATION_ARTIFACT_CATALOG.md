@@ -37,7 +37,7 @@ support boundaries.
 | Svefaktura 1.0 | Sweden | Legacy 1.0 | Official package/fixture/license unverified; not current | Legacy-only/Unavailable |
 | CIUS-PT | Portugal | UNKNOWN_CURRENT | Official release/artifacts/fixtures unverified | Not bundled |
 | ISDOC | Czechia | 6.0.2 archive, commit `b5863461...` | Permissive ISDOC distribution notice; XMLDSIG W3C notice separately recorded | XSD/Schematron bundled; only XSD is runtime-executed |
-| e-SLOG | Slovenia | 2.0 identified | Exact archive/license unknown | Unavailable |
+| e-SLOG | Slovenia | 2.0 (August 2020 invoice package) | Official package identified; redistribution/license and fixture clearance incomplete | Parser implemented; XSD blocked |
 | HR CIUS/eRačun | Croatia | Unknown | Exact package unknown | Unavailable |
 | RO_CIUS/RO e-Factura | Romania | Unknown | Exact package unknown | Unavailable |
 

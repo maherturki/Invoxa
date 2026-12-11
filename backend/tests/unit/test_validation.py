@@ -525,6 +525,24 @@ def test_isdoc_synthetic_invoice_passes_official_xsd() -> None:
     assert result.xsd_status == "PASSED"
 
 
+def test_eslog_synthetic_invoice_is_parsed_but_xsd_is_blocked() -> None:
+    data = (
+        FIXTURES.parent
+        / "synthetic"
+        / "eslog"
+        / "e-SLOG-2.0-synthetic-invoice.xml"
+    ).read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.country == "Slovenia"
+    assert detection.syntax == "e-SLOG"
+    assert result.eslog_status == "PASSED"
+    assert result.eslog_version == "2.0"
+    assert result.eslog_xsd_status == "UNSUPPORTED"
+    assert result.overall_status == "PARTIALLY_VALIDATED"
+
+
 def test_isdoc_synthetic_credit_note_passes_official_xsd() -> None:
     data = (
         FIXTURES.parent

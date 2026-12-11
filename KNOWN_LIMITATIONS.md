@@ -28,6 +28,8 @@
   1.0 remains legacy/documented only and is not a separate runtime format.
 - ISDOC 6.0.2 parsing and XSD validation are implemented; Schematron execution,
   cryptographic signature verification and ISDOC.PDF extraction are unsupported.
+- Slovenia e-SLOG 2.0 parsing is implemented, but its invoice/envelope XSD,
+  signature verification and national validation remain blocked by artifact license evidence.
 - Peppol 3.1.0 profile rules are blocked until license/redistribution and an
   official artifact package are established.
 

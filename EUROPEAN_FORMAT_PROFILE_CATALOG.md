@@ -35,7 +35,7 @@
 | Svefaktura | Sweden | Legacy XML | LEGACY/DOCUMENTED ONLY | Svefaktura 1.0 is not current; official package/fixtures unverified |
 | CIUS-PT | Portugal | UBL 2.1 EN 16931 CIUS | UNSUPPORTED | Official release/artifacts/fixtures unknown |
 | ISDOC | Czechia | ISDOC XML | IMPLEMENTED WITH LIMITATIONS | 6.0.2 detection/parser/XSD; Schematron/signature/PDF hybrid limited |
-| e-SLOG | Slovenia | UBL/national profile | UNSUPPORTED | Exact release/package |
+| e-SLOG | Slovenia | e-SLOG EDIFACT-like XML | IMPLEMENTED WITH LIMITATIONS | 2.0 detection/parser; XSD/envelope/license blocked |
 | Croatian eRačun/HR CIUS | Croatia | UBL/CII under platform policy | UNSUPPORTED | Exact national CIUS package |
 | RO_CIUS/RO e-Factura | Romania | UBL 2.1 | UNSUPPORTED | Exact machine-readable package |
 | UBL-TR/e-Fatura | Turkey | UBL 2.1 variant | UNSUPPORTED | Tax authority package and document scope |

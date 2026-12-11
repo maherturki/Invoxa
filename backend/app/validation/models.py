@@ -77,6 +77,11 @@ class ValidationResult(BaseModel):
     isdoc_signature_status: StageStatus = "NOT_RUN"
     isdoc_signature_present: bool | None = None
     isdoc_block_reason: str | None = None
+    eslog_status: StageStatus = "NOT_RUN"
+    eslog_version: str | None = None
+    eslog_xsd_status: StageStatus = "NOT_RUN"
+    eslog_signature_status: StageStatus = "NOT_RUN"
+    eslog_block_reason: str | None = None
     code_list_status: StageStatus
     profile_status: StageStatus
     detected_syntax: str | None = None
