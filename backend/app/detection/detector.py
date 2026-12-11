@@ -37,6 +37,7 @@ XRECHNUNG_3_CVD_ID = (
 FATTURAPA_NAMESPACE = "http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2"
 EBINTERFACE_NAMESPACE_PREFIX = "http://www.ebinterface.at/schema/"
 FACTURAE_NAMESPACE_PREFIX = "http://www.facturae.es/Facturae/"
+ISDOC_NAMESPACE = "http://isdoc.cz/namespace/2013"
 KSEF_FA3_NAMESPACE = "http://crd.gov.pl/wzor/2025/06/25/13775/"
 NLCIUS_CIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
 NLCIUS_GACCOUNT_ID = (
@@ -768,6 +769,32 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
         detection = _detect_ubl(root, hybrid_pdf=hybrid_pdf, reasons=reasons)
     elif root_name in CII_ROOTS:
         detection = _detect_cii(root, hybrid_pdf=hybrid_pdf, reasons=reasons)
+    elif root_name == "Invoice" and namespace == ISDOC_NAMESPACE:
+        entry = _registry_entry("ISDOC")
+        version = root.get("version")
+        known_version = version == "6.0.2"
+        detection = _detection(
+            country="Czech Republic",
+            syntax="ISDOC",
+            format_name="ISDOC",
+            specification="ISDOC",
+            profile=namespace,
+            version=version,
+            reasons=reasons
+            + (
+                ["Exact ISDOC 6.0.2 namespace and root recognized"]
+                if known_version
+                else ["ISDOC namespace recognized but version is unsupported"]
+            ),
+            confidence="high",
+            recognized_syntax=known_version,
+            hybrid_pdf=False,
+            parser_adapter=entry.parser_adapter if known_version else None,
+            capability_status="PARTIALLY_SUPPORTED" if known_version else "NOT_SUPPORTED",
+            identified_specification=known_version,
+            identified_profile=known_version,
+        )
+        detection.profile = namespace
     elif root_name == "Faktura" and namespace == KSEF_FA3_NAMESPACE:
         entry = _registry_entry("KSeF FA(3)")
         header = _direct_child(root, "Naglowek")

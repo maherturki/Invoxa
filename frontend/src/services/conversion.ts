@@ -180,6 +180,12 @@ interface RawValidationResult {
   facturae_validation_status: ValidationResult["facturaeValidationStatus"];
   facturae_signature_status: ValidationResult["facturaeSignatureStatus"];
   facturae_block_reason?: string | null;
+  isdoc_status: ValidationResult["isdocStatus"];
+  isdoc_version?: string | null;
+  isdoc_document_type?: string | null;
+  isdoc_signature_status: ValidationResult["isdocSignatureStatus"];
+  isdoc_signature_present?: boolean | null;
+  isdoc_block_reason?: string | null;
   ksef_status: ValidationResult["ksefStatus"];
   ksef_version?: string | null;
   ksef_schema_status: ValidationResult["ksefSchemaStatus"];
@@ -468,6 +474,12 @@ function normalizeValidation(
     facturaeValidationStatus: raw.facturae_validation_status,
     facturaeSignatureStatus: raw.facturae_signature_status,
     facturaeBlockReason: raw.facturae_block_reason || undefined,
+    isdocStatus: raw.isdoc_status,
+    isdocVersion: raw.isdoc_version || undefined,
+    isdocDocumentType: raw.isdoc_document_type || undefined,
+    isdocSignatureStatus: raw.isdoc_signature_status,
+    isdocSignaturePresent: raw.isdoc_signature_present ?? undefined,
+    isdocBlockReason: raw.isdoc_block_reason || undefined,
     ksefStatus: raw.ksef_status,
     ksefVersion: raw.ksef_version || undefined,
     ksefSchemaStatus: raw.ksef_schema_status,

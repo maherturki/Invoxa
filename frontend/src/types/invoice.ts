@@ -183,6 +183,12 @@ export interface ValidationResult {
   facturaeValidationStatus: ValidationStageStatus;
   facturaeSignatureStatus: ValidationStageStatus;
   facturaeBlockReason?: string;
+  isdocStatus: ValidationStageStatus;
+  isdocVersion?: string;
+  isdocDocumentType?: string;
+  isdocSignatureStatus: ValidationStageStatus;
+  isdocSignaturePresent?: boolean;
+  isdocBlockReason?: string;
   ksefStatus: ValidationStageStatus;
   ksefVersion?: string;
   ksefSchemaStatus: ValidationStageStatus;

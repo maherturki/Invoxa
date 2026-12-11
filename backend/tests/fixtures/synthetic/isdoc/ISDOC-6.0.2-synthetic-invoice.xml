@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="http://isdoc.cz/namespace/2013" version="6.0.2">
+  <DocumentType>1</DocumentType>
+  <ID>ISDOC-SYNTH-1</ID>
+  <UUID>11111111-1111-1111-1111-111111111111</UUID>
+  <IssueDate>2026-12-11</IssueDate>
+  <VATApplicable>true</VATApplicable>
+  <ElectronicPossibilityAgreementReference>AGREEMENT-1</ElectronicPossibilityAgreementReference>
+  <LocalCurrencyCode>CZK</LocalCurrencyCode>
+  <CurrRate>1</CurrRate>
+  <RefCurrRate>1</RefCurrRate>
+  <AccountingSupplierParty>
+    <Party>
+      <PartyIdentification><ID>12345678</ID></PartyIdentification>
+      <PartyName><Name>Dodavatel s.r.o.</Name></PartyName>
+      <PostalAddress>
+        <StreetName>Ulice 1</StreetName>
+        <BuildingNumber>10</BuildingNumber>
+        <CityName>Praha</CityName>
+        <PostalZone>11000</PostalZone>
+        <Country><IdentificationCode>CZ</IdentificationCode><Name>Czech Republic</Name></Country>
+      </PostalAddress>
+    </Party>
+  </AccountingSupplierParty>
+  <AccountingCustomerParty>
+    <Party>
+      <PartyIdentification><ID>87654321</ID></PartyIdentification>
+      <PartyName><Name>Odběratel s.r.o.</Name></PartyName>
+      <PostalAddress>
+        <StreetName>Ulice 2</StreetName>
+        <BuildingNumber>20</BuildingNumber>
+        <CityName>Brno</CityName>
+        <PostalZone>60200</PostalZone>
+        <Country><IdentificationCode>CZ</IdentificationCode><Name>Czech Republic</Name></Country>
+      </PostalAddress>
+    </Party>
+  </AccountingCustomerParty>
+  <InvoiceLines>
+    <InvoiceLine>
+      <ID>1</ID>
+      <InvoicedQuantity>1</InvoicedQuantity>
+      <LineExtensionAmount>100.00</LineExtensionAmount>
+      <LineExtensionAmountTaxInclusive>121.00</LineExtensionAmountTaxInclusive>
+      <LineExtensionTaxAmount>21.00</LineExtensionTaxAmount>
+      <UnitPrice>100.00</UnitPrice>
+      <UnitPriceTaxInclusive>121.00</UnitPriceTaxInclusive>
+      <ClassifiedTaxCategory>
+        <Percent>21</Percent>
+        <VATCalculationMethod>0</VATCalculationMethod>
+      </ClassifiedTaxCategory>
+      <Item><Description>Testovací položka</Description><SellersItemIdentification><ID>ITEM-1</ID></SellersItemIdentification></Item>
+    </InvoiceLine>
+  </InvoiceLines>
+  <TaxTotal>
+    <TaxSubTotal>
+      <TaxableAmount>100.00</TaxableAmount>
+      <TaxAmount>21.00</TaxAmount>
+      <TaxInclusiveAmount>121.00</TaxInclusiveAmount>
+      <AlreadyClaimedTaxableAmount>0.00</AlreadyClaimedTaxableAmount>
+      <AlreadyClaimedTaxAmount>0.00</AlreadyClaimedTaxAmount>
+      <AlreadyClaimedTaxInclusiveAmount>0.00</AlreadyClaimedTaxInclusiveAmount>
+      <DifferenceTaxableAmount>100.00</DifferenceTaxableAmount>
+      <DifferenceTaxAmount>21.00</DifferenceTaxAmount>
+      <DifferenceTaxInclusiveAmount>121.00</DifferenceTaxInclusiveAmount>
+      <TaxCategory>
+        <Percent>21</Percent>
+      </TaxCategory>
+    </TaxSubTotal>
+    <TaxAmount>21.00</TaxAmount>
+  </TaxTotal>
+  <LegalMonetaryTotal>
+    <TaxExclusiveAmount>100.00</TaxExclusiveAmount>
+    <TaxInclusiveAmount>121.00</TaxInclusiveAmount>
+    <AlreadyClaimedTaxExclusiveAmount>0.00</AlreadyClaimedTaxExclusiveAmount>
+    <AlreadyClaimedTaxInclusiveAmount>0.00</AlreadyClaimedTaxInclusiveAmount>
+    <DifferenceTaxExclusiveAmount>100.00</DifferenceTaxExclusiveAmount>
+    <DifferenceTaxInclusiveAmount>121.00</DifferenceTaxInclusiveAmount>
+    <PaidDepositsAmount>0.00</PaidDepositsAmount>
+    <PayableAmount>121.00</PayableAmount>
+  </LegalMonetaryTotal>
+</Invoice>

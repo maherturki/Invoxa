@@ -6,6 +6,7 @@ from app.validation.manifest import (
     ArtifactManifestError,
     load_manifest,
     select_validation_release,
+    verify_artifact,
     verify_artifact_path,
 )
 
@@ -98,3 +99,13 @@ def test_peppol_3_1_0_is_recorded_as_blocked() -> None:
     assert peppol["source_tag"] == "3.1.0"
     assert peppol["status"] == "LICENSE_REVIEW_REQUIRED"
     assert peppol["redistribution_status"] == "LICENSE_REVIEW_REQUIRED"
+
+
+def test_isdoc_6_0_2_artifacts_are_pinned_and_verified() -> None:
+    for artifact_id in (
+        "isdoc-invoice-6.0.2-xsd",
+        "isdoc-invoice-dsig-6.0.2-xsd",
+        "isdoc-xmldsig-core",
+        "isdoc-6.0.2-schematron",
+    ):
+        assert verify_artifact(artifact_id) == (True, None)

@@ -36,7 +36,7 @@ support boundaries.
 | Finvoice/TEAPPSXML | Finland | Finvoice 3.0; TEAPPSXML 3.0 | Public documentation/mapping; exact pinned package/license/fixture evidence unavailable | Unavailable |
 | Svefaktura 1.0 | Sweden | Legacy 1.0 | Official package/fixture/license unverified; not current | Legacy-only/Unavailable |
 | CIUS-PT | Portugal | UNKNOWN_CURRENT | Official release/artifacts/fixtures unverified | Not bundled |
-| ISDOC | Czechia | 6.0.2 archive | Redistribution review required | Unavailable |
+| ISDOC | Czechia | 6.0.2 archive, commit `b5863461...` | Permissive ISDOC distribution notice; XMLDSIG W3C notice separately recorded | XSD/Schematron bundled; only XSD is runtime-executed |
 | e-SLOG | Slovenia | 2.0 identified | Exact archive/license unknown | Unavailable |
 | HR CIUS/eRačun | Croatia | Unknown | Exact package unknown | Unavailable |
 | RO_CIUS/RO e-Factura | Romania | Unknown | Exact package unknown | Unavailable |

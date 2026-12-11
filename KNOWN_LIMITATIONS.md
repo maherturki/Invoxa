@@ -26,6 +26,8 @@
   redistributable XSD/fixture/license evidence was not established.
 - Sweden uses Peppol BIS as the current applicable implementation; Svefaktura
   1.0 remains legacy/documented only and is not a separate runtime format.
+- ISDOC 6.0.2 parsing and XSD validation are implemented; Schematron execution,
+  cryptographic signature verification and ISDOC.PDF extraction are unsupported.
 - Peppol 3.1.0 profile rules are blocked until license/redistribution and an
   official artifact package are established.
 

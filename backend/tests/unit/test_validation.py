@@ -506,6 +506,41 @@ def test_ksef_fa3_official_fixture_checksum_is_pinned() -> None:
     assert actual == "5FEC107E5415C91B357C89A523EC433E75A4D55DFB872B383B5964C7D8896D20"
 
 
+def test_isdoc_synthetic_invoice_passes_official_xsd() -> None:
+    data = (
+        FIXTURES.parent
+        / "synthetic"
+        / "isdoc"
+        / "ISDOC-6.0.2-synthetic-invoice.xml"
+    ).read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.syntax == "ISDOC"
+    assert detection.version == "6.0.2"
+    assert result.isdoc_status == "PASSED"
+    assert result.isdoc_document_type == "Invoice"
+    assert result.isdoc_signature_present is False
+    assert result.isdoc_signature_status == "UNSUPPORTED"
+    assert result.xsd_status == "PASSED"
+
+
+def test_isdoc_synthetic_credit_note_passes_official_xsd() -> None:
+    data = (
+        FIXTURES.parent
+        / "synthetic"
+        / "isdoc"
+        / "ISDOC-6.0.2-synthetic-credit-note.xml"
+    ).read_bytes()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.syntax == "ISDOC"
+    assert result.isdoc_status == "PASSED"
+    assert result.isdoc_document_type == "CreditNote"
+    assert result.isdoc_signature_present is False
+
+
 def test_facturae_is_identified_but_validation_is_blocked() -> None:
     data = b"""<Facturae xmlns="http://www.facturae.es/Facturae/2014/v3.2.2/Facturae">
     <FileHeader><SchemaVersion>3.2.2</SchemaVersion></FileHeader>

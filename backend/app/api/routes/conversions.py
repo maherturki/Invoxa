@@ -15,6 +15,7 @@ from app.formats.base import InvoiceParser
 from app.formats.cii import parse_cii
 from app.formats.ebinterface import parse_ebinterface
 from app.formats.fatturapa import parse_fatturapa
+from app.formats.isdoc import parse_isdoc
 from app.formats.ksef import parse_ksef
 from app.formats.ubl import parse_ubl
 from app.normalization.invoice_model import InvoiceModel, ValidationFinding
@@ -28,6 +29,7 @@ PARSER_ADAPTERS: dict[str, InvoiceParser] = {
     "cii": parse_cii,
     "fatturapa": parse_fatturapa,
     "ksef": parse_ksef,
+    "isdoc": parse_isdoc,
     "ebinterface": parse_ebinterface,
 }
 store = SessionStore(

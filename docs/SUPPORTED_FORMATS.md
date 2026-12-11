@@ -7,9 +7,10 @@ recognition or field extraction is not standards compliance.
 
 | Input family | Detection and parsing | Important limitation |
 |---|---|---|
-| UBL XML | Recognizes UBL Invoice/CreditNote roots and parses scoped invoice fields, lines, taxes, totals, payments, references, and selected unmapped values. | Generic UBL, EN 16931 and XRechnung 3.0.2 CIUS validation are implemented. Peppol 3.1.0 Invoice/CreditNote IDs are detected, but profile rules remain unsupported because redistribution-cleared official XSLT was not established. |
+ Recognizes UBL Invoice/CreditNote roots and parses scoped invoice fields, lines, taxes, totals, payments, references, and selected unmapped values. | Generic UBL, EN 16931 and XRechnung 3.0.2 CIUS validation are implemented. Peppol 3.1.0 Invoice/CreditNote IDs are detected, but profile rules remain unsupported because redistribution-cleared official XSLT was not established. |
 | UN/CEFACT CII XML | Recognizes CII roots and parses scoped parties, lines, taxes, totals, payments, references, adjustments, and selected unmapped values. | D16B XSD and EN 16931 1.3.17 validation are implemented. XRechnung 3.0.2 CIUS is implemented for CII D16B Invoice; CII CreditNote is unverified. Factur-X/ZUGFeRD profile IDs are identified, but D22B/D25A profile validation and PDF/A-3 conformance remain unsupported. |
 | KSeF FA(3) XML | Recognizes the exact 2025-06-25 namespace and `FA (3)` / `1-0E` header, parses Polish parties, lines, taxes and totals, and validates the pinned official XSD dependencies. | KSeF business rules, code-list validation, submission, authentication and KSeF acceptance are unsupported. |
+| ISDOC 6.0.2 XML | Recognizes the exact Czech ISDOC namespace/root and parses invoice/credit-note parties, lines, taxes and totals. | Official XSD validation is implemented for unsigned and signed structural variants. Schematron execution, cryptographic signature verification and ISDOC.PDF extraction remain unsupported. |
 | FatturaPA XML | Parses the FatturaElettronica structure in the v1.2 namespace and identifies FPR12/FPA12 when the `versione` attribute is present. | Parsing and PDF behavior are implemented. Official 1.2.4 XSD and SdI business validation remain unsupported until redistribution and release pinning are established. |
 | ebInterface XML | Parses ebInterface **6.1** using its versioned namespace. Older recognized namespaces are reported unsupported. | Parsing and PDF behavior are implemented. Official 6.1 XSD validation remains unsupported because no clear repository license/NOTICE record was established. |
 | PDF with an XML attachment | Inspects the embedded-file name tree and document-level `/AF` relationships. Extracts a unique CII attachment using a canonical filename, an exact supported Factur-X profile identifier, or an `/AFRelationship /Alternative` attachment with the EN 16931 identifier; arbitrary XML is not treated as an invoice. | Oversized, malformed, or ambiguous XML is rejected. Extraction does not establish PDF/A-3 conformance, attachment authority, or XML/PDF equivalence. |
@@ -56,7 +57,7 @@ Profile validation is not inferred from parsing.
 
 All other European national formats and profiles remain unsupported, including
 but not limited to Finvoice, TEAPPSXML, OIOUBL, EHF,
-Svefaktura, ISDOC, e-SLOG, HR CIUS/eRačun, RO_CIUS, and CIUS-PT.
+Svefaktura, e-SLOG, HR CIUS/eRačun, RO_CIUS, and CIUS-PT.
 Parsing a shared UBL or CII syntax does not make an unsupported national
 profile supported.
 

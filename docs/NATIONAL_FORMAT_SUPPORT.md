@@ -19,6 +19,12 @@
      path, so XSD redistribution remains unsupported until that notice is
      verified.
 
+## Czech ISDOC
+
+ISDOC 6.0.2 is implemented with dedicated detection and parsing, and standard
+and signed-structural XSD validation. Schematron execution, cryptographic
+signature verification and ISDOC.PDF extraction remain unsupported.
+
 ## Deferred candidates
 
 | Candidate | Reason for deferral |

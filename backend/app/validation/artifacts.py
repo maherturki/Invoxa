@@ -90,6 +90,35 @@ XRECHNUNG_CII_CIUS_XSLT = ValidationArtifact(
 
 NLCIUS_3_ROOT = ARTIFACT_ROOT / "nlcius" / "2026-11-27"
 
+ISDOC_602_ROOT = ARTIFACT_ROOT / "isdoc" / "6.0.2"
+
+ISDOC_INVOICE_602_XSD = ValidationArtifact(
+    name="ISDOC invoice 6.0.2 XSD",
+    version="6.0.2",
+    license_name="ISDOC permissive copyright notice",
+    source_url="https://isdoc.cz/dist/isdoc-schema-6.0.2-20220323.zip",
+    sha256="FB5DE36FE7B5517ACB8AA0C7950D91F8E28910E63B8CDCAAF7DB0B0F4F0420BB",
+    path=ISDOC_602_ROOT / "xsd" / "isdoc-invoice-6.0.2.xsd",
+)
+
+ISDOC_INVOICE_DSIG_602_XSD = ValidationArtifact(
+    name="ISDOC invoice digital-signature 6.0.2 XSD",
+    version="6.0.2",
+    license_name="ISDOC permissive copyright notice",
+    source_url="https://isdoc.cz/dist/isdoc-schema-6.0.2-20220323.zip",
+    sha256="B09F376DC8D5E1D87E29337B7B2FD0FF557FEA52A4C7E41699479094F781860E",
+    path=ISDOC_602_ROOT / "xsd" / "isdoc-invoice-dsig-6.0.2.xsd",
+)
+
+ISDOC_602_SCHEMATRON = ValidationArtifact(
+    name="ISDOC 6.0.2 Schematron",
+    version="6.0.2",
+    license_name="ISDOC permissive copyright notice",
+    source_url="https://isdoc.cz/dist/isdoc-schema-6.0.2-20220323.zip",
+    sha256="A992AE3DE6432B01D8C27CA86A10FF33B20A2EFE9B5F88C9948D2479F2972CE3",
+    path=ISDOC_602_ROOT / "sch" / "isdoc-6.0.2.sch",
+)
+
 KSEF_1_0E_ROOT = ARTIFACT_ROOT / "ksef" / "1-0E"
 
 KSEF_FA3_1_0E_XSD = ValidationArtifact(

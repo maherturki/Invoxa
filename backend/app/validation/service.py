@@ -10,6 +10,8 @@ from app.validation.artifacts import (
     CII_D16B_INVOICE_XSD,
     EN16931_CII_XSLT,
     EN16931_UBL_XSLT,
+    ISDOC_INVOICE_602_XSD,
+    ISDOC_INVOICE_DSIG_602_XSD,
     KSEF_FA3_1_0E_XSD,
     NLCIUS_CII_10314_XSLT,
     SIUBL_20314_XSLT,
@@ -44,6 +46,8 @@ KSEF_FA3_NAMESPACE = "http://crd.gov.pl/wzor/2025/06/25/13775/"
 KSEF_STRUCTURES_NAMESPACE = (
     "http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/01/05/eD/DefinicjeTypy/"
 )
+ISDOC_NAMESPACE = "http://isdoc.cz/namespace/2013"
+XMLDSIG_NAMESPACE = "http://www.w3.org/2000/09/xmldsig#"
 
 NLCIUS_CIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
 NLCIUS_GACCOUNT_ID = (
@@ -298,6 +302,69 @@ def _validate_ksef_xsd(
                 location=None,
                 source_artifact=KSEF_FA3_1_0E_XSD.name,
                 source_artifact_version=KSEF_FA3_1_0E_XSD.version,
+            )
+        ]
+
+
+def _isdoc_signature_present(root: etree._Element) -> bool:
+    return bool(root.xpath(".//ds:Signature", namespaces={"ds": XMLDSIG_NAMESPACE}))
+
+
+def _validate_isdoc_xsd(
+    root: etree._Element,
+) -> tuple[StageStatus, list[ValidationFinding]]:
+    signed = _isdoc_signature_present(root)
+    artifact = ISDOC_INVOICE_DSIG_602_XSD if signed else ISDOC_INVOICE_602_XSD
+    artifact_id = (
+        "isdoc-invoice-dsig-6.0.2-xsd"
+        if signed
+        else "isdoc-invoice-6.0.2-xsd"
+    )
+    artifact_ok, artifact_problem = verify_artifact(artifact_id)
+    if not artifact_ok:
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=f"ISDOC XSD integrity check failed: {artifact_problem}",
+                location=None,
+                source_artifact=artifact.name,
+                source_artifact_version=artifact.version,
+            )
+        ]
+    try:
+        parser = etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            huge_tree=False,
+            recover=False,
+        )
+        schema_doc = etree.parse(str(artifact.path), parser)
+        schema = etree.XMLSchema(schema_doc)
+        if schema.validate(root):
+            return "PASSED", []
+        findings = [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=error.message,
+                location=error.path or None,
+                source_artifact=artifact.name,
+                source_artifact_version=artifact.version,
+            )
+            for error in schema.error_log
+        ]
+        return "FAILED", findings
+    except (etree.XMLSchemaParseError, etree.XMLSyntaxError, OSError) as exc:
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=f"ISDOC XSD execution error: {type(exc).__name__}",
+                location=None,
+                source_artifact=artifact.name,
+                source_artifact_version=artifact.version,
             )
         ]
 
@@ -819,6 +886,7 @@ def validate_invoice(
         "nlcius-g-account": "1.0.2.14",
         "nlcius-cii": "1.0.3.14",
         "ksef-fa3": "1-0E",
+        "isdoc": "6.0.2",
     }
     findings_errors: list[ValidationFinding] = []
     findings_warnings: list[ValidationFinding] = []
@@ -848,6 +916,12 @@ def validate_invoice(
     fatturapa_profile: str | None = None
     ebinterface_status: StageStatus = "NOT_RUN"
     ebinterface_version: str | None = None
+    isdoc_status: StageStatus = "NOT_RUN"
+    isdoc_version: str | None = None
+    isdoc_document_type: str | None = None
+    isdoc_signature_status: StageStatus = "NOT_RUN"
+    isdoc_signature_present: bool | None = None
+    isdoc_block_reason: str | None = None
     facturae_status: StageStatus = "NOT_RUN"
     facturae_version: str | None = None
     facturae_validation_status: StageStatus = "NOT_RUN"
@@ -910,6 +984,12 @@ def validate_invoice(
             fatturapa_profile=None,
             ebinterface_status="NOT_RUN",
             ebinterface_version=None,
+            isdoc_status="NOT_RUN",
+            isdoc_version=None,
+            isdoc_document_type=None,
+            isdoc_signature_status="NOT_RUN",
+            isdoc_signature_present=None,
+            isdoc_block_reason=None,
             facturae_status="NOT_RUN",
             facturae_version=None,
             facturae_validation_status="NOT_RUN",
@@ -1197,6 +1277,38 @@ def validate_invoice(
             profile_status = "UNSUPPORTED"
         else:
             profile_status = "NOT_APPLICABLE"
+    elif detection.syntax == "ISDOC":
+        isdoc_status = "NOT_RUN"
+        isdoc_version = detection.version
+        document_type = _direct_text(root, "DocumentType")
+        isdoc_document_type = {
+            "1": "Invoice",
+            "2": "CreditNote",
+            "3": "DebitNote",
+            "4": "ProformaInvoice",
+            "5": "AdvanceInvoice",
+            "6": "AdvanceInvoiceCreditNote",
+            "7": "SimplifiedTaxDocument",
+        }.get(document_type or "", "Unsupported")
+        isdoc_signature_present = _isdoc_signature_present(root)
+        isdoc_signature_status = "UNSUPPORTED"
+        isdoc_block_reason = (
+            "ISDOC signature structure may be XSD-validated, but cryptographic "
+            "signature verification is not implemented. The official "
+            "XSLT2 Schematron source is retained but is not executed."
+        )
+        xsd_status, isdoc_xsd_findings = _validate_isdoc_xsd(root)
+        findings_errors.extend(
+            finding
+            for finding in isdoc_xsd_findings
+            if finding.severity == "error"
+        )
+        isdoc_status = "FAILED" if xsd_status == "FAILED" else xsd_status
+        en_status = "NOT_APPLICABLE"
+        code_status = "NOT_APPLICABLE"
+        en_findings = []
+        profile_status = isdoc_status
+        peppol_status = "NOT_APPLICABLE"
     elif detection.syntax == "KSeF FA(3)":
         ksef_status, ksef_findings = _validate_ksef_xsd(root)
         ksef_schema_status = ksef_status
@@ -1267,7 +1379,9 @@ def validate_invoice(
         else:
             findings_info.append(finding)
 
-    if ksef_status == "PASSED":
+    if isdoc_status == "PASSED":
+        overall: OverallStatus = "PASSED"
+    elif ksef_status == "PASSED":
         overall: OverallStatus = "PASSED"
     elif (
         en_status == "EXECUTION_ERROR"
@@ -1279,6 +1393,7 @@ def validate_invoice(
         or si_ubl_status == "EXECUTION_ERROR"
         or nlcius_status == "EXECUTION_ERROR"
         or g_account_status == "EXECUTION_ERROR"
+        or isdoc_status == "EXECUTION_ERROR"
         or ksef_status == "EXECUTION_ERROR"
         or manifest_status == "EXECUTION_ERROR"
         or manifest_status == "FAILED"
@@ -1293,6 +1408,7 @@ def validate_invoice(
         or si_ubl_status == "FAILED"
         or nlcius_status == "FAILED"
         or g_account_status == "FAILED"
+        or isdoc_status == "FAILED"
         or ksef_status == "FAILED"
     ):
         overall = "FAILED"
@@ -1339,6 +1455,12 @@ def validate_invoice(
         fatturapa_profile=fatturapa_profile,
         ebinterface_status=ebinterface_status,
         ebinterface_version=ebinterface_version,
+        isdoc_status=isdoc_status,
+        isdoc_version=isdoc_version,
+        isdoc_document_type=isdoc_document_type,
+        isdoc_signature_status=isdoc_signature_status,
+        isdoc_signature_present=isdoc_signature_present,
+        isdoc_block_reason=isdoc_block_reason,
         facturae_status=facturae_status,
         facturae_version=facturae_version,
         facturae_validation_status=facturae_validation_status,

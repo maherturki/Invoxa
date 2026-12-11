@@ -10,6 +10,7 @@ from app.detection.detector import detect_invoice, parse_xml_secure
 from app.formats.cii import parse_cii
 from app.formats.ebinterface import parse_ebinterface
 from app.formats.fatturapa import parse_fatturapa
+from app.formats.isdoc import parse_isdoc
 from app.formats.ksef import parse_ksef
 from app.formats.ubl import parse_ubl
 
@@ -550,6 +551,30 @@ def test_facturae_namespace_is_identified_but_unsupported() -> None:
     assert detection.identified_profile is True
     assert detection.parser_adapter is None
     assert detection.capability_status == "NOT_SUPPORTED"
+
+
+def test_isdoc_602_synthetic_invoice_is_detected_and_parsed() -> None:
+    fixture = (
+        Path(__file__).parent.parent
+        / "fixtures"
+        / "synthetic"
+        / "isdoc"
+        / "ISDOC-6.0.2-synthetic-invoice.xml"
+    ).read_bytes()
+    detection, xml = detect_invoice(fixture)
+    invoice = parse_isdoc(parse_xml_secure(xml))
+
+    assert detection.country == "Czech Republic"
+    assert detection.syntax == "ISDOC"
+    assert detection.version == "6.0.2"
+    assert detection.profile == "http://isdoc.cz/namespace/2013"
+    assert detection.identified_profile is True
+    assert invoice.invoice_number == "ISDOC-SYNTH-1"
+    assert invoice.seller.name == "Dodavatel s.r.o."
+    assert invoice.buyer.name == "Odběratel s.r.o."
+    assert len(invoice.lines) == 1
+    assert invoice.lines[0].description == "Testovací položka"
+    assert invoice.totals.amount_due == Decimal("121.00")
 
 
 def test_ksef_fa3_official_positive_fixture_is_detected_and_parsed() -> None:

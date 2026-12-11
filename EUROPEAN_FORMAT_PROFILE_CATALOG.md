@@ -34,7 +34,7 @@
 | Finvoice/TEAPPSXML | Finland | Two distinct national XML formats | BLOCKED | Finvoice 3.0 and TEAPPSXML 3.0 documented; exact pinned licensed runtime packages unavailable |
 | Svefaktura | Sweden | Legacy XML | LEGACY/DOCUMENTED ONLY | Svefaktura 1.0 is not current; official package/fixtures unverified |
 | CIUS-PT | Portugal | UBL 2.1 EN 16931 CIUS | UNSUPPORTED | Official release/artifacts/fixtures unknown |
-| ISDOC | Czechia | ISDOC XML | UNSUPPORTED | Exact XSD/license/parser scope |
+| ISDOC | Czechia | ISDOC XML | IMPLEMENTED WITH LIMITATIONS | 6.0.2 detection/parser/XSD; Schematron/signature/PDF hybrid limited |
 | e-SLOG | Slovenia | UBL/national profile | UNSUPPORTED | Exact release/package |
 | Croatian eRačun/HR CIUS | Croatia | UBL/CII under platform policy | UNSUPPORTED | Exact national CIUS package |
 | RO_CIUS/RO e-Factura | Romania | UBL 2.1 | UNSUPPORTED | Exact machine-readable package |

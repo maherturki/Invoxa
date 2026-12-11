@@ -71,6 +71,12 @@ class ValidationResult(BaseModel):
     facturae_validation_status: StageStatus = "NOT_RUN"
     facturae_signature_status: StageStatus = "NOT_RUN"
     facturae_block_reason: str | None = None
+    isdoc_status: StageStatus = "NOT_RUN"
+    isdoc_version: str | None = None
+    isdoc_document_type: str | None = None
+    isdoc_signature_status: StageStatus = "NOT_RUN"
+    isdoc_signature_present: bool | None = None
+    isdoc_block_reason: str | None = None
     code_list_status: StageStatus
     profile_status: StageStatus
     detected_syntax: str | None = None
