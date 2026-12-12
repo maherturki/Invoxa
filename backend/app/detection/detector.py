@@ -416,6 +416,7 @@ def extract_hybrid_xml(data: bytes) -> _PdfExtraction:
             )
             if not is_xml:
                 continue
+            embedded_xml_detected = True
             if supported_name:
                 canonical_xml_attachments += 1
             if len(attachment.content) > 25 * 1024 * 1024:
@@ -426,7 +427,6 @@ def extract_hybrid_xml(data: bytes) -> _PdfExtraction:
             except etree.XMLSyntaxError:
                 malformed_xml = True
                 continue
-            embedded_xml_detected = True
             if etree.QName(root).localname not in CII_ROOTS or not (
                 etree.QName(root).namespace or ""
             ).startswith(CII_NAMESPACE_PREFIX):
@@ -976,15 +976,17 @@ def _detect_cii(
         )
     if facturx_profile and guideline_id != "urn:cen.eu:en16931:2017":
         entry = _registry_entry("Factur-X/ZUGFeRD CII")
+        identifiers["profile_family"] = facturx_profile
         return _detection(
             syntax="UN/CEFACT CII",
             format_name="Factur-X/ZUGFeRD CII",
             specification="Factur-X/ZUGFeRD",
             profile=guideline_id,
-            version=facturx_profile,
+            version=None,
             reasons=reasons
             + [
-                f"Exact Factur-X/ZUGFeRD profile identifier recognized: {facturx_profile}"
+                f"Exact Factur-X/ZUGFeRD profile identifier recognized: {facturx_profile}",
+                "The guideline identifier does not establish the document release or CII schema release.",
             ],
             confidence="high",
             recognized_syntax=True,
@@ -995,18 +997,21 @@ def _detect_cii(
             identified_profile=True,
             document_type=document_type,
             identifiers=identifiers,
+            resolution_status="IDENTIFIED_NOT_IMPLEMENTED",
         )
     if hybrid_pdf and guideline_id == "urn:cen.eu:en16931:2017":
         entry = _registry_entry("Factur-X/ZUGFeRD CII")
+        identifiers["profile_family"] = "EN 16931"
         return _detection(
             syntax="UN/CEFACT CII",
             format_name="Factur-X/ZUGFeRD CII",
             specification="Factur-X/ZUGFeRD",
             profile=guideline_id,
-            version="EN 16931",
+            version=None,
             reasons=reasons
             + [
-                "Hybrid PDF CII and exact EN 16931 guideline identified Factur-X/ZUGFeRD EN 16931"
+                "Hybrid PDF CII and exact EN 16931 guideline identified Factur-X/ZUGFeRD EN 16931",
+                "The guideline identifier does not establish the document release or CII schema release.",
             ],
             confidence="medium",
             recognized_syntax=True,
@@ -1017,6 +1022,7 @@ def _detect_cii(
             identified_profile=True,
             document_type=document_type,
             identifiers=identifiers,
+            resolution_status="IDENTIFIED_NOT_IMPLEMENTED",
         )
     if guideline_id == EN16931_CUSTOMIZATION_ID:
         entry = _registry_entry("EN 16931 CII")
@@ -1151,7 +1157,7 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
                 recognized_syntax=False,
                 hybrid_pdf=hybrid_pdf,
             )
-            detection.embedded_xml_detected = pdf_extraction.embedded_xml_detected
+            _apply_pdf_extraction_state(detection, data, pdf_extraction)
             return detection, data
 
     try:
@@ -1164,8 +1170,7 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
             recognized_syntax=False,
             hybrid_pdf=hybrid_pdf,
         )
-        if pdf_extraction is not None:
-            detection.embedded_xml_detected = pdf_extraction.embedded_xml_detected
+        _apply_pdf_extraction_state(detection, data, pdf_extraction)
         return detection, xml_data
 
     root_name = etree.QName(root).localname
@@ -1360,7 +1365,21 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
             hybrid_pdf=hybrid_pdf,
         )
 
-    if pdf_extraction is not None:
-        detection.hybrid_pdf = pdf_extraction.hybrid_pdf
-        detection.embedded_xml_detected = pdf_extraction.embedded_xml_detected
+    _apply_pdf_extraction_state(detection, data, pdf_extraction)
     return detection, xml_data
+
+
+def _apply_pdf_extraction_state(
+    detection: DetectionResult,
+    data: bytes,
+    extraction: _PdfExtraction | None,
+) -> None:
+    detection.pdf_received = data.startswith(b"%PDF")
+    detection.pdfa3_status = (
+        "UNSUPPORTED" if detection.pdf_received else "NOT_APPLICABLE"
+    )
+    if extraction is None:
+        return
+    detection.hybrid_pdf = extraction.hybrid_pdf
+    detection.embedded_xml_detected = extraction.embedded_xml_detected
+    detection.embedded_xml_extracted = extraction.xml_data is not None

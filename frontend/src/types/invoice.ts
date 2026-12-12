@@ -205,10 +205,13 @@ export interface DetectionResult {
   profile: string | null;
   version: string | null;
   syntax: string;
+  pdfReceived: boolean;
   /** A file was found in the PDF name tree or document-level /AF array. */
   hybridPdf: boolean;
-  /** A well-formed XML payload was read from an embedded file identified as XML. */
+  /** An embedded file was identified as XML by its name or MIME type. */
   embeddedXmlDetected: boolean;
+  embeddedXmlExtracted: boolean;
+  pdfa3Status: ValidationStageStatus;
   confidence: "high" | "medium" | "low";
   reasons: string[];
   recognizedSyntax: boolean;
@@ -265,8 +268,12 @@ export interface ValidationResult {
   nlciusDocumentType?: string;
   gAccountStatus: ValidationStageStatus;
   xrechnungStatus: ValidationStageStatus;
+  xrechnungXsdStatus: ValidationStageStatus;
+  xrechnungEn16931Status: ValidationStageStatus;
+  xrechnungCiusStatus: ValidationStageStatus;
   xrechnungExtensionStatus: ValidationStageStatus;
   xrechnungCvdStatus: ValidationStageStatus;
+  xrechnungBlockReason?: string;
   facturxStatus: ValidationStageStatus;
   facturxProfile?: string;
   facturxValidationStatus: ValidationStageStatus;

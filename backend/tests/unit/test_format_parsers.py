@@ -395,25 +395,102 @@ def test_official_european_fixture_detection_and_parsing(
         assert invoice.lines
 
 
-@pytest.mark.detection
-def test_facturx_profile_identification_is_exact() -> None:
-    source = CII_INVOICE.decode("utf-8").replace(
-        "<rsm:ExchangedDocument>",
+def _cii_with_guideline(guideline_id: str) -> bytes:
+    return CII_INVOICE.replace(
+        b"<rsm:ExchangedDocument>",
         (
-            "<rsm:ExchangedDocumentContext>"
-            "<ram:GuidelineSpecifiedDocumentContextParameter>"
-            "<ram:ID>urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic</ram:ID>"
-            "</ram:GuidelineSpecifiedDocumentContextParameter>"
-            "</rsm:ExchangedDocumentContext>"
-            "<rsm:ExchangedDocument>"
+            b"<rsm:ExchangedDocumentContext>"
+            + b"<ram:GuidelineSpecifiedDocumentContextParameter>"
+            + f"<ram:ID>{guideline_id}</ram:ID>".encode()
+            + b"</ram:GuidelineSpecifiedDocumentContextParameter>"
+            + b"</rsm:ExchangedDocumentContext>"
+            + b"<rsm:ExchangedDocument>"
         ),
     )
-    detection, _ = detect_invoice(source.encode("utf-8"))
+
+
+@pytest.mark.parametrize(
+    ("guideline_id", "profile"),
+    [
+        ("urn:factur-x.eu:1p0:minimum", "MINIMUM"),
+        ("urn:factur-x.eu:1p0:basicwl", "BASIC WL"),
+        (
+            "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic",
+            "BASIC",
+        ),
+        ("urn:factur-x.eu:1p0:en16931", "EN 16931"),
+        (
+            "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended",
+            "EXTENDED",
+        ),
+    ],
+)
+@pytest.mark.detection
+def test_facturx_110_profile_identifiers_are_exact(
+    guideline_id: str,
+    profile: str,
+) -> None:
+    detection, _ = detect_invoice(_cii_with_guideline(guideline_id))
 
     assert detection.specification == "Factur-X/ZUGFeRD"
-    assert detection.version == "BASIC"
-    assert detection.profile.endswith("urn:factur-x.eu:1p0:basic")
+    assert detection.profile == guideline_id
+    assert detection.version is None
+    assert detection.profile_resolution.identifiers["profile_family"] == profile
+    assert detection.profile_resolution.status == "IDENTIFIED_NOT_IMPLEMENTED"
     assert detection.identified_profile is True
+
+
+@pytest.mark.detection
+def test_facturx_en16931_identifier_requires_hybrid_context() -> None:
+    detection, _ = detect_invoice(
+        _pdf_with_attachments(
+            ("invoice-data.xml", _cii_with_guideline("urn:cen.eu:en16931:2017")),
+            associated=True,
+        )
+    )
+
+    assert detection.specification == "Factur-X/ZUGFeRD"
+    assert detection.profile == "urn:cen.eu:en16931:2017"
+    assert detection.version is None
+    assert detection.profile_resolution.identifiers["profile_family"] == "EN 16931"
+    assert detection.profile_resolution.status == "IDENTIFIED_NOT_IMPLEMENTED"
+
+
+@pytest.mark.parametrize("type_code", ["380", "381"])
+@pytest.mark.detection
+def test_facturx_generic_cii_parsing_preserves_invoice_and_credit_note_types(
+    type_code: str,
+) -> None:
+    source = _cii_with_guideline("urn:factur-x.eu:1p0:basic").replace(
+        b"<ram:TypeCode>380</ram:TypeCode>",
+        f"<ram:TypeCode>{type_code}</ram:TypeCode>".encode(),
+    )
+    detection, extracted = detect_invoice(source)
+    invoice = parse_cii(parse_xml_secure(extracted))
+
+    assert detection.profile_resolution.document_type == (
+        "CreditNote" if type_code == "381" else "Invoice"
+    )
+    assert invoice.source_document_type_code == type_code
+    assert invoice.document_type == ("credit_note" if type_code == "381" else "invoice")
+
+
+@pytest.mark.detection
+def test_facturx_identifier_on_ubl_is_not_classified_as_facturx() -> None:
+    data = UBL_GENERIC.replace(
+        b"<cbc:ID>",
+        (
+            b"<cbc:CustomizationID>"
+            b"urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic"
+            b"</cbc:CustomizationID><cbc:ID>"
+        ),
+        1,
+    )
+    detection, _ = detect_invoice(data)
+
+    assert detection.syntax == "UBL"
+    assert detection.specification is None
+    assert detection.profile_resolution.status == "UNKNOWN_PROFILE"
 
 
 @pytest.mark.parametrize(
@@ -426,33 +503,27 @@ def test_facturx_profile_identification_is_exact() -> None:
             "BASIC",
         ),
         (
+            "urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:en16931",
+            "EN 16931",
+        ),
+        (
             "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended",
             "EXTENDED",
         ),
     ],
 )
 @pytest.mark.detection
-def test_zugferd_260_profile_identifiers_are_exact(
+def test_zugferd_26_profile_identifiers_are_exact(
     guideline_id: str,
     profile: str,
 ) -> None:
-    source = CII_INVOICE.decode("utf-8").replace(
-        "<rsm:ExchangedDocument>",
-        (
-            "<rsm:ExchangedDocumentContext>"
-            "<ram:GuidelineSpecifiedDocumentContextParameter>"
-            f"<ram:ID>{guideline_id}</ram:ID>"
-            "</ram:GuidelineSpecifiedDocumentContextParameter>"
-            "</rsm:ExchangedDocumentContext>"
-            "<rsm:ExchangedDocument>"
-        ),
-    )
-
-    detection, _ = detect_invoice(source.encode("utf-8"))
+    detection, _ = detect_invoice(_cii_with_guideline(guideline_id))
 
     assert detection.specification == "Factur-X/ZUGFeRD"
     assert detection.profile == guideline_id
-    assert detection.version == profile
+    assert detection.version is None
+    assert detection.profile_resolution.identifiers["profile_family"] == profile
+    assert detection.profile_resolution.status == "IDENTIFIED_NOT_IMPLEMENTED"
     assert detection.identified_profile is True
 
 
@@ -486,7 +557,10 @@ def test_hybrid_pdf_extracts_single_facturx_attachment(filename: str) -> None:
     detection, extracted = detect_invoice(pdf)
 
     assert detection.hybrid_pdf is True
+    assert detection.pdf_received is True
     assert detection.embedded_xml_detected is True
+    assert detection.embedded_xml_extracted is True
+    assert detection.pdfa3_status == "UNSUPPORTED"
     assert detection.recognized_syntax is True
     assert detection.specification == "Factur-X/ZUGFeRD"
     assert detection.parser_adapter == "cii"
@@ -499,7 +573,10 @@ def test_ordinary_pdf_without_invoice_xml_is_not_detected_as_hybrid() -> None:
     detection, extracted = detect_invoice(pdf)
 
     assert detection.hybrid_pdf is False
+    assert detection.pdf_received is True
     assert detection.embedded_xml_detected is False
+    assert detection.embedded_xml_extracted is False
+    assert detection.pdfa3_status == "UNSUPPORTED"
     assert detection.recognized_syntax is False
     assert detection.successfully_parsed is False
     assert detection.capability_status == "NOT_SUPPORTED"
@@ -514,6 +591,7 @@ def test_noncanonical_name_with_supported_facturx_profile_is_extracted() -> None
 
     assert detection.hybrid_pdf is True
     assert detection.embedded_xml_detected is True
+    assert detection.embedded_xml_extracted is True
     assert detection.recognized_syntax is True
     assert detection.specification == "Factur-X/ZUGFeRD"
     assert detection.profile == "urn:factur-x.eu:1p0:en16931"
@@ -529,6 +607,7 @@ def test_noncanonical_xml_without_facturx_profile_is_not_extracted() -> None:
 
     assert detection.hybrid_pdf is True
     assert detection.embedded_xml_detected is True
+    assert detection.embedded_xml_extracted is False
     assert detection.recognized_syntax is False
     assert detection.successfully_parsed is False
     assert detection.reasons == [
@@ -550,6 +629,7 @@ def test_catalog_associated_xml_is_extracted_once(names_tree: bool) -> None:
 
     assert detection.hybrid_pdf is True
     assert detection.embedded_xml_detected is True
+    assert detection.embedded_xml_extracted is True
     assert detection.specification == "Factur-X/ZUGFeRD"
     assert detection.recognized_syntax is True
     assert extracted == FACTURX_CII_INVOICE
@@ -570,6 +650,7 @@ def test_unsupported_facturx_profile_is_reported_without_parser_support() -> Non
     assert detection.recognized_syntax is True
     assert detection.identified_specification is True
     assert detection.identified_profile is False
+    assert detection.embedded_xml_extracted is True
     assert detection.parser_adapter is None
     assert detection.capability_status == "NOT_SUPPORTED"
     assert any(
@@ -578,13 +659,15 @@ def test_unsupported_facturx_profile_is_reported_without_parser_support() -> Non
     )
 
 
-def test_malformed_embedded_xml_is_not_reported_as_detected() -> None:
+def test_malformed_embedded_xml_is_found_but_not_extracted() -> None:
     detection, _ = detect_invoice(
         _pdf_with_attachments(("factur-x.xml", b"<CrossIndustryInvoice"))
     )
 
     assert detection.hybrid_pdf is True
-    assert detection.embedded_xml_detected is False
+    assert detection.pdf_received is True
+    assert detection.embedded_xml_detected is True
+    assert detection.embedded_xml_extracted is False
     assert detection.recognized_syntax is False
     assert detection.successfully_parsed is False
     assert detection.reasons == ["Malformed embedded XML attachment."]
@@ -594,6 +677,8 @@ def test_malformed_pdf_has_an_explicit_detection_reason() -> None:
     detection, extracted = detect_invoice(b"%PDF-1.7\nnot a valid PDF")
 
     assert detection.hybrid_pdf is False
+    assert detection.pdf_received is True
+    assert detection.pdfa3_status == "UNSUPPORTED"
     assert detection.embedded_xml_detected is False
     assert detection.recognized_syntax is False
     assert detection.successfully_parsed is False
@@ -611,6 +696,7 @@ def test_hybrid_pdf_rejects_ambiguous_xml_attachments() -> None:
 
     assert detection.hybrid_pdf is True
     assert detection.embedded_xml_detected is True
+    assert detection.embedded_xml_extracted is False
     assert detection.recognized_syntax is False
     assert detection.successfully_parsed is False
     assert any("Multiple ambiguous" in reason for reason in detection.reasons)
@@ -623,7 +709,8 @@ def test_oversized_xml_attachment_is_rejected() -> None:
         _pdf_with_attachments(("factur-x.xml", oversized_xml))
     )
 
-    assert detection.embedded_xml_detected is False
+    assert detection.embedded_xml_detected is True
+    assert detection.embedded_xml_extracted is False
     assert detection.recognized_syntax is False
     assert detection.successfully_parsed is False
     assert detection.reasons == ["Embedded XML attachment exceeds the 25 MB limit"]

@@ -54,8 +54,12 @@ class ValidationResult(BaseModel):
     ksef_code_list_status: StageStatus = "NOT_RUN"
     ksef_block_reason: str | None = None
     xrechnung_status: StageStatus = "NOT_RUN"
+    xrechnung_xsd_status: StageStatus = "NOT_RUN"
+    xrechnung_en16931_status: StageStatus = "NOT_RUN"
+    xrechnung_cius_status: StageStatus = "NOT_RUN"
     xrechnung_extension_status: StageStatus = "NOT_RUN"
     xrechnung_cvd_status: StageStatus = "NOT_RUN"
+    xrechnung_block_reason: str | None = None
     facturx_status: StageStatus = "NOT_RUN"
     facturx_profile: str | None = None
     facturx_validation_status: StageStatus = "NOT_RUN"
@@ -64,6 +68,9 @@ class ValidationResult(BaseModel):
     pdfa3_status: StageStatus = "NOT_RUN"
     fatturapa_status: StageStatus = "NOT_RUN"
     fatturapa_profile: str | None = None
+    fatturapa_business_rule_status: StageStatus = "NOT_RUN"
+    fatturapa_code_list_status: StageStatus = "NOT_RUN"
+    fatturapa_block_reason: str | None = None
     ebinterface_status: StageStatus = "NOT_RUN"
     ebinterface_version: str | None = None
     facturae_status: StageStatus = "NOT_RUN"

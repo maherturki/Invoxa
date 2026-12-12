@@ -73,8 +73,11 @@ def test_facturx_and_zugferd_fixtures_identify_and_parse_cii(
     validation = validate_invoice(xml, detection)
 
     assert detection.specification == "Factur-X/ZUGFeRD", context
-    assert detection.profile_resolution.status == "IDENTIFIED_SUPPORTED", context
+    assert (
+        detection.profile_resolution.status == "IDENTIFIED_NOT_IMPLEMENTED"
+    ), context
     assert detection.country is None, context
+    assert detection.version is None, context
     assert invoice.source_document_type_code == "380", context
     assert validation.facturx_status == "UNSUPPORTED", (
         f"format=CII profile={profile} version={version} "

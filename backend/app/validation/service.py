@@ -335,11 +335,11 @@ def _xrechnung_profile(
         )
         guideline_id = _direct_text(guideline, "ID")
         if guideline_id == XRECHNUNG_EXTENSION_ID:
-            return "extension", detection.document_type
+            return "extension", detection.profile_resolution.document_type
         if guideline_id == XRECHNUNG_CVD_ID:
-            return "cvd", detection.document_type
+            return "cvd", detection.profile_resolution.document_type
         if guideline_id == XRECHNUNG_CIUS_ID:
-            return "cius", detection.document_type
+            return "cius", detection.profile_resolution.document_type
     return None, None
 
 
@@ -1184,7 +1184,7 @@ def validate_invoice(
         selected_profile = "XRECHNUNG_CIUS"
     elif detection.specification == "EN 16931":
         selected_profile = "EN16931"
-    detection_document_type = getattr(detection, "document_type", None)
+    detection_document_type = detection.profile_resolution.document_type
     document_type = (
         detection_document_type
         if detection_document_type in {"Invoice", "CreditNote"}
@@ -1437,10 +1437,6 @@ def validate_invoice(
         peppol_status = "NOT_APPLICABLE"
         xrechnung_status = "NOT_RUN"
         profile_status = "NOT_RUN"
-    elif xrechnung_profile == "cius-credit-note-unverified":
-        peppol_status = "NOT_APPLICABLE"
-        xrechnung_status = "UNSUPPORTED"
-        profile_status = "UNSUPPORTED"
     elif xrechnung_profile == "extension":
         peppol_status = "NOT_APPLICABLE"
         xrechnung_status = "NOT_APPLICABLE"
@@ -1579,7 +1575,7 @@ def validate_invoice(
             stages = _run_xrechnung_profile_stages(
                 root,
                 "UBL",
-                xrechnung_profile,
+                xrechnung_profile or "cius",
                 xrechnung_document_type or "",
             )
             xrechnung_xsd_status = stages.xsd_status
@@ -1598,18 +1594,31 @@ def validate_invoice(
                 xrechnung_cius_status = stages.profile_rules_status
                 xrechnung_status = stages.profile_status
             elif xrechnung_profile == "extension":
-                xrechnung_extension_status = stages.profile_status
+                xrechnung_extension_status = stages.profile_rules_status
             else:
-                xrechnung_cvd_status = stages.profile_status
+                xrechnung_cvd_status = stages.profile_rules_status
             if xrechnung_document_type not in {"Invoice", "CreditNote"}:
                 xrechnung_block_reason = (
                     "This XRechnung profile has no verified validation combination "
                     f"for document type {xrechnung_document_type or 'unknown'}."
                 )
-            elif stages.profile_status == "UNSUPPORTED":
+            elif "UNSUPPORTED" in {
+                stages.xsd_status,
+                stages.en16931_status,
+                stages.profile_rules_status,
+            }:
                 xrechnung_block_reason = (
                     "One or more XRechnung validation stages are blocked; see the "
                     "stage statuses and artifact_block_reasons for the exact artifact."
+                )
+            elif "EXECUTION_ERROR" in {
+                stages.xsd_status,
+                stages.en16931_status,
+                stages.profile_rules_status,
+            }:
+                xrechnung_block_reason = (
+                    "One or more XRechnung validation stages failed to execute; "
+                    "see the corresponding findings."
                 )
             profile_status = stages.profile_status
         if peppol_eligible:
@@ -1700,18 +1709,31 @@ def validate_invoice(
                 xrechnung_cius_status = stages.profile_rules_status
                 xrechnung_status = stages.profile_status
             elif xrechnung_profile == "extension":
-                xrechnung_extension_status = stages.profile_status
+                xrechnung_extension_status = stages.profile_rules_status
             else:
-                xrechnung_cvd_status = stages.profile_status
+                xrechnung_cvd_status = stages.profile_rules_status
             if xrechnung_document_type not in {"Invoice", "CreditNote"}:
                 xrechnung_block_reason = (
                     "This XRechnung profile has no verified validation combination "
                     f"for document type {xrechnung_document_type or 'unknown'}."
                 )
-            elif stages.profile_status == "UNSUPPORTED":
+            elif "UNSUPPORTED" in {
+                stages.xsd_status,
+                stages.en16931_status,
+                stages.profile_rules_status,
+            }:
                 xrechnung_block_reason = (
                     "One or more XRechnung validation stages are blocked; see the "
                     "stage statuses and artifact_block_reasons for the exact artifact."
+                )
+            elif "EXECUTION_ERROR" in {
+                stages.xsd_status,
+                stages.en16931_status,
+                stages.profile_rules_status,
+            }:
+                xrechnung_block_reason = (
+                    "One or more XRechnung validation stages failed to execute; "
+                    "see the corresponding findings."
                 )
             profile_status = stages.profile_status
         else:
@@ -1889,6 +1911,7 @@ def validate_invoice(
         or xrechnung_en16931_status == "FAILED"
         or xrechnung_cius_status == "FAILED"
         or xrechnung_extension_status == "FAILED"
+        or xrechnung_cvd_status == "FAILED"
         or si_ubl_status == "FAILED"
         or nlcius_status == "FAILED"
         or g_account_status == "FAILED"
@@ -1905,6 +1928,7 @@ def validate_invoice(
         and xrechnung_en16931_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
         and xrechnung_cius_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
         and xrechnung_extension_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
+        and xrechnung_cvd_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
         and si_ubl_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
         and nlcius_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
         and g_account_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}

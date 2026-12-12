@@ -294,6 +294,10 @@ export function ConversionWorkspace() {
                 [t("country"), result.detection.country],
                 [t("format"), result.detection.format],
                 [t("profile"), result.detection.profile],
+                [
+                  validation("profileFamily"),
+                  result.detection.profileResolution.identifiers.profile_family,
+                ],
                 [t("version"), result.detection.version],
                 [
                   validation("documentType"),
@@ -308,6 +312,53 @@ export function ConversionWorkspace() {
                   <dt className="text-[#65736D]">{label}</dt>
                   <dd className="mt-1 font-semibold text-[#26332F]">
                     {value || t("unknown")}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <h4 className="mt-5 text-sm font-semibold text-[#183D35]">
+              {validation("processingStages")}
+            </h4>
+            <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                [
+                  validation("pdfReceived"),
+                  result.detection.pdfReceived,
+                ],
+                [
+                  validation("embeddedFileFound"),
+                  result.detection.hybridPdf,
+                ],
+                [
+                  validation("embeddedXmlFound"),
+                  result.detection.embeddedXmlDetected,
+                ],
+                [
+                  validation("embeddedXmlExtracted"),
+                  result.detection.embeddedXmlExtracted,
+                ],
+                [
+                  validation("profileIdentified"),
+                  result.detection.identifiedProfile,
+                ],
+                [
+                  validation("xmlParsed"),
+                  result.detection.successfullyParsed,
+                ],
+                [
+                  validation("profileValidationStatus"),
+                  result.validation?.profileStatus || "NOT_RUN",
+                ],
+                [validation("pdfa3"), result.detection.pdfa3Status],
+              ].map(([label, value]) => (
+                <div key={String(label)} className="rounded-lg bg-[#F7F8F6] p-3">
+                  <dt className="text-xs text-[#65736D]">{String(label)}</dt>
+                  <dd className="mt-1 font-semibold text-[#26332F]">
+                    {typeof value === "boolean"
+                      ? value
+                        ? validation("yes")
+                        : validation("no")
+                      : value}
                   </dd>
                 </div>
               ))}
@@ -382,8 +433,12 @@ export function ConversionWorkspace() {
                   [validation("nlciusDocumentType"), result.validation.nlciusDocumentType || "NOT_APPLICABLE"],
                   [validation("gAccount"), result.validation.gAccountStatus],
                   [validation("xrechnung"), result.validation.xrechnungStatus],
+                  [validation("xrechnungXsd"), result.validation.xrechnungXsdStatus],
+                  [validation("xrechnungEn16931"), result.validation.xrechnungEn16931Status],
+                  [validation("xrechnungCius"), result.validation.xrechnungCiusStatus],
                   [validation("xrechnungExtension"), result.validation.xrechnungExtensionStatus],
                   [validation("xrechnungCvd"), result.validation.xrechnungCvdStatus],
+                  [validation("xrechnungBlockReason"), result.validation.xrechnungBlockReason || "NOT_APPLICABLE"],
                   [validation("facturx"), result.validation.facturxStatus],
                   [validation("facturxProfile"), result.validation.facturxProfile || "NOT_APPLICABLE"],
                   [validation("facturxValidation"), result.validation.facturxValidationStatus],

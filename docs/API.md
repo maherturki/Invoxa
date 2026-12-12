@@ -58,10 +58,15 @@ Peppol identification exposes `peppol_profile`, `peppol_release`, and
 `peppol_document_type`. `peppol_validation_status` remains `UNSUPPORTED`
 until redistribution-cleared official rules are bundled.
 
-XRechnung CIUS supports UBL Invoice, UBL CreditNote and CII D16B Invoice.
-CII D16B CreditNote is `UNSUPPORTED` until an authoritative fixture and
-scenario test verify it. XRechnung Extension is UBL-Invoice-only. CVD is
-identified but unsupported.
+The KoSIT XRechnung 3.0.2 bundle contains UBL and CII D16B rules for Invoice
+and CreditNote, including Extension and CVD checks. INVOXA identifies and
+generically parses these syntax/document-type combinations, but the KoSIT
+validation stages remain blocked by unresolved commercial-use/redistribution
+clearance. The separately licensed CEN EN 16931 1.3.16 stage runs independently.
+Responses expose `xrechnung_xsd_status`, `xrechnung_en16931_status`,
+`xrechnung_cius_status`, `xrechnung_extension_status` and
+`xrechnung_cvd_status`; `xrechnung_status` remains the aggregate CIUS result.
+Artifact-specific block reasons remain available in `artifact_block_reasons`.
 
 National format fields include `fatturapa_status`,
 `fatturapa_profile`, `ebinterface_status`, and `ebinterface_version`.
@@ -70,7 +75,16 @@ bundled and tested.
 
 Factur-X/ZUGFeRD adds independent `facturx_status`,
 `facturx_profile`, `facturx_validation_status`, `zugferd_status`, and
-`pdfa3_status` fields. Identification and embedded XML extraction do not imply
-profile validation or PDF/A-3 conformance. The profile-validation and PDF/A-3
-statuses remain unsupported until pinned official, redistributable artifacts
-and a PDF/A validator are available.
+`pdfa3_status` fields. The guideline ID identifies a profile family but does
+not establish the document release; the current official Factur-X 1.10 /
+ZUGFeRD 2.6 release uses CII D25A-1. Profile-specific validation remains
+blocked because its package terms do not establish redistribution clearance.
+Generic CII parsing is not profile validation.
+
+Detection responses separately expose `pdf_received`, `hybrid_pdf` (an
+embedded file was found), `embedded_xml_detected` (an XML-named or XML-MIME
+attachment was found), `embedded_xml_extracted`, `identified_profile` and
+`successfully_parsed`. `pdfa3_status` is `UNSUPPORTED` for PDF input because
+the runtime has no PDF/A-3 validator; embedded XML is not evidence of
+PDF/A-3 conformance. Profile validation status is `NOT_RUN` when parsing did
+not reach validation.

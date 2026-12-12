@@ -44,8 +44,11 @@ const successfulResult: ConversionResult = {
     profile: null,
     version: null,
     syntax: "UBL",
+    pdfReceived: false,
     hybridPdf: false,
     embeddedXmlDetected: false,
+    embeddedXmlExtracted: false,
+    pdfa3Status: "NOT_APPLICABLE",
     confidence: "high",
     reasons: [],
     recognizedSyntax: true,
@@ -154,6 +157,7 @@ describe("ConversionWorkspace", () => {
       fileName: "invoice-en.pdf",
       demo: false,
     });
+
     const clickAnchor = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => undefined);
@@ -181,6 +185,39 @@ describe("ConversionWorkspace", () => {
     expect(clickAnchor).toHaveBeenCalledOnce();
     expect(screen.getByRole("status")).toHaveTextContent(
       "workflow.downloadSuccess",
+    );
+  });
+
+  it("shows hybrid PDF processing stages without implying PDF/A-3 conformance", async () => {
+    vi.mocked(requestConversion).mockResolvedValue({
+      ...successfulResult,
+      detection: {
+        ...successfulResult.detection,
+        pdfReceived: true,
+        hybridPdf: true,
+        embeddedXmlDetected: true,
+        embeddedXmlExtracted: true,
+        identifiedProfile: true,
+        successfullyParsed: true,
+        pdfa3Status: "UNSUPPORTED",
+      },
+    });
+    render(<ConversionWorkspace />);
+
+    await submitInvoice();
+
+    expect(await screen.findByText("validation.processingStages")).toBeInTheDocument();
+    expect(screen.getByText("validation.pdfReceived").parentElement).toHaveTextContent(
+      "validation.yes",
+    );
+    expect(
+      screen.getByText("validation.embeddedXmlExtracted").parentElement,
+    ).toHaveTextContent("validation.yes");
+    expect(
+      screen.getByText("validation.profileValidationStatus").parentElement,
+    ).toHaveTextContent("NOT_RUN");
+    expect(screen.getByText("validation.pdfa3").parentElement).toHaveTextContent(
+      "UNSUPPORTED",
     );
   });
 

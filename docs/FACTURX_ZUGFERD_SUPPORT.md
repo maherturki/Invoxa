@@ -18,36 +18,55 @@ INVOXA can:
 - Reject oversized, malformed, duplicate, or ambiguous XML attachments.
 - Recognize exact Factur-X profile guideline URNs for MINIMUM, BASIC WL,
   BASIC, EN 16931 and EXTENDED.
-- Keep profile identification separate from CII syntax, EN 16931,
+- Report the profile family and preserve the original guideline identifier.
+- Keep profile identification separate from the CII document release,
   profile-validation and PDF/A-3 statuses.
 - Report recognized but unsupported Factur-X/ZUGFeRD profile identifiers
   without dispatching them to the CII invoice parser.
+- Parse identified profile documents through the generic CII adapter only;
+  this does not assert Factur-X/ZUGFeRD profile conformance.
 
 ## Unsupported capabilities
 
 INVOXA does not claim:
 
-- Factur-X 1.09.2 / ZUGFeRD 2.5.2 profile conformance.
-- Factur-X 1.10 / ZUGFeRD 2.6 conformance.
-- CII D22B or D25A XSD validation.
+- That the document release can be inferred from its profile URN.
+- Factur-X 1.10 / ZUGFeRD 2.6 profile conformance.
+- CII D22B or D25A-1 profile-specific XSD validation.
 - Profile-specific Schematron validation.
 - PDF/A-3 conformance.
 - XML/PDF metadata equivalence.
-- CreditNote support.
+- Profile-specific required-field validation for any profile or document type.
+
+The generic CII adapter preserves Invoice (TypeCode 380) and CreditNote
+(TypeCode 381) semantics. This is parsing behavior only; release-specific
+profile validation remains blocked.
 
 An embedded XML file can be parsed without establishing that its containing PDF
 is a conforming PDF/A-3 hybrid. PDF/A-3 requires separate container-level
 validation; a missing `/AF` relationship or PDF/A XMP metadata is not inferred
 from the XML profile.
 
-The Factur-X 1.09.2/2.5.2 release requires CII D22B artifacts. The newer
-1.10/2.6 release requires CII D25A-1 and is not pinned. Neither package is
-redistributed here.
+The current official Factur-X 1.10 / ZUGFeRD 2.6 release was published
+2026-12-08, takes effect 2027-01-04, and uses CII D25A-1. Its public release
+page describes profile-specific validation artifacts, but the gated package
+terms do not establish redistribution permission. The package is not
+registered or enabled. The exact profile field rules are therefore not
+implemented or inferred from the public profile labels.
+
+Detection reports `version: null` for known profile URNs and records the
+profile family separately. The stable profile URN is not a release/version
+marker. PDF handling reports PDF received, embedded file/XML found, XML
+extracted, profile identified, XML parsed, profile validation and PDF/A-3
+status separately. PDF/A-3 is `UNSUPPORTED` because no container validator is
+run.
 
 ## Authoritative references
 
 - Factur-X release page:
   https://fnfe-mpe.org/factur-x/
+- FeRD ZUGFeRD release page:
+  https://www.ferd-net.de/
 - Akretion reference implementation tag `7.10`, commit
   `d0c39409ec2d058ef461d1107791c5dce0f2e513`. Its BSD license covers the
   software implementation, not the redistributive status of third-party official
@@ -62,3 +81,18 @@ redistributed here.
 - EN 16931: `urn:cen.eu:en16931:2017`
 - EXTENDED:
   `urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended`
+
+ZUGFeRD 2.x identifier family:
+
+- MINIMUM: `urn:zugferd.de:2p0:minimum`
+- BASIC WL: `urn:zugferd.de:2p0:basicwl`
+- BASIC:
+  `urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:basic`
+- EN 16931:
+  `urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:en16931`
+- EXTENDED:
+  `urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended`
+
+The shared EN 16931 identifier `urn:cen.eu:en16931:2017` is interpreted as
+Factur-X/ZUGFeRD only in qualifying hybrid-PDF attachment context; standalone
+CII with that ID is not assigned a national jurisdiction or Factur-X release.

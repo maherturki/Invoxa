@@ -243,7 +243,7 @@
       "dependencies": ["ubl21-common-components"],
       "runtime_dependencies": ["ubl21-common-components"],
       "required_engine": "lxml",
-      "document_types": ["Invoice"],
+      "document_types": ["Invoice", "CreditNote"],
       "status": "VERIFIED",
       "verification_date": "2026-12-10"
     },
@@ -394,7 +394,7 @@
       "redistribution_status": "VERIFIED",
       "dependencies": [],
       "required_engine": "SaxonCHE 13.1.1",
-      "document_types": ["Invoice"],
+      "document_types": ["Invoice", "CreditNote"],
       "status": "VERIFIED",
       "verification_date": "2026-12-10"
     },
@@ -402,7 +402,7 @@
       "id": "xrechnung-3.0.2-ubl",
       "standard": "XRechnung",
       "syntax": "UBL",
-      "profile": "CIUS/Extension",
+      "profile": "CIUS/Extension/CVD",
       "artifact_type": "SCHEMATRON_XSLT",
       "specification_release": "3.0.2",
       "artifact_version": "2.6.0",
@@ -427,7 +427,7 @@
       "id": "xrechnung-3.0.2-cii",
       "standard": "XRechnung",
       "syntax": "CII",
-      "profile": "CIUS",
+      "profile": "CIUS/Extension/CVD",
       "artifact_type": "SCHEMATRON_XSLT",
       "specification_release": "3.0.2",
       "artifact_version": "2.6.0",
@@ -444,7 +444,7 @@
       "redistribution_status": "VERIFIED",
       "dependencies": ["xrechnung-cii-en16931-1.3.16", "xrechnung-cii-d16b-xsd"],
       "required_engine": "SaxonCHE 13.1.1",
-      "document_types": ["Invoice"],
+      "document_types": ["Invoice", "CreditNote"],
       "status": "VERIFIED",
       "verification_date": "2026-12-10"
     },
@@ -519,7 +519,7 @@
       "redistribution_status": "LICENSE_REVIEW_REQUIRED",
       "dependencies": [],
       "required_engine": "lxml",
-      "document_types": ["Invoice"],
+      "document_types": ["Invoice", "CreditNote"],
       "status": "VERIFIED",
       "verification_date": "2026-12-10"
     },

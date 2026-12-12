@@ -262,7 +262,7 @@ def test_pdf_conversion_distinguishes_supported_unsupported_and_malformed_files(
         (supported_pdf, None, True, True, True),
         (ordinary_pdf, "unsupported_format", False, False, False),
         (b"%PDF-1.7\nnot a valid PDF", "parsing_failed", False, False, False),
-        (malformed_xml_pdf, "parsing_failed", True, False, False),
+        (malformed_xml_pdf, "parsing_failed", True, True, False),
         (unsupported_xml_pdf, "unsupported_format", True, True, False),
         (ambiguous_pdf, "unsupported_format", True, True, False),
     )
@@ -291,7 +291,10 @@ def test_pdf_conversion_distinguishes_supported_unsupported_and_malformed_files(
             else:
                 assert body["validation_status"] == expected_status
             assert detection["hybrid_pdf"] is expected_hybrid
+            assert detection["pdf_received"] is True
             assert detection["embedded_xml_detected"] is expected_xml
+            assert detection["embedded_xml_extracted"] is expected_parsed
+            assert detection["pdfa3_status"] == "UNSUPPORTED"
             assert detection["recognized_syntax"] is expected_parsed
             assert detection["successfully_parsed"] is expected_parsed
             if expected_parsed:
@@ -325,9 +328,11 @@ def test_noncanonical_facturx_attachment_parses_and_renders_pdf() -> None:
         assert detection["syntax"] == "UN/CEFACT CII"
         assert detection["format"] == "Factur-X/ZUGFeRD CII"
         assert detection["profile"] == "urn:factur-x.eu:1p0:en16931"
+        assert detection["version"] is None
         assert detection["identified_specification"] is True
         assert detection["identified_profile"] is True
         assert detection["successfully_parsed"] is True
+        assert detection["profile_resolution"]["status"] == "IDENTIFIED_NOT_IMPLEMENTED"
         assert body["invoice"]["invoice_number"] == "CII-API-1"
         assert body["validation"]["facturx_status"] == "UNSUPPORTED"
         assert body["validation"]["pdfa3_status"] == "UNSUPPORTED"

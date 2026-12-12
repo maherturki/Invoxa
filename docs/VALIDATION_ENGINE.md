@@ -16,18 +16,21 @@ parse does not imply that the invoice is XSD-, EN 16931- or profile-valid.
 - Independent `peppol_status` stage. Exact Peppol UBL identifiers are detected,
   but the Peppol stage is currently `UNSUPPORTED` until redistribution terms
   and an official, release-pinned build are verified.
-- XRechnung 3.0.2 is identified, but CIUS validation returns `UNSUPPORTED`
-  because commercial-use/CEN reproduction evidence for its KoSIT CIUS
-  stylesheets and its XSD package has not been cleared. The pinned CEN
-  EN 16931 1.3.16 sub-artifacts remain individually traceable.
-- Factur-X/ZUGFeRD profile identification and hybrid attachment extraction.
-  Profile-specific D22B/D25A validation and PDF/A-3 conformance remain
-  unsupported because no pinned official package has been licensed and bundled.
+- XRechnung 3.0.2 identifies UBL and CII D16B Invoice and CreditNote documents.
+  The KoSIT rulesets include CIUS, Extension and CVD checks, but those stages
+  and XRechnung XSDs return `UNSUPPORTED` while commercial-use/redistribution
+  clearance remains unresolved. The licensed CEN EN 16931 1.3.16 check runs as
+  a separate stage and is reported independently.
+- Factur-X/ZUGFeRD profile identification and generic CII parsing. The current
+  official Factur-X 1.10 / ZUGFeRD 2.6 release uses CII D25A-1; the guideline
+  identifier alone does not determine the document release. Profile-specific
+  validation remains blocked because package redistribution clearance has not
+  been established. PDF/A-3 conformance is not checked.
 - Italian FatturaPA FPA12/FPR12 and Austrian ebInterface 6.1 parsing are
   implemented. National XSD/status validation remains unsupported until exact
   redistributable official artifacts are pinned.
-- Separate XRechnung Extension status for UBL Invoice only. CVD is identified
-  but remains `UNSUPPORTED`; no CII or CreditNote Extension capability is claimed.
+- Separate XRechnung XSD, CEN EN 16931, CIUS, Extension and CVD stage results.
+  `xrechnung_status` remains the aggregate CIUS result for compatibility.
 - Code-list bindings packaged inside the official EN 16931 XSLT bundles are
   reported through the official findings; they are not duplicated by a
   handwritten validator.
@@ -35,6 +38,29 @@ parse does not imply that the invoice is XSD-, EN 16931- or profile-valid.
 XRechnung, Factur-X/ZUGFeRD and national-CIUS profile validation are
 unsupported. Peppol BIS Billing 3.0 is UBL-only in INVOXA's current profile
 implementation; CII is not executed through a Peppol profile path.
+
+### XRechnung 3.0.2 combinations
+
+The KoSIT `v2026-08-31` bundle's UBL/CII rules cover Invoice and CreditNote
+documents and contain CIUS, Extension and CVD checks. INVOXA therefore accepts
+both `Invoice`/TypeCode `380` and `CreditNote`/TypeCode `381` for generic
+parsing and explicit profile identification. This describes source artifact
+coverage, not runtime profile-validation support:
+
+| Syntax | Profile variant | Document types in the bundle | Runtime outcome |
+|---|---|---|---|
+| UBL 2.1 | CIUS | Invoice, CreditNote | CEN EN 16931 1.3.16 runs separately; KoSIT XSD and CIUS stages are blocked |
+| CII D16B | CIUS | Invoice, CreditNote | CEN EN 16931 1.3.16 runs separately; KoSIT XSD and CIUS stages are blocked |
+| UBL 2.1 | Extension | Invoice, CreditNote | CEN stage is separate; KoSIT XSD and Extension stages are blocked |
+| CII D16B | Extension | Invoice, CreditNote | CEN stage is separate; KoSIT XSD and Extension stages are blocked |
+| UBL 2.1 | CVD | Invoice, CreditNote | CEN stage is separate; KoSIT XSD and CVD stages are blocked |
+| CII D16B | CVD | Invoice, CreditNote | CEN stage is separate; KoSIT XSD and CVD stages are blocked |
+
+Separate result fields are `xrechnung_xsd_status`,
+`xrechnung_en16931_status`, `xrechnung_cius_status`,
+`xrechnung_extension_status` and `xrechnung_cvd_status`. The legacy
+`xrechnung_status` remains the aggregate CIUS outcome. The KoSIT block reason
+and artifact-level evidence are returned with the validation result.
 
 ## Artifact versions
 
@@ -70,7 +96,8 @@ The result includes:
 
 - Overall status.
 - Syntax, XSD, EN 16931, Peppol, XRechnung CIUS, XRechnung Extension,
-  XRechnung CVD, code-list and profile stages.
+  XRechnung CVD, XRechnung XSD, XRechnung EN 16931, code-list and profile
+  stages.
 - Detected syntax and profile.
 - Exact artifact versions.
 - Per-artifact runtime states, block reasons, executed artifact versions and
@@ -106,7 +133,14 @@ select arbitrary schemas or resources.
 
 - CII D16B XSD validation is implemented for the D16B package.
 - Generic EN 16931 validation is not national-profile validation.
-- CII CreditNote XRechnung CIUS is not claimed: no authoritative positive
-  fixture or conformance test established support in this release.
+- CII D16B CreditNote is included in the KoSIT 3.0.2 ruleset and is covered by
+  a checksum-governed modified derivative. This establishes identification and
+  parsing coverage only; profile/XSD results remain blocked and are not a
+  conformance claim.
 - Profile-specific Peppol, Factur-X/ZUGFeRD and most national CIUS packages
-  are not bundled or claimed. XRechnung CVD is identified but unsupported.
+  are not enabled. Factur-X/ZUGFeRD profile validation is blocked pending
+  redistribution clearance; generic CII parsing does not apply its profile
+  rules.
+- A PDF signature, embedded file, extracted XML, identified profile, successful
+  parse, profile validation and PDF/A-3 conformance are separate states.
+  PDF/A-3 conformance remains `UNSUPPORTED`; no validator is executed.

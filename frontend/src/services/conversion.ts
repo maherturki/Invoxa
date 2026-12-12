@@ -71,8 +71,11 @@ interface RawDetectionResult {
   profile: string | null;
   version: string | null;
   syntax: string;
+  pdf_received: boolean;
   hybrid_pdf: boolean;
   embedded_xml_detected: boolean;
+  embedded_xml_extracted: boolean;
+  pdfa3_status: DetectionResult["pdfa3Status"];
   confidence: "high" | "medium" | "low";
   reasons: string[];
   recognized_syntax: boolean;
@@ -231,8 +234,12 @@ interface RawValidationResult {
   nlcius_document_type?: string | null;
   g_account_status: ValidationResult["gAccountStatus"];
   xrechnung_status: ValidationResult["xrechnungStatus"];
+  xrechnung_xsd_status: ValidationResult["xrechnungXsdStatus"];
+  xrechnung_en16931_status: ValidationResult["xrechnungEn16931Status"];
+  xrechnung_cius_status: ValidationResult["xrechnungCiusStatus"];
   xrechnung_extension_status: ValidationResult["xrechnungExtensionStatus"];
   xrechnung_cvd_status: ValidationResult["xrechnungCvdStatus"];
+  xrechnung_block_reason?: string | null;
   facturx_status: ValidationResult["facturxStatus"];
   facturx_profile?: string | null;
   facturx_validation_status: ValidationResult["facturxValidationStatus"];
@@ -325,8 +332,19 @@ function isRawDetectionResult(value: unknown): value is RawDetectionResult {
     (value.profile === null || typeof value.profile === "string") &&
     (value.version === null || typeof value.version === "string") &&
     typeof value.syntax === "string" &&
+    typeof value.pdf_received === "boolean" &&
     typeof value.hybrid_pdf === "boolean" &&
     typeof value.embedded_xml_detected === "boolean" &&
+    typeof value.embedded_xml_extracted === "boolean" &&
+    typeof value.pdfa3_status === "string" &&
+    [
+      "NOT_RUN",
+      "PASSED",
+      "FAILED",
+      "NOT_APPLICABLE",
+      "UNSUPPORTED",
+      "EXECUTION_ERROR",
+    ].includes(value.pdfa3_status) &&
     typeof value.confidence === "string" &&
     ["high", "medium", "low"].includes(value.confidence) &&
     Array.isArray(value.reasons) &&
@@ -701,8 +719,12 @@ function normalizeValidation(
     nlciusDocumentType: raw.nlcius_document_type || undefined,
     gAccountStatus: raw.g_account_status,
     xrechnungStatus: raw.xrechnung_status,
+    xrechnungXsdStatus: raw.xrechnung_xsd_status,
+    xrechnungEn16931Status: raw.xrechnung_en16931_status,
+    xrechnungCiusStatus: raw.xrechnung_cius_status,
     xrechnungExtensionStatus: raw.xrechnung_extension_status,
     xrechnungCvdStatus: raw.xrechnung_cvd_status,
+    xrechnungBlockReason: raw.xrechnung_block_reason || undefined,
     facturxStatus: raw.facturx_status,
     facturxProfile: raw.facturx_profile || undefined,
     facturxValidationStatus: raw.facturx_validation_status,
@@ -819,8 +841,11 @@ export async function requestConversion(
     profile: raw.detection.profile,
     version: raw.detection.version,
     syntax: raw.detection.syntax,
+    pdfReceived: raw.detection.pdf_received,
     hybridPdf: raw.detection.hybrid_pdf,
     embeddedXmlDetected: raw.detection.embedded_xml_detected,
+    embeddedXmlExtracted: raw.detection.embedded_xml_extracted,
+    pdfa3Status: raw.detection.pdfa3_status,
     confidence: raw.detection.confidence,
     reasons: raw.detection.reasons,
     recognizedSyntax: raw.detection.recognized_syntax,

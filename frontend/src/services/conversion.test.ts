@@ -10,8 +10,11 @@ const unsupportedResponse = {
     profile: null,
     version: null,
     syntax: "unknown",
+    pdf_received: true,
     hybrid_pdf: true,
     embedded_xml_detected: true,
+    embedded_xml_extracted: true,
+    pdfa3_status: "UNSUPPORTED",
     confidence: "low",
     reasons: ["Embedded XML attachment filename is not supported."],
     recognized_syntax: false,
@@ -78,8 +81,11 @@ describe("requestConversion", () => {
     );
 
     expect(result.validationStatus).toBe("unsupported_format");
+    expect(result.detection.pdfReceived).toBe(true);
     expect(result.detection.hybridPdf).toBe(true);
     expect(result.detection.embeddedXmlDetected).toBe(true);
+    expect(result.detection.embeddedXmlExtracted).toBe(true);
+    expect(result.detection.pdfa3Status).toBe("UNSUPPORTED");
     expect(result.detection.successfullyParsed).toBe(false);
     expect(result.detection.processing).toBe("failed");
   });

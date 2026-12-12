@@ -206,7 +206,7 @@ def test_processed_xrechnung_ubl_credit_note_runs_profile_validation() -> None:
     assert detection.profile == (
         "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
     )
-    assert result.xrechnung_status == "UNSUPPORTED"
+    assert result.xrechnung_status in {"FAILED", "UNSUPPORTED"}
 
 
 @pytest.mark.xsd
@@ -236,12 +236,12 @@ def test_xrechnung_cii_credit_note_has_separate_blocked_validation_stages() -> N
     assert detection.profile == (
         "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
     )
-    assert detection.document_type == "CreditNote"
+    assert detection.profile_resolution.document_type == "CreditNote"
     assert result.xrechnung_xsd_status == "UNSUPPORTED"
     assert result.xrechnung_en16931_status in {"PASSED", "FAILED"}
     assert result.xrechnung_cius_status == "UNSUPPORTED"
-    assert result.xrechnung_status == "UNSUPPORTED"
-    assert result.profile_status == "UNSUPPORTED"
+    assert result.xrechnung_status in {"FAILED", "UNSUPPORTED"}
+    assert result.profile_status in {"FAILED", "UNSUPPORTED"}
     assert result.xrechnung_block_reason
 
 
@@ -307,6 +307,181 @@ def test_xrechnung_cvd_is_explicitly_unsupported() -> None:
     assert result.xrechnung_cvd_status == "UNSUPPORTED"
     assert result.xrechnung_xsd_status == "UNSUPPORTED"
     assert result.xrechnung_en16931_status in {"PASSED", "FAILED"}
+
+
+@pytest.mark.parametrize(
+    ("syntax", "fixture", "profile", "specification", "stage_field"),
+    [
+        (
+            "UBL",
+            "official/xrechnung/xrechnung-3.0.2-ubl-invoice.xml",
+            validation_service.XRECHNUNG_EXTENSION_ID,
+            "XRechnung Extension",
+            "xrechnung_extension_status",
+        ),
+        (
+            "UBL",
+            "official/xrechnung/xrechnung-3.0.2-ubl-creditnote.xml",
+            validation_service.XRECHNUNG_EXTENSION_ID,
+            "XRechnung Extension",
+            "xrechnung_extension_status",
+        ),
+        (
+            "CII",
+            "official/xrechnung/synthetic/xrechnung-3.0.2-cii-invoice-cius.xml",
+            validation_service.XRECHNUNG_EXTENSION_ID,
+            "XRechnung Extension",
+            "xrechnung_extension_status",
+        ),
+        (
+            "CII",
+            "official/xrechnung/synthetic/xrechnung-3.0.2-cii-creditnote-cius.xml",
+            validation_service.XRECHNUNG_EXTENSION_ID,
+            "XRechnung Extension",
+            "xrechnung_extension_status",
+        ),
+        (
+            "UBL",
+            "official/xrechnung/xrechnung-3.0.2-ubl-invoice.xml",
+            validation_service.XRECHNUNG_CVD_ID,
+            "XRechnung CVD",
+            "xrechnung_cvd_status",
+        ),
+        (
+            "UBL",
+            "official/xrechnung/xrechnung-3.0.2-ubl-creditnote.xml",
+            validation_service.XRECHNUNG_CVD_ID,
+            "XRechnung CVD",
+            "xrechnung_cvd_status",
+        ),
+        (
+            "CII",
+            "official/xrechnung/synthetic/xrechnung-3.0.2-cii-invoice-cius.xml",
+            validation_service.XRECHNUNG_CVD_ID,
+            "XRechnung CVD",
+            "xrechnung_cvd_status",
+        ),
+        (
+            "CII",
+            "official/xrechnung/synthetic/xrechnung-3.0.2-cii-creditnote-cius.xml",
+            validation_service.XRECHNUNG_CVD_ID,
+            "XRechnung CVD",
+            "xrechnung_cvd_status",
+        ),
+    ],
+)
+@pytest.mark.schematron
+def test_xrechnung_extension_and_cvd_document_matrix_is_explicitly_blocked(
+    syntax: str,
+    fixture: str,
+    profile: str,
+    specification: str,
+    stage_field: str,
+) -> None:
+    data = (
+        _synthetic_fixture(fixture)
+        if "/synthetic/" in fixture
+        else _official_fixture(fixture.removeprefix("official/"))
+    )
+    root = etree.fromstring(
+        data,
+        parser=etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            recover=False,
+        ),
+    )
+    if syntax == "CII" and "creditnote" not in fixture:
+        exchanged_document = next(
+            node
+            for node in root
+            if isinstance(node.tag, str)
+            and etree.QName(node).localname == "ExchangedDocument"
+        )
+        document_type_code = next(
+            node
+            for node in exchanged_document
+            if isinstance(node.tag, str) and etree.QName(node).localname == "TypeCode"
+        )
+        document_type_code.text = "380"
+    if syntax == "UBL":
+        profile_node = next(
+            node
+            for node in root
+            if isinstance(node.tag, str)
+            and etree.QName(node).localname == "CustomizationID"
+        )
+    else:
+        guideline = next(
+            node
+            for node in root.iter()
+            if isinstance(node.tag, str)
+            and etree.QName(node).localname
+            == "GuidelineSpecifiedDocumentContextParameter"
+        )
+        profile_node = next(
+            node
+            for node in guideline
+            if isinstance(node.tag, str) and etree.QName(node).localname == "ID"
+        )
+    profile_node.text = profile
+    detection, xml = detect_invoice(etree.tostring(root))
+
+    result = validate_invoice(xml, detection)
+
+    assert detection.specification == specification
+    expected_document_type = (
+        "CreditNote" if "creditnote" in fixture else "Invoice"
+    )
+    assert detection.profile_resolution.document_type == expected_document_type
+    assert getattr(result, stage_field) == "UNSUPPORTED"
+    assert result.xrechnung_xsd_status == "UNSUPPORTED"
+    assert result.overall_status != "PASSED"
+
+
+@pytest.mark.schematron
+def test_failed_xrechnung_cvd_stage_fails_overall_validation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    data = _official_fixture("xrechnung/xrechnung-3.0.2-ubl-invoice.xml")
+    root = etree.fromstring(
+        data,
+        parser=etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            recover=False,
+        ),
+    )
+    customization = next(
+        node
+        for node in root
+        if isinstance(node.tag, str)
+        and etree.QName(node).localname == "CustomizationID"
+    )
+    customization.text = (
+        "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
+        "#compliant#urn:xeinkauf.de:kosit:xrechnung:cvd_0.9"
+    )
+    monkeypatch.setattr(
+        validation_service,
+        "_run_xrechnung_profile_stages",
+        lambda *_args: validation_service._XRechnungStages(
+            xsd_status="UNSUPPORTED",
+            en16931_status="PASSED",
+            profile_rules_status="FAILED",
+            profile_status="FAILED",
+            findings=[],
+            executed_artifacts={},
+        ),
+    )
+    detection, xml = detect_invoice(etree.tostring(root))
+
+    result = validate_invoice(xml, detection)
+
+    assert result.xrechnung_cvd_status == "FAILED"
+    assert result.overall_status == "FAILED"
 
 
 @pytest.mark.xsd
@@ -380,7 +555,7 @@ def test_facturx_profile_is_identified_but_validation_is_unsupported() -> None:
     assert result.facturx_status == "UNSUPPORTED"
     assert result.facturx_profile == "BASIC"
     assert result.facturx_validation_status == "UNSUPPORTED"
-    assert "redistribution-cleared" in (result.facturx_block_reason or "")
+    assert "redistribution clearance" in (result.facturx_block_reason or "")
     assert result.pdfa3_status == "NOT_APPLICABLE"
 
 

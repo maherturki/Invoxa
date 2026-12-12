@@ -216,10 +216,10 @@ def test_facturx_and_zugferd_profiles_do_not_imply_country_or_compliance(
 
     assert detection.specification == "Factur-X/ZUGFeRD"
     assert detection.country is None
-    assert detection.profile_resolution.status == "IDENTIFIED_SUPPORTED"
+    assert detection.profile_resolution.status == "IDENTIFIED_NOT_IMPLEMENTED"
     assert detection.profile_resolution.version is None
     assert detection.profile_resolution.selected_profile is not None
-    assert "compliance" in (
+    assert "not implemented" in (
         detection.profile_resolution.selected_profile.reason or ""
     )
 
