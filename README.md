@@ -91,11 +91,13 @@ the backend in non-local deployments.
 The backend recognizes and parses generic UBL, UN/CEFACT CII, FatturaPA v1.2,
 and ebInterface 6.1 to the extent listed in
 [supported formats](docs/SUPPORTED_FORMATS.md). Parsing is distinct from profile
-conformance. Pinned UBL/CII/EN 16931 and XRechnung stages are implemented where
-documented; Peppol, Factur-X/ZUGFeRD, FatturaPA national XSD and ebInterface
-national XSD remain unsupported or identification-only. PDF generation renders
-normalized invoice data through a controlled Jinja2 template and Playwright's
-Chromium. It does not modify the source invoice or establish legal/compliance
+conformance. Pinned UBL/CII/EN 16931 stages and selected national stages are
+implemented where documented; Peppol, Factur-X/ZUGFeRD, FatturaPA national XSD,
+XRechnung CIUS bundles, and ebInterface national validation remain unsupported
+or identification/partial parsing. Ordinary PDF generation renders normalized
+invoice data through a controlled Jinja2 template and Playwright's Chromium.
+PDF/A-3 generation and conformance verification are not ordinary-PDF features.
+INVOXA does not modify the source invoice or establish legal/compliance
 conformance.
 
 There is no application database, cloud storage, account system, authentication,

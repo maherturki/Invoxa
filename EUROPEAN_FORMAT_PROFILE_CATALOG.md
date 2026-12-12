@@ -51,3 +51,16 @@
 - **EN16931_VALIDATION_SUPPORTED**: official EN rules execute for the syntax.
 - **NATIONAL_RULE_VALIDATION_SUPPORTED**: national/CIUS rules execute separately.
 - **FULLY_TESTED**: official positive/negative fixtures and a documented release exist.
+
+## Consolidated release status
+
+- **UBL 2.1/CII D16B and EN 16931:** parsing and selected pinned XSD/Schematron stages are implemented; generic syntax passing is not national conformance.
+- **Peppol BIS Billing:** exact profile detection and normalized parsing are implemented; runtime Peppol validation remains unsupported.
+- **XRechnung:** UBL/CII identification and parsing are implemented; available KOSIT/CIUS runtime combinations remain partial or blocked as shown in stage results.
+- **Factur-X/ZUGFeRD:** identification, PDF attachment handling, and generic CII parsing are implemented; profile XSD/Schematron and PDF/A-3 conformance are unsupported.
+- **FatturaPA:** parsing/PDF is implemented; official runtime XSD and complete SdI business-rule validation are unsupported.
+- **KSeF FA(3):** parser and pinned 1-0E XSD validation are implemented; code-list and submission/acceptance behavior remain availability-gated.
+- **Facturae:** identification and parser-tested PDF rendering are implemented; XSD, business rules, signatures, and FACe submission are unsupported.
+- **e-SLOG and ISDOC:** parser/XSD subsets are implemented with explicit national-stage limitations and without cryptographic conformance claims.
+- **NLCIUS/SI-UBL:** UBL/CII and selected official Schematron stages are partial and license/provenance-gated.
+- **Other country entries:** a country or profile in the registry is not a conformance claim. Detection-only, parsing-only, partial, and unsupported entries remain explicitly distinguished in API and frontend status.
