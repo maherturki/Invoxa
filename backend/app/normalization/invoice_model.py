@@ -288,6 +288,14 @@ class DetectionResult(BaseModel):
         default=False,
         description="A unique embedded XML payload was extracted for processing.",
     )
+    embedded_attachment_count: int = 0
+    embedded_attachment_names: list[str] = Field(default_factory=list)
+    embedded_xml_checksum: str | None = None
+    embedded_xml_relationship: str | None = None
+    embedded_xml_mime_type: str | None = None
+    pdfa3_validator: str | None = None
+    pdfa3_profile: str | None = None
+    pdfa3_reason: str | None = None
     pdfa3_status: Literal[
         "NOT_RUN",
         "PASSED",

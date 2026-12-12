@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from app.normalization.invoice_model import (
@@ -28,3 +30,4 @@ class ConversionResponse(BaseModel):
 
 class PdfRequest(BaseModel):
     language: str = "en"
+    output_format: Literal["ordinary", "pdfa3"] = "ordinary"

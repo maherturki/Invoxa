@@ -351,6 +351,32 @@ def test_noncanonical_facturx_attachment_parses_and_renders_pdf() -> None:
         )
 
 
+def test_pdfa3_generation_is_explicitly_blocked_but_ordinary_pdf_remains_available() -> None:
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/conversions",
+            files={"file": ("invoice.xml", UBL_INVOICE, "application/xml")},
+        )
+        assert response.status_code == 200
+        session_id = response.json()["session_id"]
+
+        ordinary = client.post(
+            f"/api/conversions/{session_id}/pdf",
+            json={"language": "en", "output_format": "ordinary"},
+        )
+        assert ordinary.status_code == 200
+        assert ordinary.headers["X-Invoxa-PDF-Type"] == "ordinary-readable-pdf"
+
+        blocked = client.post(
+            f"/api/conversions/{session_id}/pdf",
+            json={"language": "en", "output_format": "pdfa3"},
+        )
+        assert blocked.status_code == 501
+        assert "PDF/A-3 generation is not implemented" in blocked.json()["detail"]
+
+        assert client.delete(f"/api/conversions/{session_id}").status_code == 204
+
+
 def test_unknown_facturx_profile_returns_a_specific_unsupported_reason() -> None:
     unsupported_xml = FACTURX_CII_INVOICE.replace(
         b"urn:factur-x.eu:1p0:en16931",

@@ -211,6 +211,14 @@ export interface DetectionResult {
   /** An embedded file was identified as XML by its name or MIME type. */
   embeddedXmlDetected: boolean;
   embeddedXmlExtracted: boolean;
+  embeddedAttachmentCount: number;
+  embeddedAttachmentNames: string[];
+  embeddedXmlChecksum: string | null;
+  embeddedXmlRelationship: string | null;
+  embeddedXmlMimeType: string | null;
+  pdfa3Validator: string | null;
+  pdfa3Profile: string | null;
+  pdfa3Reason: string | null;
   pdfa3Status: ValidationStageStatus;
   confidence: "high" | "medium" | "low";
   reasons: string[];

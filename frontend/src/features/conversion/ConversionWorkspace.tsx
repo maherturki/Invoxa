@@ -338,6 +338,26 @@ export function ConversionWorkspace() {
                   result.detection.embeddedXmlExtracted,
                 ],
                 [
+                  "Attachment count",
+                  result.detection.embeddedAttachmentCount,
+                ],
+                [
+                  "Attachment names",
+                  result.detection.embeddedAttachmentNames.join(", ") || "None",
+                ],
+                [
+                  "XML SHA-256",
+                  result.detection.embeddedXmlChecksum || "Not extracted",
+                ],
+                [
+                  "XML relationship",
+                  result.detection.embeddedXmlRelationship || "Not applicable",
+                ],
+                [
+                  "XML MIME",
+                  result.detection.embeddedXmlMimeType || "Not applicable",
+                ],
+                [
                   validation("profileIdentified"),
                   result.detection.identifiedProfile,
                 ],
@@ -350,6 +370,9 @@ export function ConversionWorkspace() {
                   result.validation?.profileStatus || "NOT_RUN",
                 ],
                 [validation("pdfa3"), result.detection.pdfa3Status],
+                ["PDF/A-3 validator", result.detection.pdfa3Validator || "Not configured"],
+                ["PDF/A-3 profile", result.detection.pdfa3Profile || "Not identified"],
+                ["PDF/A-3 reason", result.detection.pdfa3Reason || "Not run"],
               ].map(([label, value]) => (
                 <div key={String(label)} className="rounded-lg bg-[#F7F8F6] p-3">
                   <dt className="text-xs text-[#65736D]">{String(label)}</dt>
@@ -601,15 +624,20 @@ export function ConversionWorkspace() {
       )}
 
       {stage === "pdf" && (
-        <PdfViewer
-          blob={pdfResult?.blob || null}
-          fileName={pdfResult?.fileName || ""}
-          onDownload={downloadPdf}
-          onRegenerate={generatePdf}
-          onBack={() => setStage("result")}
-          isLoading={pdfLoading}
-          error={error}
-        />
+        <>
+          <p className="mb-3 text-sm font-semibold text-[#65736D]">
+            Generated output: ordinary readable PDF (not claimed as PDF/A-3)
+          </p>
+          <PdfViewer
+            blob={pdfResult?.blob || null}
+            fileName={pdfResult?.fileName || ""}
+            onDownload={downloadPdf}
+            onRegenerate={generatePdf}
+            onBack={() => setStage("result")}
+            isLoading={pdfLoading}
+            error={error}
+          />
+        </>
       )}
       {downloaded && stage === "pdf" && (
         <p className="mt-3 text-sm text-[#21845A]" role="status">

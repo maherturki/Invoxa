@@ -1,3 +1,4 @@
+import hashlib
 from dataclasses import dataclass
 from io import BytesIO
 
@@ -85,6 +86,8 @@ class _PdfExtraction:
     hybrid_pdf: bool
     embedded_xml_detected: bool
     reasons: tuple[str, ...]
+    attachments: tuple["_PdfAttachment", ...] = ()
+    xml_checksum: str | None = None
 
 
 @dataclass
@@ -374,6 +377,16 @@ def _canonical_facturx_name(names: tuple[str, ...]) -> str | None:
     return None
 
 
+def _safe_attachment_name(name: str) -> str:
+    basename = name.replace("\\", "/").rsplit("/", 1)[-1]
+    return "".join(
+        character
+        if character.isprintable() and character not in {"<", ">", '"', "'"}
+        else "_"
+        for character in basename
+    )[:160] or "unnamed"
+
+
 def _cii_guideline_id(root: etree._Element) -> str | None:
     context = _direct_child(root, "ExchangedDocumentContext")
     guideline = _direct_child(context, "GuidelineSpecifiedDocumentContextParameter")
@@ -491,9 +504,22 @@ def extract_hybrid_xml(data: bytes) -> _PdfExtraction:
                 hybrid_pdf,
                 embedded_xml_detected,
                 ("Multiple ambiguous Factur-X/ZUGFeRD XML attachments detected",),
+                tuple(attachments),
             )
         if candidates:
-            canonical_name = _canonical_facturx_name(candidates[0][0].names)
+            selected = candidates[0][0]
+            canonical_name = _canonical_facturx_name(selected.names)
+            metadata_reasons: list[str] = []
+            if not selected.associated or selected.relationship != "/Alternative":
+                metadata_reasons.append(
+                    "Embedded XML attachment relationship metadata is incorrect; "
+                    "expected /AF with /AFRelationship /Alternative."
+                )
+            if selected.mime_type and not _is_xml_mime_type(selected.mime_type):
+                metadata_reasons.append(
+                    "Embedded XML attachment MIME metadata is not application/xml "
+                    "or a compatible XML media type."
+                )
             return _PdfExtraction(
                 candidates[0][1],
                 hybrid_pdf,
@@ -506,7 +532,10 @@ def extract_hybrid_xml(data: bytes) -> _PdfExtraction:
                         "Factur-X/ZUGFeRD profile identifier."
                     ),
                     "PDF/A-3 conformance remains unverified",
+                    *metadata_reasons,
                 ),
+                tuple(attachments),
+                hashlib.sha256(candidates[0][1]).hexdigest(),
             )
         if unsupported_profile_candidates:
             return _PdfExtraction(
@@ -514,6 +543,8 @@ def extract_hybrid_xml(data: bytes) -> _PdfExtraction:
                 hybrid_pdf,
                 embedded_xml_detected,
                 ("Factur-X/ZUGFeRD CII attachment requires profile detection.",),
+                tuple(attachments),
+                hashlib.sha256(unsupported_profile_candidates[0][1]).hexdigest(),
             )
         if oversized_xml:
             reason = "Embedded XML attachment exceeds the 25 MB limit"
@@ -533,6 +564,7 @@ def extract_hybrid_xml(data: bytes) -> _PdfExtraction:
             hybrid_pdf,
             embedded_xml_detected,
             (reason,),
+            tuple(attachments),
         )
     except _PdfAttachmentOutputLimit:
         return _PdfExtraction(
@@ -1485,11 +1517,37 @@ def _apply_pdf_extraction_state(
     extraction: _PdfExtraction | None,
 ) -> None:
     detection.pdf_received = data.startswith(b"%PDF")
-    detection.pdfa3_status = (
-        "UNSUPPORTED" if detection.pdf_received else "NOT_APPLICABLE"
-    )
+    if detection.pdf_received:
+        from app.pdfa3 import verify_pdfa3
+
+        status, reason, profile = verify_pdfa3(data)
+        detection.pdfa3_status = status
+        detection.pdfa3_validator = "VeraPDF" if status != "UNSUPPORTED" else None
+        detection.pdfa3_profile = profile
+        detection.pdfa3_reason = reason
+    else:
+        detection.pdfa3_status = "NOT_APPLICABLE"
     if extraction is None:
         return
     detection.hybrid_pdf = extraction.hybrid_pdf
     detection.embedded_xml_detected = extraction.embedded_xml_detected
     detection.embedded_xml_extracted = extraction.xml_data is not None
+    detection.embedded_attachment_count = len(extraction.attachments)
+    detection.embedded_attachment_names = sorted(
+        {
+            _safe_attachment_name(name)
+            for attachment in extraction.attachments
+            for name in attachment.names
+        }
+    )
+    detection.embedded_xml_checksum = extraction.xml_checksum
+    if extraction.attachments:
+        xml_attachments = [
+            attachment
+            for attachment in extraction.attachments
+            if _has_xml_name(attachment.names)
+            or _is_xml_mime_type(attachment.mime_type)
+        ]
+        if len(xml_attachments) == 1:
+            detection.embedded_xml_relationship = xml_attachments[0].relationship
+            detection.embedded_xml_mime_type = xml_attachments[0].mime_type

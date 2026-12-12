@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     pdf_page_margin_mm: int = Field(default=18, ge=10, le=30)
     pdf_render_timeout_seconds: float = Field(default=30, ge=5, le=120)
     pdf_max_concurrent_jobs: int = Field(default=2, ge=1, le=8)
+    verapdf_executable: str = ""
+    pdf_verification_timeout_seconds: float = Field(default=60, ge=5, le=300)
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     @model_validator(mode="after")

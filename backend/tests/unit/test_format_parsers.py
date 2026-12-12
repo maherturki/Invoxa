@@ -565,6 +565,9 @@ def test_hybrid_pdf_extracts_single_facturx_attachment(filename: str) -> None:
     assert detection.recognized_syntax is True
     assert detection.specification == "Factur-X/ZUGFeRD"
     assert detection.parser_adapter == "cii"
+    assert detection.embedded_attachment_count == 1
+    assert detection.embedded_attachment_names == [filename]
+    assert len(detection.embedded_xml_checksum or "") == 64
     assert extracted == FACTURX_CII_INVOICE
 
 

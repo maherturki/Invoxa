@@ -45,6 +45,7 @@ export interface PdfResult {
   blob: Blob;
   fileName: string;
   demo: false;
+  outputType?: "ordinary-readable-pdf" | "pdfa3-verified";
 }
 
 interface RawParty {
@@ -75,6 +76,14 @@ interface RawDetectionResult {
   hybrid_pdf: boolean;
   embedded_xml_detected: boolean;
   embedded_xml_extracted: boolean;
+  embedded_attachment_count?: number;
+  embedded_attachment_names?: string[];
+  embedded_xml_checksum?: string | null;
+  embedded_xml_relationship?: string | null;
+  embedded_xml_mime_type?: string | null;
+  pdfa3_validator?: string | null;
+  pdfa3_profile?: string | null;
+  pdfa3_reason?: string | null;
   pdfa3_status: DetectionResult["pdfa3Status"];
   confidence: "high" | "medium" | "low";
   reasons: string[];
@@ -859,6 +868,14 @@ export async function requestConversion(
     hybridPdf: raw.detection.hybrid_pdf,
     embeddedXmlDetected: raw.detection.embedded_xml_detected,
     embeddedXmlExtracted: raw.detection.embedded_xml_extracted,
+    embeddedAttachmentCount: raw.detection.embedded_attachment_count ?? 0,
+    embeddedAttachmentNames: raw.detection.embedded_attachment_names ?? [],
+    embeddedXmlChecksum: raw.detection.embedded_xml_checksum ?? null,
+    embeddedXmlRelationship: raw.detection.embedded_xml_relationship ?? null,
+    embeddedXmlMimeType: raw.detection.embedded_xml_mime_type ?? null,
+    pdfa3Validator: raw.detection.pdfa3_validator ?? null,
+    pdfa3Profile: raw.detection.pdfa3_profile ?? null,
+    pdfa3Reason: raw.detection.pdfa3_reason ?? null,
     pdfa3Status: raw.detection.pdfa3_status,
     confidence: raw.detection.confidence,
     reasons: raw.detection.reasons,
@@ -914,6 +931,7 @@ export async function generatePdf(
     blob: await response.blob(),
     fileName,
     demo: false,
+    outputType: "ordinary-readable-pdf",
   };
 }
 

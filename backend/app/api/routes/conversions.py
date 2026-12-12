@@ -15,8 +15,8 @@ from app.formats.base import InvoiceParser
 from app.formats.cii import parse_cii
 from app.formats.ebinterface import parse_ebinterface
 from app.formats.eslog import parse_eslog
-from app.formats.fatturapa import parse_fatturapa
 from app.formats.facturae import parse_facturae
+from app.formats.fatturapa import parse_fatturapa
 from app.formats.isdoc import parse_isdoc
 from app.formats.ksef import parse_ksef
 from app.formats.ubl import parse_ubl
@@ -288,6 +288,14 @@ async def generate_conversion_pdf(session_id: str, request: PdfRequest):
         raise HTTPException(
             status_code=422, detail="Unsupported PDF presentation language."
         )
+    if request.output_format == "pdfa3":
+        raise HTTPException(
+            status_code=501,
+            detail=(
+                "PDF/A-3 generation is not implemented. Only ordinary readable "
+                "PDF generation is supported."
+            ),
+        )
     try:
         pdf = await generate_pdf(session.invoice, request.language)
     except PdfRenderError as exc:
@@ -310,6 +318,7 @@ async def generate_conversion_pdf(session_id: str, request: PdfRequest):
             **no_store_headers(),
             "Content-Disposition": f'attachment; filename="{download_name}"',
             "X-Invoxa-Session": session.id,
+            "X-Invoxa-PDF-Type": "ordinary-readable-pdf",
         },
     )
 
