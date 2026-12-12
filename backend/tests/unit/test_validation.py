@@ -1075,7 +1075,7 @@ def test_isdoc_synthetic_credit_note_passes_official_xsd() -> None:
 
 @pytest.mark.detection
 @pytest.mark.schematron
-def test_facturae_is_identified_but_validation_is_blocked() -> None:
+def test_facturae_is_parsable_but_official_validation_is_blocked() -> None:
     data = b"""<Facturae xmlns="http://www.facturae.es/Facturae/2014/v3.2.2/Facturae">
     <FileHeader><SchemaVersion>3.2.2</SchemaVersion></FileHeader>
 </Facturae>"""
@@ -1086,5 +1086,24 @@ def test_facturae_is_identified_but_validation_is_blocked() -> None:
     assert result.facturae_status == "UNSUPPORTED"
     assert result.facturae_version == "3.2.2"
     assert result.facturae_validation_status == "UNSUPPORTED"
-    assert result.facturae_signature_status == "NOT_RUN"
+    assert result.facturae_xsd_status == "UNSUPPORTED"
+    assert result.facturae_business_rule_status == "UNSUPPORTED"
+    assert result.facturae_code_list_status == "UNSUPPORTED"
+    assert result.facturae_signature_status == "UNSUPPORTED"
+    assert result.facturae_signature_present is False
     assert "authoritative" in (result.facturae_block_reason or "")
+
+
+@pytest.mark.detection
+@pytest.mark.schematron
+def test_facturae_signature_presence_is_not_verification() -> None:
+    data = b"""<Facturae xmlns="http://www.facturae.es/Facturae/2014/v3.2.2/Facturae"
+      xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+    <FileHeader><SchemaVersion>3.2.2</SchemaVersion></FileHeader>
+    <ds:Signature><ds:SignedInfo/></ds:Signature>
+</Facturae>"""
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert result.facturae_signature_present is True
+    assert result.facturae_signature_status == "UNSUPPORTED"

@@ -99,7 +99,7 @@ def test_ebinterface_synthetic_fixture_is_detected_and_parsed() -> None:
     assert invoice.lines[0].description == "Test item", context
 
 
-def test_facturae_fixture_identifies_without_claiming_parser_support() -> None:
+def test_facturae_fixture_identifies_with_parser_support() -> None:
     path = "synthetic/facturae/facturae-3.2.2-identification.xml"
     context = (
         "format=Facturae XML profile=Facturae 3.2.2 version=3.2.2 "
@@ -108,5 +108,5 @@ def test_facturae_fixture_identifies_without_claiming_parser_support() -> None:
     detection, _ = detect_invoice(read_fixture(path))
 
     assert detection.syntax == "Facturae XML", context
-    assert detection.profile_resolution.status == "IDENTIFIED_NOT_IMPLEMENTED", context
-    assert detection.parser_adapter is None, context
+    assert detection.profile_resolution.status == "IDENTIFIED_SUPPORTED", context
+    assert detection.parser_adapter == "facturae", context

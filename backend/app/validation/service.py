@@ -1263,7 +1263,11 @@ def validate_invoice(
     facturae_status: StageStatus = "NOT_RUN"
     facturae_version: str | None = None
     facturae_validation_status: StageStatus = "NOT_RUN"
+    facturae_xsd_status: StageStatus = "NOT_RUN"
+    facturae_business_rule_status: StageStatus = "NOT_RUN"
+    facturae_code_list_status: StageStatus = "NOT_RUN"
     facturae_signature_status: StageStatus = "NOT_RUN"
+    facturae_signature_present: bool | None = None
     facturae_block_reason: str | None = None
     ksef_status: StageStatus = "NOT_RUN"
     ksef_version: str | None = None
@@ -1336,7 +1340,11 @@ def validate_invoice(
             facturae_status="NOT_RUN",
             facturae_version=None,
             facturae_validation_status="NOT_RUN",
+            facturae_xsd_status="NOT_RUN",
+            facturae_business_rule_status="NOT_RUN",
+            facturae_code_list_status="NOT_RUN",
             facturae_signature_status="NOT_RUN",
+            facturae_signature_present=None,
             facturae_block_reason=None,
             ksef_status="NOT_RUN",
             ksef_version=None,
@@ -1826,7 +1834,14 @@ def validate_invoice(
         facturae_status = "UNSUPPORTED"
         facturae_version = detection.version
         facturae_validation_status = "UNSUPPORTED"
-        facturae_signature_status = "NOT_RUN"
+        facturae_xsd_status = "UNSUPPORTED"
+        facturae_business_rule_status = "UNSUPPORTED"
+        facturae_code_list_status = "UNSUPPORTED"
+        facturae_signature_present = any(
+            isinstance(node.tag, str) and etree.QName(node).localname == "Signature"
+            for node in root.iter()
+        )
+        facturae_signature_status = "UNSUPPORTED"
         facturae_block_reason = (
             "Facturae XSD, business-rule and signature packages could not be "
             "verified from an authoritative current source."
@@ -1997,7 +2012,11 @@ def validate_invoice(
         facturae_status=facturae_status,
         facturae_version=facturae_version,
         facturae_validation_status=facturae_validation_status,
+        facturae_xsd_status=facturae_xsd_status,
+        facturae_business_rule_status=facturae_business_rule_status,
+        facturae_code_list_status=facturae_code_list_status,
         facturae_signature_status=facturae_signature_status,
+        facturae_signature_present=facturae_signature_present,
         facturae_block_reason=facturae_block_reason,
         ksef_status=ksef_status,
         ksef_version=ksef_version,

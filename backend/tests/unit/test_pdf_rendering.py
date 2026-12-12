@@ -11,6 +11,7 @@ from pypdf import PdfReader
 
 from app.detection.detector import detect_invoice, parse_xml_secure
 from app.formats.cii import parse_cii
+from app.formats.facturae import parse_facturae
 from app.formats.fatturapa import parse_fatturapa
 from app.formats.ubl import parse_ubl
 from app.normalization.invoice_model import (
@@ -31,6 +32,26 @@ from app.rendering.pdf_generator import (
 )
 
 pytestmark = pytest.mark.pdf
+
+
+def test_facturae_parsed_model_renders_html() -> None:
+    source = b"""<Facturae xmlns="http://www.facturae.es/Facturae/2014/v3.2.2/Facturae">
+    <FileHeader><SchemaVersion>3.2.2</SchemaVersion></FileHeader>
+    <Invoices><Invoice>
+      <InvoiceHeader><InvoiceNumber>42</InvoiceNumber><InvoiceSeriesCode>F</InvoiceSeriesCode><InvoiceClass>OO</InvoiceClass></InvoiceHeader>
+      <InvoiceIssueData><IssueDate>2026-12-12</IssueDate><InvoiceCurrencyCode>EUR</InvoiceCurrencyCode></InvoiceIssueData>
+      <InvoiceTotals><TotalGrossAmount>100.00</TotalGrossAmount><TotalOutstandingAmount>100.00</TotalOutstandingAmount></InvoiceTotals>
+      <Items><InvoiceLine><ItemDescription>Facture</ItemDescription><Quantity>1</Quantity><UnitPriceWithoutTax>100.00</UnitPriceWithoutTax><GrossAmount>100.00</GrossAmount></InvoiceLine></Items>
+    </Invoice></Invoices>
+    </Facturae>"""
+    detection, xml = detect_invoice(source)
+    invoice = parse_facturae(parse_xml_secure(xml))
+    html = render_invoice_html(invoice, "en")
+
+    assert detection.parser_adapter == "facturae"
+    assert invoice.invoice_number == "F 42"
+    assert "F 42" in html
+    assert "Facture" in html
 
 
 def sample_invoice() -> InvoiceModel:

@@ -274,7 +274,7 @@ def test_fatturapa_profile_and_facturae_identification_states() -> None:
     )
 
     assert fatturapa.profile_resolution.status == "IDENTIFIED_SUPPORTED"
-    assert facturae.profile_resolution.status == "IDENTIFIED_NOT_IMPLEMENTED"
+    assert facturae.profile_resolution.status == "IDENTIFIED_SUPPORTED"
     assert facturae.profile_resolution.selected_profile is not None
     assert facturae.profile_resolution.selected_profile.profile.endswith(
         "/v3.2.2/Facturae"

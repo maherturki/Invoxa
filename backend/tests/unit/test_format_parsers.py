@@ -8,6 +8,7 @@ from pypdf import PdfWriter
 from pypdf.generic import ArrayObject, NameObject
 
 from app.detection.detector import detect_invoice, parse_xml_secure
+from app.formats.facturae import parse_facturae
 from app.formats.cii import parse_cii
 from app.formats.ebinterface import parse_ebinterface
 from app.formats.eslog import parse_eslog
@@ -717,11 +718,25 @@ def test_oversized_xml_attachment_is_rejected() -> None:
 
 
 @pytest.mark.detection
-def test_facturae_namespace_is_identified_but_unsupported() -> None:
+def test_facturae_322_is_identified_and_parsed() -> None:
     source = b"""<Facturae xmlns="http://www.facturae.es/Facturae/2014/v3.2.2/Facturae">
     <FileHeader><SchemaVersion>3.2.2</SchemaVersion></FileHeader>
+    <Parties>
+      <SellerParty><TaxIdentification><PersonTypeCode>J</PersonTypeCode><ResidenceTypeCode>R</ResidenceTypeCode><TaxIdentificationNumber>A12345678</TaxIdentificationNumber></TaxIdentification><LegalEntity><CorporateName>Seller SA</CorporateName><TradeName>Seller Trade</TradeName></LegalEntity><AddressInSpain><Address>Gran Via 1</Address><PostCode>28001</PostCode><Town>Madrid</Town><Province>Madrid</Province><CountryCode>ESP</CountryCode></AddressInSpain><ContactDetails><ElectronicMail>billing@example.es</ElectronicMail></ContactDetails></SellerParty>
+      <BuyerParty><TaxIdentification><PersonTypeCode>F</PersonTypeCode><ResidenceTypeCode>U</ResidenceTypeCode><TaxIdentificationNumber>12345678Z</TaxIdentificationNumber></TaxIdentification><Individual><Name>Maria</Name><FirstSurname>Lopez</FirstSurname></Individual><AddressInSpain><Address>Calle 2</Address><PostCode>08001</PostCode><Town>Barcelona</Town><Province>Barcelona</Province><CountryCode>ESP</CountryCode></AddressInSpain></BuyerParty>
+    </Parties>
+    <Invoices><Invoice>
+      <InvoiceHeader><InvoiceNumber>2026-001</InvoiceNumber><InvoiceSeriesCode>A</InvoiceSeriesCode><InvoiceDocumentType>FC</InvoiceDocumentType><InvoiceClass>OO</InvoiceClass></InvoiceHeader>
+      <InvoiceIssueData><IssueDate>2026-12-12</IssueDate><InvoiceCurrencyCode>EUR</InvoiceCurrencyCode><InvoicingPeriod><StartDate>2026-12-01</StartDate><EndDate>2026-12-12</EndDate></InvoicingPeriod></InvoiceIssueData>
+      <TaxesOutputs><Tax><TaxTypeCode>01</TaxTypeCode><TaxRate>21.00</TaxRate><TaxableBase><TotalAmount>100.00</TotalAmount></TaxableBase><TaxAmount>21.00</TaxAmount></Tax></TaxesOutputs>
+      <InvoiceTotals><TotalGrossAmount>121.00</TotalGrossAmount><TotalGrossAmountBeforeTaxes>100.00</TotalGrossAmountBeforeTaxes><TotalTaxOutputs>21.00</TotalTaxOutputs><TotalOutstandingAmount>121.00</TotalOutstandingAmount></InvoiceTotals>
+      <Items><InvoiceLine><ItemDescription>Consulting</ItemDescription><Quantity>1</Quantity><UnitOfMeasure>01</UnitOfMeasure><UnitPriceWithoutTax>100.00</UnitPriceWithoutTax><TotalCost>100.00</TotalCost><GrossAmount>121.00</GrossAmount><TaxesOutputs><Tax><TaxTypeCode>01</TaxTypeCode><TaxRate>21.00</TaxRate><TaxAmount>21.00</TaxAmount></Tax></TaxesOutputs></InvoiceLine></Items>
+      <PaymentDetails><Installment><InstallmentDueDate>2027-01-12</InstallmentDueDate><InstallmentAmount>121.00</InstallmentAmount><PaymentMeans>04</PaymentMeans><AccountToBeCredited><IBAN>ES0000000000000000000000</IBAN><BIC>TESTESMM</BIC></AccountToBeCredited></Installment></PaymentDetails>
+      <UnknownFacturaeExtension><Value>preserve-me</Value></UnknownFacturaeExtension>
+    </Invoice></Invoices>
 </Facturae>"""
-    detection, _ = detect_invoice(source)
+    detection, xml = detect_invoice(source)
+    invoice = parse_facturae(parse_xml_secure(xml))
 
     assert detection.country == "Spain"
     assert detection.syntax == "Facturae XML"
@@ -729,10 +744,35 @@ def test_facturae_namespace_is_identified_but_unsupported() -> None:
     assert detection.version == "3.2.2"
     assert detection.identified_specification is True
     assert detection.identified_profile is True
+    assert detection.parser_adapter == "facturae"
+    assert detection.profile_resolution.status == "IDENTIFIED_SUPPORTED"
+    assert detection.profile_resolution.document_type == "Invoice"
+    assert invoice.invoice_number == "A 2026-001"
+    assert invoice.seller.name == "Seller SA"
+    assert invoice.buyer.name == "Maria Lopez"
+    assert invoice.lines[0].description == "Consulting"
+    assert invoice.totals.gross_amount == 121
+    assert invoice.payment.iban == "ES0000000000000000000000"
+    assert any(field.label == "UnknownFacturaeExtension" for field in invoice.unmapped_fields)
+
+
+def test_facturae_correction_and_unknown_version_are_distinct() -> None:
+    correction = b"""<Facturae xmlns="http://www.facturae.es/Facturae/2014/v3.2.2/Facturae"><FileHeader><SchemaVersion>3.2.2</SchemaVersion></FileHeader><Invoices><Invoice><InvoiceHeader><InvoiceNumber>CR-1</InvoiceNumber><InvoiceClass>CR</InvoiceClass><Corrective><InvoiceNumber>INV-1</InvoiceNumber><InvoiceSeriesCode>A</InvoiceSeriesCode><ReasonCode>01</ReasonCode><ReasonDescription>Invoice correction</ReasonDescription><CorrectionMethod>01</CorrectionMethod></Corrective></InvoiceHeader></Invoice></Invoices></Facturae>"""
+    detection, xml = detect_invoice(correction)
+    invoice = parse_facturae(parse_xml_secure(xml))
+    assert detection.profile_resolution.document_type == "Correction"
+    assert invoice.document_type == "correction"
+    assert invoice.corrected_invoice_number == "INV-1"
+    assert invoice.correction_reason == "01"
+    assert invoice.document_references[0].identifier == "A INV-1"
+
+    unknown = b'<Facturae xmlns="http://www.facturae.es/Facturae/2014/v3.2.1/Facturae"><FileHeader><SchemaVersion>3.2.1</SchemaVersion></FileHeader></Facturae>'
+    detection, _ = detect_invoice(unknown)
+    assert detection.profile_resolution.status == "UNSUPPORTED_VERSION"
     assert detection.parser_adapter is None
-    assert detection.capability_status == "NOT_SUPPORTED"
 
 
+@pytest.mark.detection
 def test_isdoc_602_synthetic_invoice_is_detected_and_parsed() -> None:
     fixture = read_fixture("synthetic/isdoc/ISDOC-6.0.2-synthetic-invoice.xml")
     detection, xml = detect_invoice(fixture)

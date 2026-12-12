@@ -183,7 +183,7 @@
     {
       "id": "facturae-current",
       "standard": "Facturae",
-      "specification_release": "UNKNOWN_CURRENT",
+      "specification_release": "3.2.2",
       "source_tag": null,
       "source_commit": null,
       "status": "SOURCE_UNVERIFIED",

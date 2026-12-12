@@ -1,5 +1,11 @@
 # Spain Facturae Validation Test Report
 
-A synthetic namespace/root test verifies exact identification and UNSUPPORTED validation status.
+Facturae 3.2.2 exact namespace/root identification and parser normalization are
+covered by synthetic tests. Invoice/correction document classification,
+corrected-invoice references, malformed/missing Invoice structures, unknown
+elements and XML signature presence are covered.
 
-No official fixture or XSD is bundled until authoritative source, checksum, and license evidence are established.
+XSD, business-rule and code-list validation remain `UNSUPPORTED` because no
+official artifact package was pinned with authoritative provenance and
+redistribution status. Signature presence is reported separately; signature
+cryptographic verification remains unsupported and is never reported as passed.

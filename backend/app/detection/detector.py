@@ -1264,6 +1264,21 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
     elif root_name == "Facturae" and namespace.startswith(FACTURAE_NAMESPACE_PREFIX):
         entry = _registry_entry("Facturae")
         version = namespace.rsplit("/v", 1)[-1].split("/", 1)[0] if "/v" in namespace else None
+        known_version = version == "3.2.2" and namespace == (
+            "http://www.facturae.es/Facturae/2014/v3.2.2/Facturae"
+        )
+        invoice_node = _direct_child(root, "Invoices")
+        if invoice_node is not None:
+            invoice_node = _direct_child(invoice_node, "Invoice")
+        invoice_header = _direct_child(invoice_node, "InvoiceHeader") if invoice_node is not None else None
+        invoice_class = _text(invoice_header, "InvoiceClass")
+        invoice_document_type = _text(invoice_header, "InvoiceDocumentType")
+        if invoice_class in {"CR", "CO", "OR", "RC", "RA", "RS"}:
+            document_type = "Correction"
+        elif invoice_class in {"CN", "CD"}:
+            document_type = "CreditNote"
+        else:
+            document_type = "Invoice"
         detection = _detection(
             country="Spain",
             syntax="Facturae XML",
@@ -1275,15 +1290,19 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
             confidence="high",
             recognized_syntax=True,
             hybrid_pdf=False,
-            capability_status="NOT_SUPPORTED",
+            parser_adapter=entry.parser_adapter if known_version else None,
+            capability_status="PARSING_AND_PDF_TESTED" if known_version else "NOT_SUPPORTED",
             identified_specification=True,
-            identified_profile=version is not None,
-            document_type="Invoice",
+            identified_profile=known_version,
+            document_type=document_type,
             identifiers={
                 "root_element": root_name,
                 "root_namespace": namespace,
                 **({"facturae_version": version} if version else {}),
+                **({"invoice_document_type": invoice_document_type} if invoice_document_type else {}),
+                **({"invoice_class": invoice_class} if invoice_class else {}),
             },
+            resolution_status=None if known_version else "UNSUPPORTED_VERSION",
         )
     elif root_name == "FatturaElettronica" and namespace == FATTURAPA_NAMESPACE:
         entry = _registry_entry("FatturaPA")
