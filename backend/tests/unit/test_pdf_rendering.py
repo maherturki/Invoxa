@@ -14,6 +14,7 @@ from app.formats.cii import parse_cii
 from app.formats.fatturapa import parse_fatturapa
 from app.formats.ubl import parse_ubl
 from app.normalization.invoice_model import (
+    DocumentReference,
     InvoiceLine,
     InvoiceModel,
     MonetaryTotals,
@@ -31,6 +32,7 @@ from app.rendering.pdf_generator import (
 
 def sample_invoice() -> InvoiceModel:
     return InvoiceModel(
+        document_type="invoice",
         invoice_number="INV-100",
         issue_date="2026-03-01",
         currency="EUR",
@@ -79,11 +81,50 @@ def test_template_escapes_invoice_content_and_formats_decimals() -> None:
     assert "&lt;img" in html
     assert "&lt;script&gt;" in html
     assert '<img src="https://invalid.example/pixel"' not in html
-    assert "&lt;source&gt;Keep &amp; show&lt;/source&gt;" in html
-    assert "<source>Keep & show</source>" not in html
+    assert "Keep &amp; show" not in html
+    assert "Unmapped source fields" not in html
     assert "1234.5000 EUR" in html
     assert "script-src 'none'" in html
     assert "connect-src 'none'" in html
+
+
+def test_template_labels_correction_and_renders_preceding_invoice_reference() -> None:
+    invoice = InvoiceModel(
+        document_type="correction",
+        source_document_type_code="384",
+        correction_reason="Corrected quantity",
+        correction_type_code="1",
+        correction_period="2026-01",
+        corrected_invoice_number="INV-CORRECTED",
+        preceding_invoice_references=[
+            DocumentReference(
+                identifier="INV-ORIGINAL",
+                reference_type="correction",
+                issue_date="2026-01-02",
+            )
+        ],
+        unmapped_fields=[
+            UnmappedField(
+                label="Technical",
+                value="must stay out of PDF",
+                source_path="/Invoice/Technical",
+            )
+        ],
+    )
+
+    html = render_invoice_html(invoice)
+
+    assert ">Correction<" in html
+    assert "Corrected quantity" in html
+    assert "INV-CORRECTED" in html
+    assert "Preceding invoice: INV-ORIGINAL" in html
+    assert "must stay out of PDF" not in html
+
+
+def test_template_labels_unknown_document_type_explicitly() -> None:
+    html = render_invoice_html(InvoiceModel(document_type="unknown"))
+
+    assert "Unknown document type" in html
 
 
 def test_windows_incompatible_event_loop_has_actionable_diagnostic(
@@ -131,7 +172,7 @@ def test_chromium_generates_valid_unicode_pdfs_in_all_languages() -> None:
                 assert "900123" in text
                 assert "AT123" in text
                 assert "DE456" in text
-                assert "Keep & show" in text
+                assert "Keep & show" not in text
                 assert "1234.5000 EUR" in text
                 assert f"{len(reader.pages)} / {len(reader.pages)}" in text
             assert renderer._browser is browser

@@ -3,7 +3,11 @@ from typing import Protocol
 
 from lxml import etree
 
-from app.normalization.invoice_model import InvoiceModel, UnmappedField
+from app.normalization.invoice_model import (
+    DocumentType,
+    InvoiceModel,
+    UnmappedField,
+)
 
 
 class InvoiceParser(Protocol):
@@ -66,6 +70,80 @@ def xml_value(node: etree._Element) -> str:
     return etree.tostring(node, encoding="unicode", with_tail=False)
 
 
+def untdid_document_type(code: str | None) -> DocumentType:
+    return {
+        "325": "proforma",
+        "380": "invoice",
+        "381": "credit_note",
+        "383": "debit_note",
+        "384": "correction",
+        "386": "advance",
+        "389": "self_billed",
+    }.get((code or "").strip(), "unknown")
+
+
+def fatturapa_document_type(code: str | None) -> DocumentType:
+    normalized = (code or "").strip().upper()
+    if normalized in {"TD04", "TD08"}:
+        return "credit_note"
+    if normalized in {"TD05", "TD09"}:
+        return "debit_note"
+    if normalized == "TD20":
+        return "self_billed"
+    if normalized in {"TD02", "TD03"}:
+        return "advance"
+    if normalized in {"TD01", "TD06", "TD24", "TD25"}:
+        return "invoice"
+    if normalized in {
+        "TD07",
+        "TD10",
+        "TD11",
+        "TD16",
+        "TD17",
+        "TD18",
+        "TD19",
+        "TD21",
+        "TD22",
+        "TD23",
+        "TD26",
+        "TD27",
+    }:
+        return "invoice"
+    return "unknown"
+
+
+def ksef_document_type(code: str | None) -> DocumentType:
+    normalized = (code or "").strip().upper()
+    if normalized.startswith("KOR"):
+        return "correction"
+    if normalized in {"VAT", "UPR"}:
+        return "invoice"
+    if normalized == "ZAL":
+        return "advance"
+    if normalized == "ROZ":
+        return "invoice"
+    return "unknown"
+
+
+def ebinterface_document_type(code: str | None) -> DocumentType:
+    normalized = (code or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if normalized in {"invoice", "commercial_invoice"}:
+        return "invoice"
+    if normalized in {"credit_note", "creditnote"}:
+        return "credit_note"
+    if normalized in {"debit_note", "debitnote"}:
+        return "debit_note"
+    if normalized in {"cancellation", "cancelled_invoice"}:
+        return "cancellation"
+    if normalized in {"correction", "corrective_invoice"}:
+        return "correction"
+    if normalized in {"proforma", "pro_forma"}:
+        return "proforma"
+    if normalized in {"advance", "advance_invoice"}:
+        return "advance"
+    return "unknown"
+
+
 def append_unmapped(
     target: list[UnmappedField],
     parent: etree._Element | None,
@@ -78,5 +156,9 @@ def append_unmapped(
                     label=name,
                     value=xml_value(node),
                     source_path=node.getroottree().getpath(node),
+                    context={
+                        "parent": etree.QName(parent).localname,
+                        "namespace": etree.QName(parent).namespace or "",
+                    },
                 )
             )

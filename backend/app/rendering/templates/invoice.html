@@ -76,12 +76,24 @@
       </div>
     </section>
 
+    {% if invoice.delivery and (invoice.delivery.name or invoice.delivery.address_lines or invoice.delivery.country_code or invoice.delivery.delivery_date) %}
+    <h2>{{ labels.delivery }}</h2>
+    {% if invoice.delivery.name %}<p>{{ invoice.delivery.name }}</p>{% endif %}
+    {% for address in invoice.delivery.address_lines %}<p>{{ address }}</p>{% endfor %}
+    {% if invoice.delivery.country_code %}<p>{{ invoice.delivery.country_code }}</p>{% endif %}
+    {% if invoice.delivery.delivery_date %}<p>{{ invoice.delivery.delivery_date }}</p>{% endif %}
+    {% endif %}
+
     <h2>{{ labels.details }}</h2>
     <table class="metadata"><tbody>
       {% if invoice.invoice_number %}<tr><td>{{ labels.number }}</td><td>{{ invoice.invoice_number }}</td></tr>{% endif %}
       {% if invoice.issue_date %}<tr><td>{{ labels.issue }}</td><td>{{ invoice.issue_date }}</td></tr>{% endif %}
       {% if invoice.due_date %}<tr><td>{{ labels.due }}</td><td>{{ invoice.due_date }}</td></tr>{% endif %}
       {% if invoice.currency %}<tr><td>{{ labels.currency }}</td><td>{{ invoice.currency }}</td></tr>{% endif %}
+      {% if invoice.correction_reason %}<tr><td>{{ labels.correctionReason }}</td><td>{{ invoice.correction_reason }}</td></tr>{% endif %}
+      {% if invoice.correction_type_code %}<tr><td>{{ labels.correctionType }}</td><td>{{ invoice.correction_type_code }}</td></tr>{% endif %}
+      {% if invoice.correction_period %}<tr><td>{{ labels.correctionPeriod }}</td><td>{{ invoice.correction_period }}</td></tr>{% endif %}
+      {% if invoice.corrected_invoice_number %}<tr><td>{{ labels.correctedInvoiceNumber }}</td><td>{{ invoice.corrected_invoice_number }}</td></tr>{% endif %}
       {% if invoice.purchase_order %}<tr><td>{{ labels.purchaseOrder }}</td><td>{{ invoice.purchase_order }}</td></tr>{% endif %}
       {% if invoice.contract_reference %}<tr><td>{{ labels.contract }}</td><td>{{ invoice.contract_reference }}</td></tr>{% endif %}
     </tbody></table>
@@ -98,6 +110,7 @@
         <tr>
           <td>{{ line.position }}</td>
           <td class="breakable">{{ line.description }}
+            {% if line.preceding_document_id or line.preceding_document_line_id %}<br><small>{{ labels.precedingInvoice }}: {{ line.preceding_document_id }}{% if line.preceding_document_line_id %} / {{ line.preceding_document_line_id }}{% endif %}</small>{% endif %}
             {% for identifier in line.product_identifiers %}<br><small>{{ labels.productIdentifiers }}: {{ identifier }}</small>{% endfor %}
             {% if line.tax_rate is not none %}<br><small>{{ labels.tax }}: {{ line.tax_rate|amount }}%</small>{% endif %}
           </td>
@@ -151,23 +164,20 @@
     {% endfor %}
     {% endif %}
 
-    {% if invoice.notes or invoice.references or invoice.supporting_documents %}
+    {% if invoice.notes or invoice.references or invoice.document_references or invoice.preceding_invoice_references or invoice.supporting_documents %}
     <h2>{{ labels.notes }}</h2>
     {% for note in invoice.notes %}<p class="breakable">{{ note }}</p>{% endfor %}
     {% for reference in invoice.references %}<p class="breakable">{{ labels.reference }}: {{ reference }}</p>{% endfor %}
+    {% for reference in invoice.preceding_invoice_references %}
+      <p class="breakable">{{ labels.precedingInvoice }}: {{ reference.identifier }}{% if reference.issue_date %} — {{ reference.issue_date }}{% endif %}</p>
+    {% endfor %}
+    {% for reference in invoice.document_references if reference.reference_type not in ["preceding_invoice", "correction"] %}
+      <p class="breakable">{{ labels.reference }}: {{ reference.identifier }}{% if reference.description %} — {{ reference.description }}{% endif %}</p>
+    {% endfor %}
     {% for document in invoice.supporting_documents %}
       <p class="breakable">{{ labels.supportingDocument }}: {{ document.identifier }}{% if document.description %} — {{ document.description }}{% endif %}</p>
     {% endfor %}
     {% endif %}
 
-    {% if invoice.unmapped_fields %}
-    <h2>{{ labels.unmapped }}</h2>
-    <div class="panel warning">{{ labels.unmappedWarning }}</div>
-    <table><thead><tr><th>{{ labels.field }}</th><th>{{ labels.value }}</th><th>{{ labels.source }}</th></tr></thead>
-      <tbody>{% for field in invoice.unmapped_fields %}
-      <tr><td>{{ field.label }}</td><td class="breakable">{{ field.value }}</td><td class="breakable">{{ field.source_path }}</td></tr>
-      {% endfor %}</tbody>
-    </table>
-    {% endif %}
   </body>
 </html>

@@ -71,6 +71,8 @@ export interface Party {
 
 export interface InvoiceLine {
   position?: string;
+  precedingDocumentId?: string;
+  precedingDocumentLineId?: string;
   description: string;
   quantity?: string;
   unit?: string;
@@ -95,10 +97,47 @@ export interface Payment {
   terms?: string;
 }
 
+export type DocumentType =
+  | "invoice"
+  | "credit_note"
+  | "debit_note"
+  | "correction"
+  | "cancellation"
+  | "reversal"
+  | "proforma"
+  | "advance"
+  | "self_billed"
+  | "other"
+  | "unknown";
+
+export interface DocumentReference {
+  identifier: string;
+  referenceType:
+    | "preceding_invoice"
+    | "correction"
+    | "order"
+    | "contract"
+    | "delivery"
+    | "other";
+  issueDate?: string;
+  documentTypeCode?: string;
+  description?: string;
+  sourcePath?: string;
+  sourceData?: string;
+  sourceIdentifiers?: Record<string, string>;
+}
+
 export interface InvoicePreviewData {
   documentTitle?: string;
   invoiceNumber?: string;
   invoiceType?: string;
+  documentType?: DocumentType;
+  sourceDocumentTypeCode?: string;
+  sourceDocumentTypeDescription?: string;
+  correctionReason?: string;
+  correctionTypeCode?: string;
+  correctionPeriod?: string;
+  correctedInvoiceNumber?: string;
   issueDate?: string;
   dueDate?: string;
   currency?: string;
@@ -122,8 +161,24 @@ export interface InvoicePreviewData {
   };
   payment?: Payment;
   payments: Payment[];
+  delivery?: {
+    name?: string;
+    addressLines: string[];
+    countryCode?: string;
+    deliveryDate?: string;
+    sourcePath?: string;
+    sourceData?: string;
+  };
   notes?: string[];
   references?: string[];
+  documentReferences?: DocumentReference[];
+  precedingInvoiceReferences?: DocumentReference[];
+  sourceCurrencyAmounts?: Array<{
+    amountType: string;
+    amount: string;
+    currency: string;
+    sourcePath?: string;
+  }>;
   supportingDocuments?: Array<{
     identifier?: string;
     description?: string;
@@ -132,6 +187,7 @@ export interface InvoicePreviewData {
     label: string;
     value: string;
     sourcePath: string;
+    context: Record<string, string>;
   }>;
 }
 

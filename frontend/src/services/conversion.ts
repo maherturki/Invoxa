@@ -8,6 +8,8 @@ import type {
   ValidationFinding,
   ProfileResolution,
   ProfileCandidate,
+  DocumentType,
+  DocumentReference,
 } from "@/types/invoice";
 
 const API_BASE_URL =
@@ -116,6 +118,13 @@ interface RawInvoice {
   document_title?: string | null;
   invoice_number?: string | null;
   invoice_type?: string | null;
+  document_type?: DocumentType;
+  source_document_type_code?: string | null;
+  source_document_type_description?: string | null;
+  correction_reason?: string | null;
+  correction_type_code?: string | null;
+  correction_period?: string | null;
+  corrected_invoice_number?: string | null;
   issue_date?: string | null;
   due_date?: string | null;
   currency?: string | null;
@@ -125,6 +134,8 @@ interface RawInvoice {
   buyer?: RawParty;
   lines?: Array<{
     position?: string | null;
+    preceding_document_id?: string | null;
+    preceding_document_line_id?: string | null;
     description: string;
     quantity?: string | null;
     unit?: string | null;
@@ -154,8 +165,33 @@ interface RawInvoice {
   };
   payment?: RawPayment;
   payments?: RawPayment[];
+  delivery?: {
+    name?: string | null;
+    address_lines?: string[];
+    country_code?: string | null;
+    delivery_date?: string | null;
+    source_path?: string | null;
+    source_data?: string | null;
+  } | null;
   notes?: string[];
   references?: string[];
+  document_references?: Array<{
+    identifier: string;
+    reference_type: DocumentReference["referenceType"];
+    issue_date?: string | null;
+    document_type_code?: string | null;
+    description?: string | null;
+    source_path?: string | null;
+    source_data?: string | null;
+    source_identifiers?: Record<string, string>;
+  }>;
+  preceding_invoice_references?: RawInvoice["document_references"];
+  source_currency_amounts?: Array<{
+    amount_type: string;
+    amount: string | number;
+    currency: string;
+    source_path?: string | null;
+  }>;
   supporting_documents?: Array<{
     identifier?: string | null;
     description?: string | null;
@@ -164,6 +200,7 @@ interface RawInvoice {
     label: string;
     value: string;
     source_path: string;
+    context?: Record<string, string>;
   }>;
 }
 
@@ -318,7 +355,8 @@ function isRawDetectionResult(value: unknown): value is RawDetectionResult {
       "CODE_LIST_VALIDATION_AVAILABLE",
       "PROFILE_VALIDATION_AVAILABLE",
     ].includes(value.validation_capability) &&
-    (value.parser_adapter === null || typeof value.parser_adapter === "string") &&
+    (value.parser_adapter === null ||
+      typeof value.parser_adapter === "string") &&
     isRawProfileResolution(value.profile_resolution)
   );
 }
@@ -381,7 +419,9 @@ function isRawProfileResolution(
     Array.isArray(value.candidates) &&
     value.candidates.every(isRawProfileCandidate) &&
     isRecord(value.identifiers) &&
-    Object.values(value.identifiers).every((item) => typeof item === "string") &&
+    Object.values(value.identifiers).every(
+      (item) => typeof item === "string",
+    ) &&
     Array.isArray(value.evidence) &&
     value.evidence.every((item) => typeof item === "string") &&
     typeof value.confidence === "string" &&
@@ -522,6 +562,14 @@ function normalizeInvoice(raw: RawInvoice): InvoicePreviewData {
     documentTitle: raw.document_title || undefined,
     invoiceNumber: raw.invoice_number || undefined,
     invoiceType: raw.invoice_type || undefined,
+    documentType: raw.document_type || undefined,
+    sourceDocumentTypeCode: raw.source_document_type_code || undefined,
+    sourceDocumentTypeDescription:
+      raw.source_document_type_description || undefined,
+    correctionReason: raw.correction_reason || undefined,
+    correctionTypeCode: raw.correction_type_code || undefined,
+    correctionPeriod: raw.correction_period || undefined,
+    correctedInvoiceNumber: raw.corrected_invoice_number || undefined,
     issueDate: raw.issue_date || undefined,
     dueDate: raw.due_date || undefined,
     currency: raw.currency || undefined,
@@ -531,6 +579,8 @@ function normalizeInvoice(raw: RawInvoice): InvoicePreviewData {
     buyer: normalizeParty(raw.buyer),
     lines: (raw.lines || []).map((line) => ({
       position: line.position || undefined,
+      precedingDocumentId: line.preceding_document_id || undefined,
+      precedingDocumentLineId: line.preceding_document_line_id || undefined,
       description: line.description,
       quantity: line.quantity || undefined,
       unit: line.unit || undefined,
@@ -560,8 +610,48 @@ function normalizeInvoice(raw: RawInvoice): InvoicePreviewData {
     },
     payment: raw.payment ? normalizePayment(raw.payment) : undefined,
     payments: (raw.payments || []).map(normalizePayment),
+    delivery: raw.delivery
+      ? {
+          name: raw.delivery.name || undefined,
+          addressLines: raw.delivery.address_lines || [],
+          countryCode: raw.delivery.country_code || undefined,
+          deliveryDate: raw.delivery.delivery_date || undefined,
+          sourcePath: raw.delivery.source_path || undefined,
+          sourceData: raw.delivery.source_data || undefined,
+        }
+      : undefined,
     notes: raw.notes || undefined,
     references: raw.references || undefined,
+    documentReferences: (raw.document_references || []).map((reference) => ({
+      identifier: reference.identifier,
+      referenceType: reference.reference_type,
+      issueDate: reference.issue_date || undefined,
+      documentTypeCode: reference.document_type_code || undefined,
+      description: reference.description || undefined,
+      sourcePath: reference.source_path || undefined,
+      sourceData: reference.source_data || undefined,
+      sourceIdentifiers: reference.source_identifiers || {},
+    })),
+    precedingInvoiceReferences: (raw.preceding_invoice_references || []).map(
+      (reference) => ({
+        identifier: reference.identifier,
+        referenceType: reference.reference_type,
+        issueDate: reference.issue_date || undefined,
+        documentTypeCode: reference.document_type_code || undefined,
+        description: reference.description || undefined,
+        sourcePath: reference.source_path || undefined,
+        sourceData: reference.source_data || undefined,
+        sourceIdentifiers: reference.source_identifiers || {},
+      }),
+    ),
+    sourceCurrencyAmounts: (raw.source_currency_amounts || []).map(
+      (amount) => ({
+        amountType: amount.amount_type,
+        amount: String(amount.amount),
+        currency: amount.currency,
+        sourcePath: amount.source_path || undefined,
+      }),
+    ),
     supportingDocuments: (raw.supporting_documents || []).map((document) => ({
       identifier: document.identifier || undefined,
       description: document.description || undefined,
@@ -570,6 +660,7 @@ function normalizeInvoice(raw: RawInvoice): InvoicePreviewData {
       label: field.label,
       value: field.value,
       sourcePath: field.source_path,
+      context: field.context || {},
     })),
   };
 }

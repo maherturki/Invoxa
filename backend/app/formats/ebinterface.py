@@ -6,12 +6,14 @@ from app.formats.base import (
     child,
     children,
     decimal_or_none,
+    ebinterface_document_type,
     node_text,
     text_child,
     text_path,
     xml_value,
 )
 from app.normalization.invoice_model import (
+    DocumentReference,
     InvoiceAdjustment,
     InvoiceLine,
     InvoiceModel,
@@ -183,6 +185,33 @@ def parse_ebinterface(root: etree._Element) -> InvoiceModel:
         )
         if (value := text_child(related, "InvoiceNumber")) is not None
     ]
+    document_references: list[DocumentReference] = []
+    preceding_invoice_references: list[DocumentReference] = []
+    for related in children(root, "RelatedDocument"):
+        identifier = text_child(related, "InvoiceNumber")
+        if identifier:
+            reference = DocumentReference(
+                identifier=identifier,
+                reference_type="preceding_invoice",
+                issue_date=text_child(related, "InvoiceDate"),
+                source_path=related.getroottree().getpath(related),
+                source_data=xml_value(related),
+            )
+            document_references.append(reference)
+            preceding_invoice_references.append(reference)
+    cancelled_documents = children(root, "CancelledOriginalDocument")
+    for related in cancelled_documents:
+        identifier = text_child(related, "InvoiceNumber")
+        if identifier:
+            reference = DocumentReference(
+                identifier=identifier,
+                reference_type="correction",
+                issue_date=text_child(related, "InvoiceDate"),
+                source_path=related.getroottree().getpath(related),
+                source_data=xml_value(related),
+            )
+            document_references.append(reference)
+            preceding_invoice_references.append(reference)
     unmapped_fields: list[UnmappedField] = []
     generating_system = attribute(root, "GeneratingSystem")
     document_language = attribute(root, "Language")
@@ -258,10 +287,17 @@ def parse_ebinterface(root: etree._Element) -> InvoiceModel:
     for tax_item in children(tax, "TaxItem"):
         append_unmapped(unmapped_fields, tax_item, ("Comment",))
 
+    source_type_code = attribute(root, "DocumentType")
     return InvoiceModel(
         document_title=attribute(root, "DocumentTitle") or "Invoice",
         invoice_number=text_child(root, "InvoiceNumber"),
-        invoice_type=attribute(root, "DocumentType"),
+        invoice_type=source_type_code,
+        document_type=(
+            "cancellation"
+            if cancelled_documents
+            else ebinterface_document_type(source_type_code)
+        ),
+        source_document_type_code=source_type_code,
         issue_date=text_child(root, "InvoiceDate"),
         currency=attribute(root, "InvoiceCurrency"),
         purchase_order=text_path(root, "Biller", "OrderReference", "OrderID"),
@@ -278,5 +314,7 @@ def parse_ebinterface(root: etree._Element) -> InvoiceModel:
         payments=payments,
         notes=notes,
         references=references,
+        document_references=document_references,
+        preceding_invoice_references=preceding_invoice_references,
         unmapped_fields=unmapped_fields,
     )

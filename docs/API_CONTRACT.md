@@ -26,6 +26,24 @@ Send multipart field `file`. The response contains:
 - normalized source-preserving invoice data
 - validation status and findings
 
+The normalized `invoice` object includes `document_type` (invoice, credit
+note, debit note, correction, cancellation, reversal, pro forma, advance,
+self-billed, other, or unknown), the original
+`source_document_type_code`/`source_document_type_description`, and the
+legacy `invoice_type` field. Source codes are not replaced by normalized
+labels. `preceding_invoice_references`, `document_references`, delivery
+details, line-level preceding-document references, and explicitly
+currency-qualified source amounts are returned when found. `unmapped_fields`
+retain source labels, values, paths and available context.
+Correction-specific KSeF values include the correction reason/type/period,
+corrected invoice number, and source identifiers from linked invoices.
+
+These are extraction semantics, not validation outcomes. A normalized
+`credit_note` or `correction` classification does not establish that the
+document conforms to a country profile or is legally compliant. Monetary
+values remain decimal strings in JSON; consumers should parse them as decimal
+values, not binary floating-point numbers.
+
 Capability values describe detection/parsing/PDF test coverage only.
 `validation_level` is currently `NOT_VALIDATED` for every parsed document:
 successful extraction is not XSD, EN 16931, Peppol, or national-profile

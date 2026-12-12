@@ -164,7 +164,8 @@ def test_cii_parser_scopes_values_and_preserves_source_precision() -> None:
     assert invoice.payments[0].iban == "AT123"
     assert invoice.adjustments[0].kind == "discount"
     assert invoice.totals.gross_amount == Decimal("29.6160")
-    assert invoice.unmapped_fields[0].label == "ApplicableHeaderTradeDelivery"
+    assert invoice.delivery is not None
+    assert invoice.delivery.name == "Delivery destination"
 
 
 def test_fatturapa_parser_preserves_party_line_and_extra_values() -> None:
@@ -210,6 +211,15 @@ def test_ebinterface_61_parser_and_detection_retain_unmapped_content() -> None:
     assert invoice.totals.amount_due == Decimal("29.6160")
     assert any(
         field.label == "AdditionalInformation" for field in invoice.unmapped_fields
+    )
+    additional_information = next(
+        field
+        for field in invoice.unmapped_fields
+        if field.label == "AdditionalInformation"
+    )
+    assert additional_information.context["parent"] == "Invoice"
+    assert additional_information.context["namespace"] == (
+        "http://www.ebinterface.at/schema/6p1/"
     )
     assert any(
         field.label == "UnitPrice.BaseQuantity" for field in invoice.unmapped_fields
@@ -599,6 +609,182 @@ def test_eslog_20_synthetic_invoice_is_detected_and_parsed() -> None:
     assert len(invoice.lines) == 1
     assert invoice.lines[0].description == "Testni artikel"
     assert invoice.totals.amount_due == Decimal("250.00")
+    assert invoice.source_document_type_code == "380"
+    assert invoice.document_type == "invoice"
+
+
+def test_ubl_credit_note_preserves_document_reference_delivery_and_currency() -> None:
+    source = b"""<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"
+ xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:ID>CN-1</cbc:ID><cbc:CreditNoteTypeCode>381</cbc:CreditNoteTypeCode>
+ <cac:BillingReference><cac:InvoiceDocumentReference>
+  <cbc:ID>INV-ORIGINAL</cbc:ID><cbc:IssueDate>2026-01-02</cbc:IssueDate>
+ </cac:InvoiceDocumentReference></cac:BillingReference>
+ <cac:Delivery><cbc:ActualDeliveryDate>2026-01-03</cbc:ActualDeliveryDate>
+  <cac:DeliveryLocation><cac:Address><cbc:CityName>Wien</cbc:CityName>
+   <cac:Country><cbc:IdentificationCode>AT</cbc:IdentificationCode></cac:Country>
+  </cac:Address></cac:DeliveryLocation></cac:Delivery>
+ <cac:TaxTotal><cbc:TaxAmount currencyID="EUR">-2.1000</cbc:TaxAmount></cac:TaxTotal>
+ <cac:TaxTotal><cbc:TaxAmount currencyID="USD">-2.3000</cbc:TaxAmount></cac:TaxTotal>
+ <cac:LegalMonetaryTotal><cbc:TaxExclusiveAmount currencyID="EUR">-10.0000</cbc:TaxExclusiveAmount>
+  <cbc:TaxInclusiveAmount currencyID="EUR">-12.1000</cbc:TaxInclusiveAmount>
+  <cbc:PayableAmount currencyID="EUR">-12.1000</cbc:PayableAmount>
+ </cac:LegalMonetaryTotal></CreditNote>"""
+    invoice = parse_ubl(parse_xml_secure(source))
+
+    assert invoice.document_type == "credit_note"
+    assert invoice.source_document_type_code == "381"
+    assert invoice.preceding_invoice_references[0].identifier == "INV-ORIGINAL"
+    assert invoice.preceding_invoice_references[0].issue_date == "2026-01-02"
+    assert invoice.delivery is not None
+    assert invoice.delivery.address_lines == ["Wien"]
+    assert invoice.delivery.country_code == "AT"
+    assert invoice.delivery.delivery_date == "2026-01-03"
+    assert [(item.amount, item.currency) for item in invoice.source_currency_amounts] == [
+        (Decimal("-2.1000"), "EUR"),
+        (Decimal("-2.3000"), "USD"),
+        (Decimal("-10.0000"), "EUR"),
+        (Decimal("-12.1000"), "EUR"),
+        (Decimal("-12.1000"), "EUR"),
+    ]
+
+
+def test_negative_ubl_invoice_is_not_classified_as_credit_note() -> None:
+    source = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:ID>INV-NEGATIVE</cbc:ID><cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
+ <cbc:PayableAmount>-10.00</cbc:PayableAmount></Invoice>"""
+    invoice = parse_ubl(parse_xml_secure(source))
+
+    assert invoice.document_type == "invoice"
+    assert invoice.source_document_type_code == "380"
+
+
+def test_unknown_source_document_code_remains_unknown() -> None:
+    source = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:InvoiceTypeCode>999</cbc:InvoiceTypeCode></Invoice>"""
+    invoice = parse_ubl(parse_xml_secure(source))
+
+    assert invoice.document_type == "unknown"
+    assert invoice.source_document_type_code == "999"
+
+
+def test_cii_correction_document_keeps_original_reference_and_delivery() -> None:
+    source = CII_INVOICE.replace(
+        b"<ram:TypeCode>380</ram:TypeCode>",
+        b"<ram:TypeCode>384</ram:TypeCode>",
+    ).replace(
+        b"<ram:BuyerOrderReferencedDocument>",
+        b"<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>INV-CII-ORIGINAL</ram:IssuerAssignedID>"
+        b"<ram:FormattedIssueDateTime><udt:DateTimeString format=\"102\">20260101</udt:DateTimeString>"
+        b"</ram:FormattedIssueDateTime></ram:InvoiceReferencedDocument>"
+        b"<ram:BuyerOrderReferencedDocument>",
+    )
+    invoice = parse_cii(parse_xml_secure(source))
+
+    assert invoice.document_type == "correction"
+    assert invoice.source_document_type_code == "384"
+    assert invoice.preceding_invoice_references[0].identifier == "INV-CII-ORIGINAL"
+    assert invoice.preceding_invoice_references[0].issue_date == "20260101"
+    assert invoice.delivery is not None
+    assert invoice.delivery.name == "Delivery destination"
+
+
+def test_fatturapa_credit_note_preserves_code_and_linked_invoice() -> None:
+    source = FATTURAPA_INVOICE.replace(b" TD01 ", b"TD04").replace(
+        b"</DatiGenerali>",
+        b"<DatiFattureCollegate><IdDocumento>INV-IT-ORIGINAL</IdDocumento>"
+        b"<Data>2026-01-01</Data></DatiFattureCollegate></DatiGenerali>",
+    )
+    invoice = parse_fatturapa(parse_xml_secure(source))
+
+    assert invoice.document_type == "credit_note"
+    assert invoice.source_document_type_code == "TD04"
+    assert invoice.preceding_invoice_references[0].identifier == "INV-IT-ORIGINAL"
+    assert invoice.preceding_invoice_references[0].issue_date == "2026-01-01"
+
+
+@pytest.mark.parametrize(
+    ("source_code", "document_type"),
+    [
+        ("TD02", "advance"),
+        ("TD05", "debit_note"),
+        ("TD20", "self_billed"),
+        ("TD99", "unknown"),
+    ],
+)
+def test_fatturapa_source_codes_are_classified_without_guessing(
+    source_code: str,
+    document_type: str,
+) -> None:
+    source = FATTURAPA_INVOICE.replace(
+        b" TD01 ", f" {source_code} ".encode("ascii")
+    )
+    invoice = parse_fatturapa(parse_xml_secure(source))
+
+    assert invoice.document_type == document_type
+    assert invoice.source_document_type_code == f" {source_code} "
+
+
+def test_ksef_correction_preserves_reason_and_preceding_invoice() -> None:
+    source = b"""<Faktura><Fa><RodzajFaktury>KOR</RodzajFaktury>
+ <PrzyczynaKorekty>Correction of amount</PrzyczynaKorekty>
+ <TypKorekty>1</TypKorekty><OkresFaKorygowanej>2026-01</OkresFaKorygowanej>
+ <NrFaKorygowany>KSEF-CORRECTED-NUMBER</NrFaKorygowany>
+ <DaneFaKorygowanej><NrFaKorygowanej>KSEF-ORIGINAL</NrFaKorygowanej>
+  <DataWystFaKorygowanej>2026-01-01</DataWystFaKorygowanej>
+  <NrKSeF>1</NrKSeF><NrKSeFFaKorygowanej>KSEF-ID-1</NrKSeFFaKorygowanej>
+ </DaneFaKorygowanej>
+ </Fa></Faktura>"""
+    invoice = parse_ksef(parse_xml_secure(source))
+
+    assert invoice.document_type == "correction"
+    assert invoice.source_document_type_code == "KOR"
+    assert invoice.correction_reason == "Correction of amount"
+    assert invoice.correction_type_code == "1"
+    assert invoice.correction_period == "2026-01"
+    assert invoice.corrected_invoice_number == "KSEF-CORRECTED-NUMBER"
+    assert invoice.preceding_invoice_references[0].identifier == "KSEF-ORIGINAL"
+    assert invoice.preceding_invoice_references[0].issue_date == "2026-01-01"
+    assert invoice.preceding_invoice_references[0].source_identifiers == {
+        "NrFaKorygowanej": "KSEF-ORIGINAL",
+        "DataWystFaKorygowanej": "2026-01-01",
+        "NrKSeF": "1",
+        "NrKSeFFaKorygowanej": "KSEF-ID-1",
+    }
+
+
+def test_isdoc_credit_note_preserves_original_document_and_line_reference() -> None:
+    fixture = (
+        Path(__file__).parent.parent
+        / "fixtures"
+        / "synthetic"
+        / "isdoc"
+        / "ISDOC-6.0.2-synthetic-credit-note.xml"
+    ).read_bytes()
+    invoice = parse_isdoc(parse_xml_secure(fixture))
+
+    assert invoice.document_type == "credit_note"
+    assert invoice.source_document_type_code == "2"
+    assert invoice.preceding_invoice_references[0].identifier == "ISDOC-SYNTH-1"
+    assert invoice.preceding_invoice_references[0].issue_date == "2026-12-10"
+    assert invoice.lines[0].preceding_document_id == "ISDOC-SYNTH-1"
+    assert invoice.lines[0].preceding_document_line_id == "1"
+
+
+def test_ebinterface_cancellation_is_not_confused_with_invoice() -> None:
+    source = EBINTERFACE_INVOICE.replace(
+        b"<Details>",
+        b"<CancelledOriginalDocument><InvoiceNumber>AT-ORIGINAL</InvoiceNumber>"
+        b"<InvoiceDate>2026-01-01</InvoiceDate></CancelledOriginalDocument><Details>",
+    )
+    invoice = parse_ebinterface(parse_xml_secure(source))
+
+    assert invoice.document_type == "cancellation"
+    assert invoice.preceding_invoice_references[0].identifier == "AT-ORIGINAL"
+    assert invoice.preceding_invoice_references[0].issue_date == "2026-01-01"
 
 
 def test_ksef_fa3_official_positive_fixture_is_detected_and_parsed() -> None:

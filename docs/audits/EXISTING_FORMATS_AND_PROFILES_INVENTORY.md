@@ -34,8 +34,10 @@ This inventory is based on runtime code, tests and artifact manifests. It includ
 
 ## Generic capabilities preserved
 
-- UBL Invoice and CreditNote parse through the same adapter.
-- CII Invoice and generic credit/correction document structures are parsed by the CII adapter, with credit-type semantics not fully modeled.
+- UBL Invoice and CreditNote parse through the same adapter; the normalized model identifies their document types, captures UBL billing references and delivery data, and retains explicit currency attributes on total amounts.
+- CII retains the source TypeCode, maps recognized UN/EDIFACT document types, and captures invoice-reference and header delivery information where present.
+- FatturaPA preserves TipoDocumento and linked invoice references; KSeF maps correction codes/reasons/period and preceding-invoice identifiers; ISDOC maps original-document and line-reference links; e-SLOG retains BGM type codes; ebInterface retains cancellation references.
+- Normalized responses now distinguish document type from source type code, preserve typed preceding-invoice references and source-described currency amounts, and retain additional context on unmapped fields. This is data normalization only and does not expand validation or national-profile compliance.
 - PDF rendering is available after successful parsing in every reachable parser adapter.
 - Unmapped source fields are preserved as structured label/value/source-path records by UBL, CII, FatturaPA, ebInterface and KSeF in different scopes.
 - The profile registry also contains planned countries and formats; planned entries are not runtime capabilities.

@@ -3,6 +3,20 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+DocumentType = Literal[
+    "invoice",
+    "credit_note",
+    "debit_note",
+    "correction",
+    "cancellation",
+    "reversal",
+    "proforma",
+    "advance",
+    "self_billed",
+    "other",
+    "unknown",
+]
+
 CapabilityStatus = Literal[
     "DETECTED",
     "PARSING_SUPPORTED",
@@ -80,6 +94,8 @@ class Party(BaseModel):
 
 class InvoiceLine(BaseModel):
     position: str | None = None
+    preceding_document_id: str | None = None
+    preceding_document_line_id: str | None = None
     description: str
     quantity: str | None = None
     unit: str | None = None
@@ -102,6 +118,40 @@ class InvoiceAdjustment(BaseModel):
     reason: str | None = None
     amount: Decimal | None = None
     tax_rate: Decimal | None = None
+
+
+class DocumentReference(BaseModel):
+    identifier: str
+    reference_type: Literal[
+        "preceding_invoice",
+        "correction",
+        "order",
+        "contract",
+        "delivery",
+        "other",
+    ] = "other"
+    issue_date: str | None = None
+    document_type_code: str | None = None
+    description: str | None = None
+    source_path: str | None = None
+    source_data: str | None = None
+    source_identifiers: dict[str, str] = Field(default_factory=dict)
+
+
+class DeliveryDetails(BaseModel):
+    name: str | None = None
+    address_lines: list[str] = Field(default_factory=list)
+    country_code: str | None = None
+    delivery_date: str | None = None
+    source_path: str | None = None
+    source_data: str | None = None
+
+
+class CurrencyAmount(BaseModel):
+    amount_type: str
+    amount: Decimal
+    currency: str
+    source_path: str | None = None
 
 
 class SupportingDocument(BaseModel):
@@ -127,12 +177,20 @@ class UnmappedField(BaseModel):
     label: str
     value: str
     source_path: str
+    context: dict[str, str] = Field(default_factory=dict)
 
 
 class InvoiceModel(BaseModel):
     document_title: str | None = None
     invoice_number: str | None = None
     invoice_type: str | None = None
+    document_type: DocumentType = "unknown"
+    source_document_type_code: str | None = None
+    source_document_type_description: str | None = None
+    correction_reason: str | None = None
+    correction_type_code: str | None = None
+    correction_period: str | None = None
+    corrected_invoice_number: str | None = None
     issue_date: str | None = None
     due_date: str | None = None
     currency: str | None = None
@@ -146,8 +204,14 @@ class InvoiceModel(BaseModel):
     totals: MonetaryTotals = Field(default_factory=MonetaryTotals)
     payment: Payment = Field(default_factory=Payment)
     payments: list[Payment] = Field(default_factory=list)
+    delivery: DeliveryDetails | None = None
     notes: list[str] = Field(default_factory=list)
     references: list[str] = Field(default_factory=list)
+    document_references: list[DocumentReference] = Field(default_factory=list)
+    preceding_invoice_references: list[DocumentReference] = Field(
+        default_factory=list
+    )
+    source_currency_amounts: list[CurrencyAmount] = Field(default_factory=list)
     supporting_documents: list[SupportingDocument] = Field(default_factory=list)
     unmapped_fields: list[UnmappedField] = Field(default_factory=list)
 

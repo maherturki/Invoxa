@@ -5,11 +5,14 @@ from app.formats.base import (
     child,
     children,
     decimal_or_none,
+    fatturapa_document_type,
     node_text,
     text_child,
     xml_value,
 )
 from app.normalization.invoice_model import (
+    DeliveryDetails,
+    DocumentReference,
     InvoiceAdjustment,
     InvoiceLine,
     InvoiceModel,
@@ -125,6 +128,8 @@ def parse_fatturapa(root: etree._Element) -> InvoiceModel:
                 )
 
     references: list[str] = []
+    document_references: list[DocumentReference] = []
+    preceding_invoice_references: list[DocumentReference] = []
     for body in bodies:
         general_data = child(body, "DatiGenerali")
         for reference_group in (
@@ -139,6 +144,21 @@ def parse_fatturapa(root: etree._Element) -> InvoiceModel:
                 identifier = text_child(reference, "IdDocumento")
                 if identifier:
                     references.append(identifier)
+                    reference_type = (
+                        "preceding_invoice"
+                        if reference_group == "DatiFattureCollegate"
+                        else "other"
+                    )
+                    document_reference = DocumentReference(
+                        identifier=identifier,
+                        reference_type=reference_type,
+                        issue_date=text_child(reference, "Data"),
+                        source_path=reference.getroottree().getpath(reference),
+                        source_data=xml_value(reference),
+                    )
+                    document_references.append(document_reference)
+                    if reference_type == "preceding_invoice":
+                        preceding_invoice_references.append(document_reference)
 
     supporting_documents = []
     for body in bodies:
@@ -186,11 +206,38 @@ def parse_fatturapa(root: etree._Element) -> InvoiceModel:
         for note in children(group, "Causale")
         if (value := node_text(note)) is not None
     ]
+    source_type_code = text_child(general, "TipoDocumento")
+    transport = child(first_body, "DatiTrasporto")
+    delivery_address = child(transport, "IndirizzoResa")
+    delivery = (
+        DeliveryDetails(
+            name=text_child(delivery_address, "Descrizione"),
+            address_lines=[
+                value
+                for value in (
+                    text_child(delivery_address, "Indirizzo"),
+                    text_child(delivery_address, "NumeroCivico"),
+                    text_child(delivery_address, "CAP"),
+                    text_child(delivery_address, "Comune"),
+                    text_child(delivery_address, "Provincia"),
+                )
+                if value
+            ],
+            country_code=text_child(delivery_address, "Nazione"),
+            delivery_date=text_child(transport, "DataOraConsegna"),
+            source_path=transport.getroottree().getpath(transport),
+            source_data=xml_value(transport),
+        )
+        if transport is not None
+        else None
+    )
 
     return InvoiceModel(
         document_title="Invoice",
         invoice_number=text_child(general, "Numero"),
-        invoice_type=text_child(general, "TipoDocumento"),
+        invoice_type=source_type_code,
+        document_type=fatturapa_document_type(source_type_code),
+        source_document_type_code=source_type_code,
         issue_date=text_child(general, "Data"),
         due_date=text_child(payment_details[0], "DataScadenzaPagamento")
         if payment_details
@@ -219,8 +266,11 @@ def parse_fatturapa(root: etree._Element) -> InvoiceModel:
         ),
         payment=payments[0] if payments else Payment(),
         payments=payments,
+        delivery=delivery,
         notes=notes,
         references=references,
+        document_references=document_references,
+        preceding_invoice_references=preceding_invoice_references,
         supporting_documents=supporting_documents,
         unmapped_fields=unmapped_fields,
     )

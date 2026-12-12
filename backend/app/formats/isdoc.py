@@ -6,8 +6,10 @@ from app.formats.base import (
     children,
     decimal_or_none,
     text_child,
+    xml_value,
 )
 from app.normalization.invoice_model import (
+    DocumentReference,
     InvoiceLine,
     InvoiceModel,
     MonetaryTotals,
@@ -48,6 +50,15 @@ def _party(container: etree._Element | None) -> Party:
 
 def parse_isdoc(root: etree._Element) -> InvoiceModel:
     document_type = text_child(root, "DocumentType")
+    normalized_document_type = {
+        "1": "invoice",
+        "2": "credit_note",
+        "3": "debit_note",
+        "4": "proforma",
+        "5": "advance",
+        "6": "credit_note",
+        "7": "other",
+    }.get((document_type or "").strip(), "unknown")
     invoice_type = {
         "1": "invoice",
         "2": "credit_note",
@@ -58,6 +69,26 @@ def parse_isdoc(root: etree._Element) -> InvoiceModel:
         "7": "simplified_tax_document",
     }.get(document_type or "", document_type)
 
+    preceding_invoice_references: list[DocumentReference] = []
+    original_reference_ids: dict[str, str] = {}
+    for reference in children(
+        child(root, "OriginalDocumentReferences"), "OriginalDocumentReference"
+    ):
+        identifier = text_child(reference, "ID")
+        source_id = reference.get("id")
+        if identifier:
+            preceding_invoice_references.append(
+                DocumentReference(
+                    identifier=identifier,
+                    reference_type="preceding_invoice",
+                    issue_date=text_child(reference, "IssueDate"),
+                    source_path=reference.getroottree().getpath(reference),
+                    source_data=xml_value(reference),
+                )
+            )
+            if source_id:
+                original_reference_ids[source_id] = identifier
+
     lines: list[InvoiceLine] = []
     unmapped: list[UnmappedField] = []
     for line_node in children(child(root, "InvoiceLines"), "InvoiceLine"):
@@ -65,9 +96,19 @@ def parse_isdoc(root: etree._Element) -> InvoiceModel:
         description = text_child(item, "Description")
         category = child(line_node, "ClassifiedTaxCategory")
         tax_percent = text_child(category, "Percent")
+        original_reference = child(line_node, "OriginalDocumentReference")
+        original_reference_id = (
+            original_reference.get("ref") if original_reference is not None else None
+        )
         lines.append(
             InvoiceLine(
                 position=text_child(line_node, "ID"),
+                preceding_document_id=original_reference_ids.get(
+                    original_reference_id or ""
+                ),
+                preceding_document_line_id=text_child(
+                    original_reference, "LineID"
+                ),
                 description=description or "",
                 quantity=text_child(line_node, "InvoicedQuantity"),
                 unit=None,
@@ -134,6 +175,8 @@ def parse_isdoc(root: etree._Element) -> InvoiceModel:
         document_title=invoice_type,
         invoice_number=text_child(root, "ID"),
         invoice_type=invoice_type,
+        document_type=normalized_document_type,
+        source_document_type_code=document_type,
         issue_date=text_child(root, "IssueDate"),
         due_date=None,
         currency=text_child(root, "LocalCurrencyCode"),
@@ -156,5 +199,6 @@ def parse_isdoc(root: etree._Element) -> InvoiceModel:
         ),
         payment=payments[0] if payments else Payment(),
         payments=payments,
+        preceding_invoice_references=preceding_invoice_references,
         unmapped_fields=unmapped_fields,
     )

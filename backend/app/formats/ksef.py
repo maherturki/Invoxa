@@ -5,10 +5,12 @@ from app.formats.base import (
     child,
     children,
     decimal_or_none,
+    ksef_document_type,
     text_child,
     xml_value,
 )
 from app.normalization.invoice_model import (
+    DocumentReference,
     InvoiceLine,
     InvoiceModel,
     MonetaryTotals,
@@ -128,6 +130,23 @@ def parse_ksef(root: etree._Element) -> InvoiceModel:
         value = reference.text.strip() if reference.text else None
         if value:
             references.append(value)
+    preceding_invoice_references: list[DocumentReference] = []
+    for correction in children(fa, "DaneFaKorygowanej"):
+        identifier = text_child(correction, "NrFaKorygowanej")
+        if identifier:
+            reference = DocumentReference(
+                identifier=identifier,
+                reference_type="correction",
+                issue_date=text_child(correction, "DataWystFaKorygowanej"),
+                source_path=correction.getroottree().getpath(correction),
+                source_data=xml_value(correction),
+                source_identifiers={
+                    etree.QName(node).localname: node.text
+                    for node in correction
+                    if isinstance(node.tag, str) and node.text and node.text.strip()
+                },
+            )
+            preceding_invoice_references.append(reference)
 
     supporting_documents: list[SupportingDocument] = []
     for node in children(fa, "DodatkowyOpis"):
@@ -147,12 +166,29 @@ def parse_ksef(root: etree._Element) -> InvoiceModel:
             )
         )
 
-    append_unmapped(unmapped, fa, ("Adnotacje", "WarunkiTransakcji"))
+    append_unmapped(
+        unmapped,
+        fa,
+        (
+            "Adnotacje",
+            "WarunkiTransakcji",
+            "Podmiot1K",
+            "Podmiot2K",
+            "PodmiotUpowazniony",
+        ),
+    )
 
+    source_type_code = text_child(fa, "RodzajFaktury")
     return InvoiceModel(
         document_title="Invoice",
         invoice_number=text_child(fa, "P_2"),
-        invoice_type=text_child(fa, "RodzajFaktury"),
+        invoice_type=source_type_code,
+        document_type=ksef_document_type(source_type_code),
+        source_document_type_code=source_type_code,
+        correction_reason=text_child(fa, "PrzyczynaKorekty"),
+        correction_type_code=text_child(fa, "TypKorekty"),
+        correction_period=text_child(fa, "OkresFaKorygowanej"),
+        corrected_invoice_number=text_child(fa, "NrFaKorygowany"),
         issue_date=text_child(fa, "P_1"),
         due_date=text_child(fa, "TerminPlatnosci"),
         currency=text_child(fa, "KodWaluty"),
@@ -171,6 +207,7 @@ def parse_ksef(root: etree._Element) -> InvoiceModel:
         payments=payments,
         notes=[],
         references=references,
+        preceding_invoice_references=preceding_invoice_references,
         supporting_documents=supporting_documents,
         unmapped_fields=unmapped,
     )

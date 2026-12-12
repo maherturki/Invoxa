@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConversionWorkspace } from "./ConversionWorkspace";
@@ -214,9 +215,15 @@ describe("ConversionWorkspace", () => {
 
     await submitInvoice();
 
-    expect(await screen.findByText("validation.profileAmbiguous")).toBeInTheDocument();
+    expect(
+      await screen.findByText("validation.profileAmbiguous"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Peppol BIS Billing/)).toBeInTheDocument();
-    expect(screen.getByText(/UBL XML/)).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("list", { name: "validation.profileCandidates" }),
+      ).getByText("UBL XML"),
+    ).toBeInTheDocument();
   });
 
   it("shows an invalid-response error when no invoice was parsed", async () => {

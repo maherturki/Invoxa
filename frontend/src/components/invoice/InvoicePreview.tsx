@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { InvoicePreviewData } from "@/types/invoice";
+import type { DocumentType, InvoicePreviewData } from "@/types/invoice";
 
 function DataRow({ label, value }: { label: string; value?: string }) {
   if (!value) return null;
@@ -16,12 +16,36 @@ function DataRow({ label, value }: { label: string; value?: string }) {
 
 export function InvoicePreview({ invoice }: { invoice: InvoicePreviewData }) {
   const t = useTranslations("invoice");
+  const documentTypeLabels: Record<DocumentType, string> = {
+    invoice: t("documentTypes.invoice"),
+    credit_note: t("documentTypes.creditNote"),
+    debit_note: t("documentTypes.debitNote"),
+    correction: t("documentTypes.correction"),
+    cancellation: t("documentTypes.cancellation"),
+    reversal: t("documentTypes.reversal"),
+    proforma: t("documentTypes.proforma"),
+    advance: t("documentTypes.advance"),
+    self_billed: t("documentTypes.selfBilled"),
+    other: t("documentTypes.other"),
+    unknown: t("documentTypes.unknown"),
+  };
   const empty =
     invoice.lines.length === 0 &&
     invoice.taxes.length === 0 &&
     !invoice.invoiceNumber &&
     !invoice.seller.name &&
-    !invoice.buyer.name;
+    !invoice.buyer.name &&
+    (!invoice.documentType || invoice.documentType === "unknown") &&
+    !invoice.sourceDocumentTypeCode &&
+    !invoice.sourceDocumentTypeDescription &&
+    !invoice.correctionReason &&
+    !invoice.correctionTypeCode &&
+    !invoice.correctionPeriod &&
+    !invoice.correctedInvoiceNumber &&
+    !invoice.delivery &&
+    !invoice.documentReferences?.length &&
+    !invoice.precedingInvoiceReferences?.length &&
+    !invoice.sourceCurrencyAmounts?.length;
   const paymentDetails =
     invoice.payments.length > 0
       ? invoice.payments
@@ -30,9 +54,11 @@ export function InvoicePreview({ invoice }: { invoice: InvoicePreviewData }) {
         : [];
   const hasSupplementalData = Boolean(
     invoice.notes?.length ||
-      invoice.references?.length ||
-      invoice.supportingDocuments?.length ||
-      invoice.unmappedFields?.length,
+    invoice.references?.length ||
+    invoice.documentReferences?.length ||
+    invoice.precedingInvoiceReferences?.length ||
+    invoice.supportingDocuments?.length ||
+    invoice.unmappedFields?.length,
   );
 
   return (
@@ -67,7 +93,10 @@ export function InvoicePreview({ invoice }: { invoice: InvoicePreviewData }) {
             <DataRow label={t("vatId")} value={invoice.seller.vatId} />
             <DataRow label={t("email")} value={invoice.seller.email} />
             <DataRow label={t("phone")} value={invoice.seller.phone} />
-            <DataRow label={t("countryCode")} value={invoice.seller.countryCode} />
+            <DataRow
+              label={t("countryCode")}
+              value={invoice.seller.countryCode}
+            />
           </section>
           <section>
             <h4 className="mb-3 text-sm font-semibold text-[#183D35]">
@@ -81,14 +110,48 @@ export function InvoicePreview({ invoice }: { invoice: InvoicePreviewData }) {
             <DataRow label={t("vatId")} value={invoice.buyer.vatId} />
             <DataRow label={t("email")} value={invoice.buyer.email} />
             <DataRow label={t("phone")} value={invoice.buyer.phone} />
-            <DataRow label={t("countryCode")} value={invoice.buyer.countryCode} />
+            <DataRow
+              label={t("countryCode")}
+              value={invoice.buyer.countryCode}
+            />
           </section>
           <section className="md:col-span-2">
             <h4 className="mb-3 text-sm font-semibold text-[#183D35]">
               {t("details")}
             </h4>
             <DataRow label={t("number")} value={invoice.invoiceNumber} />
-            <DataRow label={t("description")} value={invoice.invoiceType} />
+            <DataRow
+              label={t("documentType")}
+              value={
+                invoice.documentType
+                  ? documentTypeLabels[invoice.documentType]
+                  : undefined
+              }
+            />
+            <DataRow
+              label={t("sourceDocumentType")}
+              value={invoice.sourceDocumentTypeCode || invoice.invoiceType}
+            />
+            <DataRow
+              label={t("sourceDocumentDescription")}
+              value={invoice.sourceDocumentTypeDescription}
+            />
+            <DataRow
+              label={t("correctionReason")}
+              value={invoice.correctionReason}
+            />
+            <DataRow
+              label={t("correctionType")}
+              value={invoice.correctionTypeCode}
+            />
+            <DataRow
+              label={t("correctionPeriod")}
+              value={invoice.correctionPeriod}
+            />
+            <DataRow
+              label={t("correctedInvoiceNumber")}
+              value={invoice.correctedInvoiceNumber}
+            />
             <DataRow label={t("issueDate")} value={invoice.issueDate} />
             <DataRow label={t("dueDate")} value={invoice.dueDate} />
             <DataRow label={t("currency")} value={invoice.currency} />
@@ -97,7 +160,38 @@ export function InvoicePreview({ invoice }: { invoice: InvoicePreviewData }) {
               label={t("contractReference")}
               value={invoice.contractReference}
             />
+            {invoice.sourceCurrencyAmounts?.map((amount, index) => (
+              <DataRow
+                key={`currency-amount-${index}`}
+                label={amount.amountType}
+                value={`${amount.amount} ${amount.currency}`}
+              />
+            ))}
           </section>
+
+          {invoice.delivery && (
+            <section className="md:col-span-2">
+              <h4 className="mb-3 text-sm font-semibold text-[#183D35]">
+                {t("delivery")}
+              </h4>
+              <DataRow label={t("delivery")} value={invoice.delivery.name} />
+              {invoice.delivery.addressLines.map((line, index) => (
+                <DataRow
+                  key={`delivery-address-${index}`}
+                  label=""
+                  value={line}
+                />
+              ))}
+              <DataRow
+                label={t("countryCode")}
+                value={invoice.delivery.countryCode}
+              />
+              <DataRow
+                label={t("deliveryDate")}
+                value={invoice.delivery.deliveryDate}
+              />
+            </section>
+          )}
 
           {invoice.lines.length > 0 && (
             <section className="md:col-span-2">
@@ -113,14 +207,28 @@ export function InvoicePreview({ invoice }: { invoice: InvoicePreviewData }) {
                     <p className="font-medium text-[#26332F]">
                       {line.description}
                     </p>
-                    {line.productIdentifiers?.map((identifier, identifierIndex) => (
-                      <p
-                        key={`${identifier}-${identifierIndex}`}
-                        className="mt-1 break-words text-xs text-[#65736D]"
-                      >
-                        {t("productIdentifiers")}: {identifier}
+                    {(line.precedingDocumentId ||
+                      line.precedingDocumentLineId) && (
+                      <p className="mt-1 text-xs text-[#65736D]">
+                        {t("precedingInvoice")}:{" "}
+                        {[
+                          line.precedingDocumentId,
+                          line.precedingDocumentLineId,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
-                    ))}
+                    )}
+                    {line.productIdentifiers?.map(
+                      (identifier, identifierIndex) => (
+                        <p
+                          key={`${identifier}-${identifierIndex}`}
+                          className="mt-1 break-words text-xs text-[#65736D]"
+                        >
+                          {t("productIdentifiers")}: {identifier}
+                        </p>
+                      ),
+                    )}
                     <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                       {line.quantity && (
                         <span>
@@ -158,9 +266,7 @@ export function InvoicePreview({ invoice }: { invoice: InvoicePreviewData }) {
                 <DataRow
                   key={index}
                   label={
-                    adjustment.kind === "discount"
-                      ? t("discount")
-                      : t("charge")
+                    adjustment.kind === "discount" ? t("discount") : t("charge")
                   }
                   value={[
                     adjustment.reason,
@@ -186,7 +292,10 @@ export function InvoicePreview({ invoice }: { invoice: InvoicePreviewData }) {
               <h4 className="mb-3 text-sm font-semibold text-[#183D35]">
                 {t("totals")}
               </h4>
-              <DataRow label={t("netAmount")} value={invoice.totals.netAmount} />
+              <DataRow
+                label={t("netAmount")}
+                value={invoice.totals.netAmount}
+              />
               <DataRow label={t("tax")} value={invoice.totals.taxAmount} />
               <DataRow
                 label={t("grossAmount")}
@@ -238,6 +347,34 @@ export function InvoicePreview({ invoice }: { invoice: InvoicePreviewData }) {
                   value={reference}
                 />
               ))}
+              {invoice.precedingInvoiceReferences?.map((reference, index) => (
+                <DataRow
+                  key={`preceding-invoice-${index}`}
+                  label={t("precedingInvoice")}
+                  value={[
+                    reference.identifier,
+                    reference.issueDate,
+                    reference.documentTypeCode,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+              ))}
+              {invoice.documentReferences
+                ?.filter(
+                  (reference) =>
+                    reference.referenceType !== "preceding_invoice" &&
+                    reference.referenceType !== "correction",
+                )
+                .map((reference, index) => (
+                  <DataRow
+                    key={`document-reference-${index}`}
+                    label={t("references")}
+                    value={[reference.identifier, reference.description]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  />
+                ))}
               {invoice.supportingDocuments?.map((document, index) => (
                 <DataRow
                   key={`document-${index}`}

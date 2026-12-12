@@ -5,6 +5,7 @@ from app.formats.base import (
     children,
     decimal_or_none,
     text_child,
+    untdid_document_type,
 )
 from app.normalization.invoice_model import (
     InvoiceLine,
@@ -65,6 +66,8 @@ def _dtm_value(root: etree._Element, code: str) -> str | None:
 
 def parse_eslog(root: etree._Element) -> InvoiceModel:
     invoic = child(root, "M_INVOIC")
+    document_name = child(child(invoic, "S_BGM"), "C_C002")
+    source_type_code = text_child(document_name, "D_1001")
     invoice_number = text_child(
         child(child(invoic, "S_BGM"), "C_C106"),
         "D_1004",
@@ -154,6 +157,8 @@ def parse_eslog(root: etree._Element) -> InvoiceModel:
         document_title="Invoice",
         invoice_number=invoice_number,
         invoice_type="invoice",
+        document_type=untdid_document_type(source_type_code),
+        source_document_type_code=source_type_code,
         issue_date=issue_date,
         due_date=due_date,
         currency=currency,

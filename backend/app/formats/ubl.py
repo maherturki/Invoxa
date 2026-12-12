@@ -9,8 +9,13 @@ from app.formats.base import (
     node_text,
     text_child,
     text_path,
+    untdid_document_type,
+    xml_value,
 )
 from app.normalization.invoice_model import (
+    CurrencyAmount,
+    DeliveryDetails,
+    DocumentReference,
     InvoiceAdjustment,
     InvoiceLine,
     InvoiceModel,
@@ -90,6 +95,36 @@ def _line(node: etree._Element, quantity_name: str) -> InvoiceLine:
     )
 
 
+def _delivery(root: etree._Element) -> DeliveryDetails | None:
+    delivery = child(root, "Delivery")
+    if delivery is None:
+        return None
+    location = child(delivery, "DeliveryLocation")
+    address = child(location, "Address")
+    country = child(address, "Country")
+    name = text_path(delivery, "DeliveryParty", "PartyName", "Name")
+    address_lines = [
+        value
+        for value in (
+            text_child(address, "StreetName"),
+            text_child(address, "AdditionalStreetName"),
+            text_child(address, "BuildingNumber"),
+            text_child(address, "CityName"),
+            text_child(address, "PostalZone"),
+            text_child(address, "CountrySubentity"),
+        )
+        if value
+    ]
+    return DeliveryDetails(
+        name=name,
+        address_lines=address_lines,
+        country_code=text_child(country, "IdentificationCode"),
+        delivery_date=text_child(delivery, "ActualDeliveryDate"),
+        source_path=delivery.getroottree().getpath(delivery),
+        source_data=xml_value(delivery),
+    )
+
+
 def parse_ubl(root: etree._Element) -> InvoiceModel:
     root_name = etree.QName(root).localname
     is_credit_note = root_name == "CreditNote"
@@ -149,6 +184,8 @@ def parse_ubl(root: etree._Element) -> InvoiceModel:
 
     supporting_documents: list[SupportingDocument] = []
     references: list[str] = []
+    document_references: list[DocumentReference] = []
+    preceding_invoice_references: list[DocumentReference] = []
     for name in (
         "AdditionalDocumentReference",
         "ContractDocumentReference",
@@ -157,6 +194,17 @@ def parse_ubl(root: etree._Element) -> InvoiceModel:
         for node in children(root, name):
             identifier = text_child(node, "ID")
             description = text_child(node, "DocumentDescription")
+            if identifier and name != "AdditionalDocumentReference":
+                reference = DocumentReference(
+                    identifier=identifier,
+                    reference_type=(
+                        "contract" if name == "ContractDocumentReference" else "other"
+                    ),
+                    description=description,
+                    source_path=node.getroottree().getpath(node),
+                    source_data=xml_value(node),
+                )
+                document_references.append(reference)
             if name == "AdditionalDocumentReference":
                 supporting_documents.append(
                     SupportingDocument(
@@ -166,6 +214,32 @@ def parse_ubl(root: etree._Element) -> InvoiceModel:
                 )
             elif identifier:
                 references.append(identifier)
+    for billing_reference in children(root, "BillingReference"):
+        invoice_reference = child(billing_reference, "InvoiceDocumentReference")
+        identifier = text_child(invoice_reference, "ID")
+        if identifier:
+            reference = DocumentReference(
+                identifier=identifier,
+                reference_type="preceding_invoice",
+                issue_date=text_child(invoice_reference, "IssueDate"),
+                document_type_code=text_child(invoice_reference, "DocumentTypeCode"),
+                source_path=invoice_reference.getroottree().getpath(invoice_reference),
+                source_data=xml_value(invoice_reference),
+            )
+            document_references.append(reference)
+            preceding_invoice_references.append(reference)
+    for name in ("OrderReference",):
+        for node in children(root, name):
+            identifier = text_child(node, "ID")
+            if identifier:
+                document_references.append(
+                    DocumentReference(
+                        identifier=identifier,
+                        reference_type="order" if name == "OrderReference" else "other",
+                        source_path=node.getroottree().getpath(node),
+                        source_data=xml_value(node),
+                    )
+                )
 
     unmapped_fields: list[UnmappedField] = []
     append_unmapped(unmapped_fields, root, ("UBLExtensions",))
@@ -186,11 +260,49 @@ def parse_ubl(root: etree._Element) -> InvoiceModel:
         ),
         total_tax_values[0] if total_tax_values else None,
     )
+    source_currency_amounts = [
+        CurrencyAmount(
+            amount_type="TaxAmount",
+            amount=amount,
+            currency=currency,
+            source_path=node.getroottree().getpath(node),
+        )
+        for node in total_tax_values
+        if node is not None
+        and (amount := decimal_or_none(node_text(node))) is not None
+        and (currency := attribute(node, "currencyID")) is not None
+    ]
+    if totals is not None:
+        for name in ("TaxExclusiveAmount", "TaxInclusiveAmount", "PayableAmount"):
+            node = child(totals, name)
+            amount = decimal_or_none(node_text(node))
+            currency = attribute(node, "currencyID")
+            if amount is not None and currency is not None:
+                source_currency_amounts.append(
+                    CurrencyAmount(
+                        amount_type=name,
+                        amount=amount,
+                        currency=currency,
+                        source_path=node.getroottree().getpath(node),
+                    )
+                )
+    source_type_code = text_child(root, "InvoiceTypeCode") or text_child(
+        root, "CreditNoteTypeCode"
+    )
     return InvoiceModel(
         document_title="Credit note" if is_credit_note else "Invoice",
         invoice_number=text_child(root, "ID"),
-        invoice_type=text_child(root, "InvoiceTypeCode")
-        or text_child(root, "CreditNoteTypeCode"),
+        invoice_type=source_type_code,
+        document_type=(
+            "credit_note"
+            if is_credit_note
+            else (
+                untdid_document_type(source_type_code)
+                if source_type_code is not None
+                else "invoice"
+            )
+        ),
+        source_document_type_code=source_type_code,
         issue_date=text_child(root, "IssueDate"),
         due_date=text_child(root, "DueDate"),
         currency=text_child(root, "DocumentCurrencyCode"),
@@ -209,12 +321,16 @@ def parse_ubl(root: etree._Element) -> InvoiceModel:
         ),
         payment=payment,
         payments=payments,
+        delivery=_delivery(root),
         notes=[
             value
             for note in children(root, "Note")
             if (value := node_text(note)) is not None
         ],
         references=references,
+        document_references=document_references,
+        preceding_invoice_references=preceding_invoice_references,
+        source_currency_amounts=source_currency_amounts,
         supporting_documents=supporting_documents,
         unmapped_fields=unmapped_fields,
     )

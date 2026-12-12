@@ -83,7 +83,20 @@ def test_ubl_conversion_and_pdf() -> None:
             == "SCHEMATRON_VALIDATION_AVAILABLE"
         )
         assert body["invoice"]["invoice_number"] == "INV-2026-001"
+        assert body["invoice"]["document_type"] == "invoice"
+        assert body["invoice"]["source_document_type_code"] is None
         assert body["invoice"]["lines"][0]["description"] == "Consulting service"
+        currency_amount = body["invoice"]["source_currency_amounts"][0]
+        assert {
+            key: value
+            for key, value in currency_amount.items()
+            if key != "source_path"
+        } == {
+            "amount_type": "TaxAmount",
+            "amount": "21.00",
+            "currency": "EUR",
+        }
+        assert currency_amount["source_path"].endswith("TaxAmount")
         assert body["validation_status"] == "validation_failed"
         assert body["findings"][0]["code"] == "VALIDATION_EXECUTED"
         session_response = client.get(f"/api/conversions/{body['session_id']}")

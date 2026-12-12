@@ -9,8 +9,13 @@ from app.formats.base import (
     node_text,
     text_child,
     text_path,
+    untdid_document_type,
+    xml_value,
 )
 from app.normalization.invoice_model import (
+    CurrencyAmount,
+    DeliveryDetails,
+    DocumentReference,
     InvoiceAdjustment,
     InvoiceLine,
     InvoiceModel,
@@ -119,6 +124,7 @@ def parse_cii(root: etree._Element) -> InvoiceModel:
     document = child(root, "ExchangedDocument")
     transaction = child(root, "SupplyChainTradeTransaction")
     agreement = child(transaction, "ApplicableHeaderTradeAgreement")
+    delivery_node = child(transaction, "ApplicableHeaderTradeDelivery")
     settlement = child(transaction, "ApplicableHeaderTradeSettlement")
     summation = child(settlement, "SpecifiedTradeSettlementHeaderMonetarySummation")
     payment_terms = child(settlement, "SpecifiedTradePaymentTerms")
@@ -190,12 +196,50 @@ def parse_cii(root: etree._Element) -> InvoiceModel:
         )
         for node in children(agreement, "AdditionalReferencedDocument")
     ]
-    unmapped_fields: list[UnmappedField] = []
-    append_unmapped(
-        unmapped_fields,
-        transaction,
-        ("ApplicableHeaderTradeDelivery",),
+    document_references: list[DocumentReference] = []
+    preceding_invoice_references: list[DocumentReference] = []
+    for parent in (agreement, settlement):
+        for node in children(parent, "InvoiceReferencedDocument"):
+            identifier = text_child(node, "IssuerAssignedID")
+            if identifier:
+                date_node = child(node, "FormattedIssueDateTime")
+                reference = DocumentReference(
+                    identifier=identifier,
+                    reference_type="preceding_invoice",
+                    issue_date=_date(date_node),
+                    document_type_code=text_child(node, "TypeCode"),
+                    description=text_child(node, "Name"),
+                    source_path=node.getroottree().getpath(node),
+                    source_data=xml_value(node),
+                )
+                document_references.append(reference)
+                preceding_invoice_references.append(reference)
+    delivery_party = child(delivery_node, "ShipToTradeParty")
+    delivery_address = child(delivery_party, "PostalTradeAddress")
+    delivery_event = child(delivery_node, "ActualDeliverySupplyChainEvent")
+    delivery_occurrence = child(delivery_event, "OccurrenceDateTime")
+    delivery = (
+        DeliveryDetails(
+            name=text_child(delivery_party, "Name"),
+            address_lines=[
+                value
+                for value in (
+                    text_child(delivery_address, "LineOne"),
+                    text_child(delivery_address, "LineTwo"),
+                    text_child(delivery_address, "CityName"),
+                    text_child(delivery_address, "PostcodeCode"),
+                )
+                if value
+            ],
+            country_code=text_child(delivery_address, "CountryID"),
+            delivery_date=_date(delivery_occurrence),
+            source_path=delivery_node.getroottree().getpath(delivery_node),
+            source_data=xml_value(delivery_node),
+        )
+        if delivery_node is not None
+        else None
     )
+    unmapped_fields: list[UnmappedField] = []
     for line_node in line_nodes:
         product = child(line_node, "SpecifiedTradeProduct")
         append_unmapped(
@@ -212,10 +256,28 @@ def parse_cii(root: etree._Element) -> InvoiceModel:
 
     issue_date_node = child(document, "IssueDateTime")
     issue_date = _date(issue_date_node)
+    source_type_code = text_child(document, "TypeCode")
+    source_currency_amounts: list[CurrencyAmount] = []
+    for name in ("TaxBasisTotalAmount", "TaxTotalAmount", "GrandTotalAmount", "DuePayableAmount"):
+        amount_node = child(summation, name)
+        amount = decimal_or_none(node_text(amount_node))
+        currency = attribute(amount_node, "currencyID")
+        if amount is not None and currency is not None:
+            source_currency_amounts.append(
+                CurrencyAmount(
+                    amount_type=name,
+                    amount=amount,
+                    currency=currency,
+                    source_path=amount_node.getroottree().getpath(amount_node),
+                )
+            )
     return InvoiceModel(
         document_title="Invoice",
         invoice_number=text_child(document, "ID"),
-        invoice_type=text_child(document, "TypeCode"),
+        invoice_type=source_type_code,
+        document_type=untdid_document_type(source_type_code),
+        source_document_type_code=source_type_code,
+        source_document_type_description=text_child(document, "Name"),
         issue_date=issue_date,
         due_date=text_path(payment_terms, "DueDateDateTime", "DateTimeString"),
         currency=text_child(settlement, "InvoiceCurrencyCode"),
@@ -234,12 +296,16 @@ def parse_cii(root: etree._Element) -> InvoiceModel:
         ),
         payment=payments[0] if payments else Payment(),
         payments=payments,
+        delivery=delivery,
         notes=[
             value
             for note in children(document, "IncludedNote")
             if (value := text_child(note, "Content")) is not None
         ],
         references=references,
+        document_references=document_references,
+        preceding_invoice_references=preceding_invoice_references,
+        source_currency_amounts=source_currency_amounts,
         supporting_documents=supporting_documents,
         unmapped_fields=unmapped_fields,
     )

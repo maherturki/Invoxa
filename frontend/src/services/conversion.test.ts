@@ -139,6 +139,91 @@ describe("requestConversion", () => {
     );
   });
 
+  it("preserves normalized document and source metadata", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ...unsupportedResponse,
+          detection: {
+            ...unsupportedResponse.detection,
+            syntax: "KSeF FA(3)",
+            recognized_syntax: true,
+            successfully_parsed: true,
+            capability_status: "PARSING_SUPPORTED",
+            parser_adapter: "ksef",
+          },
+          invoice: {
+            ...unsupportedResponse.invoice,
+            invoice_number: "KOR-1",
+            invoice_type: "KOR",
+            document_type: "correction",
+            source_document_type_code: "KOR",
+            correction_reason: "Corrected amount",
+            preceding_invoice_references: [
+              {
+                identifier: "INV-1",
+                reference_type: "correction",
+                issue_date: "2026-01-02",
+                source_data: "<DaneFaKorygowanej/>",
+                source_identifiers: { NrKSeFFaKorygowanej: "KSEF-1" },
+              },
+            ],
+            delivery: {
+              name: "Recipient",
+              address_lines: ["Street"],
+              country_code: "PL",
+              source_data: "<Delivery/>",
+            },
+            source_currency_amounts: [
+              {
+                amount_type: "PayableAmount",
+                amount: "12.3400",
+                currency: "EUR",
+                source_path: "/Invoice/PayableAmount",
+              },
+            ],
+            unmapped_fields: [
+              {
+                label: "Extension",
+                value: "<Extension/>",
+                source_path: "/Invoice/Extension",
+                context: { parent: "Invoice", namespace: "urn:test" },
+              },
+            ],
+          },
+          validation_status: "valid_with_warnings",
+        }),
+      }),
+    );
+
+    const result = await requestConversion(
+      new File(["invoice"], "invoice.xml", { type: "application/xml" }),
+    );
+
+    expect(result.invoice.documentType).toBe("correction");
+    expect(result.invoice.sourceDocumentTypeCode).toBe("KOR");
+    expect(result.invoice.correctionReason).toBe("Corrected amount");
+    expect(result.invoice.precedingInvoiceReferences?.[0]).toMatchObject({
+      identifier: "INV-1",
+      referenceType: "correction",
+      sourceData: "<DaneFaKorygowanej/>",
+      sourceIdentifiers: { NrKSeFFaKorygowanej: "KSEF-1" },
+    });
+    expect(result.invoice.delivery?.addressLines).toEqual(["Street"]);
+    expect(result.invoice.sourceCurrencyAmounts?.[0]).toEqual({
+      amountType: "PayableAmount",
+      amount: "12.3400",
+      currency: "EUR",
+      sourcePath: "/Invoice/PayableAmount",
+    });
+    expect(result.invoice.unmappedFields?.[0].context).toEqual({
+      parent: "Invoice",
+      namespace: "urn:test",
+    });
+  });
+
   it("rejects malformed or incomplete successful responses", async () => {
     vi.stubGlobal(
       "fetch",
