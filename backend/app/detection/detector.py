@@ -70,6 +70,15 @@ FACTURX_ATTACHMENT_NAMES = {
     "factur-x.xml",
     "zugferd-invoice.xml",
 }
+UNTDID_DOCUMENT_TYPES = {
+    "325": "ProformaInvoice",
+    "380": "Invoice",
+    "381": "CreditNote",
+    "383": "DebitNote",
+    "384": "Correction",
+    "386": "AdvanceInvoice",
+    "389": "SelfBilled",
+}
 
 
 @dataclass(frozen=True)
@@ -167,6 +176,11 @@ def _detection(
         "payload_source": "embedded_pdf_xml" if hybrid_pdf else "xml_payload",
         **(identifiers or {}),
     }
+    if syntax == "UBL" and document_type == "Invoice":
+        document_type = UNTDID_DOCUMENT_TYPES.get(
+            source_identifiers.get("document_type_code", ""),
+            document_type,
+        )
     return DetectionResult(
         country=country,
         format=format_name,
@@ -532,9 +546,20 @@ def _detect_ubl(
             resolution_status="UNSUPPORTED_VERSION",
         )
 
+    document_type_code = _text(
+        root,
+        "CreditNoteTypeCode" if root_name == "CreditNote" else "InvoiceTypeCode",
+    )
+    document_type = (
+        UNTDID_DOCUMENT_TYPES.get(document_type_code or "", root_name)
+        if root_name == "Invoice"
+        else root_name
+    )
     customization_id = _text(root, "CustomizationID")
     profile_id = _text(root, "ProfileID")
     identifiers = {"root_element": root_name, "root_namespace": namespace}
+    if document_type_code:
+        identifiers["document_type_code"] = document_type_code
     if customization_id:
         identifiers["customization_id"] = customization_id
     if profile_id:
@@ -601,16 +626,25 @@ def _detect_ubl(
             and not peppol_customization
             and not recognized_other_customization
         )
+        or (
+            customization_id == EN16931_CUSTOMIZATION_ID and peppol_profile
+        )
     )
     if invalid_peppol_pair:
         entry = _registry_entry("UBL XML")
+        peppol_identifier = (
+            customization_id
+            if customization_id
+            and customization_id.startswith(PEPPOL_CUSTOMIZATION_PREFIX)
+            else profile_id
+        )
         peppol_candidate = ProfileCandidate(
             syntax="UBL",
             format="Peppol BIS Billing",
             specification="Peppol BIS Billing",
-            profile=customization_id or profile_id,
+            profile=peppol_identifier,
             version="3.0",
-            document_type=root_name,
+            document_type=document_type,
             implementation_status="IDENTIFIED_NOT_IMPLEMENTED",
             evidence=[
                 value
@@ -622,11 +656,13 @@ def _detect_ubl(
                 "or inconsistent for this document type."
             ),
         )
+        generic_is_en16931 = customization_id == EN16931_CUSTOMIZATION_ID
         generic_candidate = ProfileCandidate(
             syntax="UBL",
-            format="UBL XML",
-            profile=None,
-            document_type=root_name,
+            format="EN 16931 UBL" if generic_is_en16931 else "UBL XML",
+            specification="EN 16931" if generic_is_en16931 else None,
+            profile=customization_id if generic_is_en16931 else None,
+            document_type=document_type,
             implementation_status="IDENTIFIED_SUPPORTED",
             evidence=[f"UBL root and namespace: {namespace}"],
             reason="Generic UBL remains parseable; no Peppol profile was selected.",
@@ -879,7 +915,7 @@ def _detect_cii(
 
     exchanged_document = _direct_child(root, "ExchangedDocument")
     cii_type_code = _text(exchanged_document, "TypeCode")
-    document_type = {"380": "Invoice", "381": "CreditNote"}.get(cii_type_code or "")
+    document_type = UNTDID_DOCUMENT_TYPES.get(cii_type_code or "")
     context = _direct_child(root, "ExchangedDocumentContext")
     guideline = _direct_child(context, "GuidelineSpecifiedDocumentContextParameter")
     guideline_id = _text(guideline, "ID") if guideline is not None else None

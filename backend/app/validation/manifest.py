@@ -162,13 +162,13 @@ def select_validation_release(
     document_type: str,
     path: Path | None = None,
 ) -> dict | None:
-    if syntax == "UBL" and profile in {None, "EN16931"}:
+    if syntax == "UBL" and profile == "EN16931":
         return find_artifact("en16931-ubl-1.3.17", path)
-    if syntax == "CII" and profile in {None, "EN16931"}:
+    if syntax in {"CII", "UN/CEFACT CII"} and profile == "EN16931":
         return find_artifact("en16931-cii-1.3.17", path)
     if profile == "XRECHNUNG_CIUS":
         if syntax == "UBL":
             return find_artifact("xrechnung-3.0.2-ubl", path)
-        if syntax == "CII" and document_type == "Invoice":
+        if syntax in {"CII", "UN/CEFACT CII"} and document_type == "Invoice":
             return find_artifact("xrechnung-3.0.2-cii", path)
     return None

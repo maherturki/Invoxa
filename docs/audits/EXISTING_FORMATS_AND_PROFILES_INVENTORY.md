@@ -6,8 +6,8 @@ This inventory is based on runtime code, tests and artifact manifests. It includ
 
 | Country / jurisdiction | Format | Profile | Version | Detection | Parsing | Validation | PDF rendering | Tests | Current status |
 |---|---|---|---|---|---|---|---|---|---|
-| Cross-border | UBL XML | Generic | 2.1 | Yes | Yes | UBL 2.1 Invoice/CreditNote XSD | Yes | Unit/fixture | IMPLEMENTED WITH LIMITATIONS |
-| Cross-border | UN/CEFACT CII | Generic | D16B | Yes | Yes | D16B XSD; generic EN16931 | Yes | Unit/fixture | IMPLEMENTED WITH LIMITATIONS |
+| Cross-border | UBL XML | Generic | 2.1 | Yes | Yes | UBL 2.1 Invoice/CreditNote XSD; EN 16931 Schematron only when identified | Yes | Unit/fixture | IMPLEMENTED WITH LIMITATIONS |
+| Cross-border | UN/CEFACT CII | Generic | D16B | Yes | Yes | D16B XSD; EN 16931 Schematron only when identified | Yes | Unit/fixture | IMPLEMENTED WITH LIMITATIONS |
 | Cross-border | EN 16931 UBL | EN 16931 | 1.3.17 validation release | Yes | Yes | Generic XSD and Schematron | Yes | Official fixtures | IMPLEMENTED WITH LIMITATIONS |
 | Cross-border | EN 16931 CII | EN 16931 | D16B/1.3.17 | Yes | Yes | D16B XSD and Schematron | Yes | Official fixture | IMPLEMENTED WITH LIMITATIONS |
 | Cross-border | Peppol BIS Billing | Profile 01/Profile 02 | 3.0; fixture 3.1.0 | Yes exact identifiers | Generic UBL only | UBL XSD; profile blocked | Yes generic | Official fixture checksums | IDENTIFICATION ONLY |

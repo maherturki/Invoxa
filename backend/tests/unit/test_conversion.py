@@ -97,7 +97,8 @@ def test_ubl_conversion_and_pdf() -> None:
             "currency": "EUR",
         }
         assert currency_amount["source_path"].endswith("TaxAmount")
-        assert body["validation_status"] == "validation_failed"
+        assert body["validation_status"] == "valid_with_warnings"
+        assert body["validation"]["en16931_status"] == "NOT_APPLICABLE"
         assert body["findings"][0]["code"] == "VALIDATION_EXECUTED"
         session_response = client.get(f"/api/conversions/{body['session_id']}")
         assert session_response.status_code == 200
@@ -163,7 +164,11 @@ def test_conversion_dispatches_registered_cii_and_national_adapters() -> None:
             assert body["detection"]["hybrid_pdf"] is False
             assert body["detection"]["embedded_xml_detected"] is False
             if adapter == "cii":
-                assert body["detection"]["validation_level"] == "SCHEMATRON_VALIDATED"
+                assert body["detection"]["profile_resolution"]["status"] == (
+                    "GENERIC_SYNTAX"
+                )
+                assert body["validation"]["en16931_status"] == "NOT_APPLICABLE"
+                assert body["detection"]["validation_level"] == "NOT_VALIDATED"
             else:
                 assert body["detection"]["validation_level"] == "NOT_VALIDATED"
             assert body["invoice"]["invoice_number"] == expected_number

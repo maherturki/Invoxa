@@ -46,10 +46,15 @@ when the syntax detector is confident about the XML namespace.
 - Peppol UBL identification requires the recognized customization and process
   identifiers. Incomplete or conflicting evidence yields candidates rather
   than a selected profile.
+- An EN 16931 customization identifier paired with a Peppol process identifier
+  is conflicting evidence and remains ambiguous.
 - Factur-X/ZUGFeRD identification does not infer a country from the shared CII
   syntax or profile family.
 - Generic UBL/CII remains parseable through its existing adapter. An unknown
   profile identifier does not turn it into a recognized national profile.
+- EN 16931 Schematron rules are selected only when profile evidence identifies
+  EN 16931 or a supported profile that inherits those rules. Generic UBL/CII
+  syntax alone does not trigger an EN 16931 validation stage.
 - Existing validation statuses remain separate. A profile identification or
   parser-supported status must not be presented as a compliance badge.
 

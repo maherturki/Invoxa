@@ -846,12 +846,15 @@ def validate_invoice(
     timestamp = datetime.now(timezone.utc)
     manifest_status, manifest_failures = _manifest_integrity_status()
     executed_artifacts: dict[str, str] = {}
-    selected_profile = (
-        "XRECHNUNG_CIUS"
-        if detection.syntax in {"UBL", "UN/CEFACT CII"}
+    selected_profile = None
+    if (
+        detection.syntax in {"UBL", "UN/CEFACT CII"}
         and detection.specification == "XRechnung"
-        else None
-    )
+        and detection.profile == XRECHNUNG_CIUS_ID
+    ):
+        selected_profile = "XRECHNUNG_CIUS"
+    elif detection.specification == "EN 16931":
+        selected_profile = "EN16931"
     document_type = (
         "CreditNote"
         if detection.syntax == "UBL" and b"<CreditNote" in data
@@ -1037,6 +1040,15 @@ def validate_invoice(
         detection,
     )
     facturx_identified = detection.specification == "Factur-X/ZUGFeRD"
+    en16931_validation_applicable = detection.specification in {
+        "EN 16931",
+        "Peppol BIS Billing",
+        "XRechnung",
+        "XRechnung Extension",
+        "XRechnung CVD",
+        "SI-UBL 2.0 / NLCIUS",
+        "NLCIUS-CII",
+    }
     if detection.syntax == "FatturaPA":
         fatturapa_status = "UNSUPPORTED"
         fatturapa_profile = detection.profile
@@ -1104,13 +1116,18 @@ def validate_invoice(
         findings_warnings.extend(
             finding for finding in xsd_findings if finding.severity == "warning"
         )
-        en_status, en_findings = _run_xslt(
-            root,
-            EN16931_UBL_XSLT.path,
-            EN16931_UBL_XSLT.name,
-            EN16931_UBL_XSLT.version,
-        )
-        code_status = en_status
+        if en16931_validation_applicable:
+            en_status, en_findings = _run_xslt(
+                root,
+                EN16931_UBL_XSLT.path,
+                EN16931_UBL_XSLT.name,
+                EN16931_UBL_XSLT.version,
+            )
+            code_status = en_status
+        else:
+            en_status = "NOT_APPLICABLE"
+            code_status = "NOT_APPLICABLE"
+            en_findings = []
         if detection.country == "Romania" and detection.profile == ROCIUS_ID:
             rocius_status = "UNSUPPORTED"
             rocius_version = "1.0.1"
@@ -1246,13 +1263,18 @@ def validate_invoice(
             findings_errors.extend(
                 finding for finding in xsd_findings if finding.severity == "error"
             )
-            en_status, en_findings = _run_xslt(
-                root,
-                EN16931_CII_XSLT.path,
-                EN16931_CII_XSLT.name,
-                EN16931_CII_XSLT.version,
-            )
-            code_status = en_status
+            if en16931_validation_applicable:
+                en_status, en_findings = _run_xslt(
+                    root,
+                    EN16931_CII_XSLT.path,
+                    EN16931_CII_XSLT.name,
+                    EN16931_CII_XSLT.version,
+                )
+                code_status = en_status
+            else:
+                en_status = "NOT_APPLICABLE"
+                code_status = "NOT_APPLICABLE"
+                en_findings = []
             if nlcius_profile == "nlcius-cii" and nlcius_document_type == "CII":
                 nlcius_status, nlcius_findings = _run_xslt(
                     root,

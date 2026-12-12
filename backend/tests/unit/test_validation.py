@@ -47,6 +47,18 @@ def test_ordinary_ubl_is_not_treated_as_peppol() -> None:
     assert result.peppol_status == "NOT_APPLICABLE"
 
 
+def test_generic_ubl_does_not_execute_en16931_rules() -> None:
+    data = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:ID>GENERIC-1</cbc:ID></Invoice>"""
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.profile_resolution.status == "GENERIC_SYNTAX"
+    assert result.en16931_status == "NOT_APPLICABLE"
+    assert result.profile_status == "NOT_APPLICABLE"
+
+
 def test_peppol_official_fixture_checksums_match_3_1_0_release() -> None:
     expected = {
         "peppol-bis-3.1.0-base-example.xml": "922CEAEE04ECB64C3AA4F41C40565B3C647E4ECE086F88511E4DD471006B1580",

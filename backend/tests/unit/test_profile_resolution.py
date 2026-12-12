@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from app.detection.detector import detect_invoice
+from app.validation.manifest import select_validation_release
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "official"
 
@@ -13,11 +14,14 @@ def _ubl(
     *,
     document: str = "Invoice",
     namespace_version: str = "2",
+    type_code: str | None = None,
 ) -> bytes:
     basic = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
     parts = [
         f'<{document} xmlns="urn:oasis:names:specification:ubl:schema:xsd:{document}-{namespace_version}" xmlns:cbc="{basic}">'
     ]
+    if type_code:
+        parts.append(f"<cbc:InvoiceTypeCode>{type_code}</cbc:InvoiceTypeCode>")
     if customization_id:
         parts.append(f"<cbc:CustomizationID>{customization_id}</cbc:CustomizationID>")
     if profile_id:
@@ -85,6 +89,70 @@ def test_peppol_requires_both_identifiers_and_retains_candidates() -> None:
     assert ambiguous.profile_resolution.status == "AMBIGUOUS"
     assert len(ambiguous.profile_resolution.candidates) == 2
     assert ambiguous.profile_resolution.selected_profile is None
+
+
+def test_conflicting_en16931_and_peppol_identifiers_remain_ambiguous() -> None:
+    ambiguous, _ = detect_invoice(
+        _ubl(
+            "urn:cen.eu:en16931:2017",
+            "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
+        )
+    )
+
+    assert ambiguous.profile_resolution.status == "AMBIGUOUS"
+    assert ambiguous.profile_resolution.selected_profile is None
+    assert {
+        candidate.specification
+        for candidate in ambiguous.profile_resolution.candidates
+    } == {"EN 16931", "Peppol BIS Billing"}
+
+
+@pytest.mark.parametrize(
+    ("syntax", "type_code", "document_type"),
+    [
+        ("UBL", "381", "CreditNote"),
+        ("UBL", "383", "DebitNote"),
+        ("UBL", "384", "Correction"),
+        ("CII", "381", "CreditNote"),
+        ("CII", "383", "DebitNote"),
+        ("CII", "384", "Correction"),
+    ],
+)
+def test_source_document_type_codes_are_included_in_resolution(
+    syntax: str,
+    type_code: str,
+    document_type: str,
+) -> None:
+    payload = (
+        _ubl(type_code=type_code)
+        if syntax == "UBL"
+        else _cii(type_code=type_code)
+    )
+    detection, _ = detect_invoice(payload)
+
+    assert detection.profile_resolution.document_type == document_type
+    assert detection.profile_resolution.identifiers["document_type_code"] == type_code
+
+
+def test_unknown_cii_guideline_is_preserved_without_profile_selection() -> None:
+    detection, _ = detect_invoice(_cii("urn:vendor:unknown:profile:1"))
+
+    assert detection.profile_resolution.status == "UNKNOWN_PROFILE"
+    assert detection.profile_resolution.selected_profile is None
+    assert detection.profile_resolution.identifiers["guideline_id"] == (
+        "urn:vendor:unknown:profile:1"
+    )
+
+
+def test_generic_syntax_does_not_select_an_en16931_validation_release() -> None:
+    assert select_validation_release("UBL", None, "Invoice") is None
+    assert select_validation_release("UN/CEFACT CII", None, "Invoice") is None
+    assert select_validation_release("UBL", "EN16931", "Invoice")["id"] == (
+        "en16931-ubl-1.3.17"
+    )
+    assert select_validation_release(
+        "UN/CEFACT CII", "EN16931", "Invoice"
+    )["id"] == "en16931-cii-1.3.17"
 
 
 @pytest.mark.parametrize(
