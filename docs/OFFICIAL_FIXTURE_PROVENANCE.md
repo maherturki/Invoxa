@@ -3,6 +3,18 @@
 This register is documentation for the authoritative fixtures used by INVOXA
 tests. It does not establish legal validation or PDF/A conformance.
 
+The machine-enforced inventory is
+[`backend/tests/fixtures/fixture_manifest.json`](../backend/tests/fixtures/fixture_manifest.json).
+It covers every tracked XML test fixture with a repository SHA-256, source and
+publisher where known, release, retrieval date when recorded, license/usage
+status, provenance class, invoice type, and covered regression stages. It
+currently records 15 official samples with verified source attribution, 4
+authority samples whose fixture-specific redistribution status remains under
+review, 4 modified derivatives, and 12 locally authored synthetic fixtures.
+No fixture currently has unknown provenance. Retrieval dates are null where the
+existing evidence did not preserve them. Provenance classification is separate
+from both upstream byte identity and license/redistribution permission.
+
 ## Bundled official fixtures
 
 | Fixture | Issuing organization | Specification/profile | Source URL | License/status | Bundled as |
@@ -26,13 +38,39 @@ national business-rule result.
 
 ## Research limitations
 
-- OpenPeppol publishes official UBL examples and validation-unit files, but the
-  repository did not provide a clear redistribution license in this fixture
-  review. INVOXA uses the EUPL-licensed EN 16931 repository fixtures for its
-  common UBL/CII tests and records OpenPeppol separately as profile evidence.
+- The three Peppol 3.1.0 examples are byte-for-byte copies from the official
+  OpenPeppol release tag and commit recorded in the fixture manifest. The
+  repository did not provide a clear redistribution license or NOTICE; they
+  remain sample evidence and do not enable Peppol profile validation.
+- The original KoSIT fixtures under `xrechnung/` are checksum-pinned samples.
+  Their UBL files retain the source customization placeholder and are
+  ambiguous; the CII sample does not identify a profile. They are not positive
+  XRechnung conformance fixtures.
+- Four files under `official/xrechnung/synthetic/` are modified derivatives:
+  three replace the KoSIT placeholder with the exact XRechnung identifier,
+  and the UBL Invoice derivative also adds `ActualDeliveryDate` for
+  BR-DE-TMP-32. The manifest records each source fixture and modification.
+  Their historical directory name does not make them official.
+- Netherlands fixtures are recorded against the official testset commit and
+  checksum verification in `NETHERLANDS_VALIDATION_TEST_REPORT.md`.
+  Fixture-specific redistribution terms remain unestablished.
+- The KSeF FA(3) sample source and exact SHA-256 are recorded in
+  `POLAND_FA3_VALIDATION_TEST_REPORT.md`; the fixture-specific redistribution
+  terms remain under review.
 - Facturae: the official portal could not be retrieved reliably during this
   phase; no Facturae fixture or parser is claimed.
 - No PDF/A-3 Factur-X/ZUGFeRD fixture is bundled. Generic CII parsing does not
   establish an embedded-XML or PDF/A-3 profile.
-- No official XSD or Schematron artifact is bundled; fixture parsing is
-  expressly separate from validation.
+- Fixture provenance is separate from validator-artifact governance. The
+  repository contains XSD and Schematron artifacts registered in the Phase 34
+  manifest; license and runtime availability are enforced there. Their
+  presence does not establish that a fixture is official or that every
+  profile's validation stage is enabled.
+- `synthetic/negative/` contains locally authored malformed-XML and
+  unsupported-profile regression inputs. Inline XML payloads in unit tests
+  are also synthetic and never official evidence.
+
+`tests/conftest.py` validates fixture inventory completeness, source metadata,
+safe paths, and checksums before tests run. Official-evidence tests use an
+official-only fixture reader that rejects synthetic and modified-derivative
+records.

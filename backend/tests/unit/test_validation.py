@@ -1,17 +1,26 @@
 import hashlib
-from pathlib import Path
 
+import pytest
+from conftest import read_fixture
 from lxml import etree
 
 from app.detection.detector import detect_invoice
 from app.validation import service as validation_service
 from app.validation.service import validate_invoice
 
-FIXTURES = Path(__file__).parent.parent / "fixtures" / "official"
+
+def _official_fixture(relative_path: str) -> bytes:
+    return read_fixture(f"official/{relative_path}", require_official=True)
 
 
+def _synthetic_fixture(relative_path: str) -> bytes:
+    return read_fixture(relative_path)
+
+
+@pytest.mark.xsd
+@pytest.mark.schematron
 def test_official_ubl_fixture_reports_license_block_without_loading_xsd() -> None:
-    data = (FIXTURES / "ubl" / "en16931-ubl-example1.xml").read_bytes()
+    data = _official_fixture("ubl/en16931-ubl-example1.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -26,8 +35,10 @@ def test_official_ubl_fixture_reports_license_block_without_loading_xsd() -> Non
     assert result.artifact_versions["ubl21"] == "2.1"
 
 
+@pytest.mark.xsd
+@pytest.mark.schematron
 def test_official_cii_fixture_passes_d16b_xsd_and_runs_en16931() -> None:
-    data = (FIXTURES / "cii" / "en16931-cii-example1.xml").read_bytes()
+    data = _official_fixture("cii/en16931-cii-example1.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -43,8 +54,9 @@ def test_official_cii_fixture_passes_d16b_xsd_and_runs_en16931() -> None:
     }
 
 
+@pytest.mark.schematron
 def test_ordinary_ubl_is_not_treated_as_peppol() -> None:
-    data = (FIXTURES / "ubl" / "en16931-ubl-example1.xml").read_bytes()
+    data = _official_fixture("ubl/en16931-ubl-example1.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -52,6 +64,7 @@ def test_ordinary_ubl_is_not_treated_as_peppol() -> None:
     assert result.peppol_status == "NOT_APPLICABLE"
 
 
+@pytest.mark.schematron
 def test_generic_ubl_does_not_execute_en16931_rules() -> None:
     data = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
  xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
@@ -64,6 +77,7 @@ def test_generic_ubl_does_not_execute_en16931_rules() -> None:
     assert result.profile_status == "NOT_APPLICABLE"
 
 
+@pytest.mark.fixture_governance
 def test_peppol_official_fixture_checksums_match_3_1_0_release() -> None:
     expected = {
         "peppol-bis-3.1.0-base-example.xml": "922CEAEE04ECB64C3AA4F41C40565B3C647E4ECE086F88511E4DD471006B1580",
@@ -71,16 +85,16 @@ def test_peppol_official_fixture_checksums_match_3_1_0_release() -> None:
         "peppol-bis-3.1.0-creditnote.xml": "FA2930DEAACC3D4CB9F5BA9226D8BC736826A0934FCE7639970AF5A5AC927D01",
     }
     for filename, checksum in expected.items():
-        actual = hashlib.sha256(
-            (FIXTURES / "peppol" / filename).read_bytes()
-        ).hexdigest()
+        actual = hashlib.sha256(_official_fixture(f"peppol/{filename}")).hexdigest()
         assert actual.upper() == checksum
 
 
+@pytest.mark.xsd
+@pytest.mark.schematron
 def test_official_peppol_ubl_fixture_is_exact_but_profile_validation_is_unsupported() -> (
     None
 ):
-    data = (FIXTURES / "peppol" / "peppol-bis-3.1.0-base-example.xml").read_bytes()
+    data = _official_fixture("peppol/peppol-bis-3.1.0-base-example.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -99,8 +113,9 @@ def test_official_peppol_ubl_fixture_is_exact_but_profile_validation_is_unsuppor
     assert "license" in (result.peppol_block_reason or "").lower()
 
 
+@pytest.mark.schematron
 def test_official_peppol_profile02_invoice_is_unsupported_but_identified() -> None:
-    data = (FIXTURES / "peppol" / "peppol-bis-3.1.0-profile02-invoice.xml").read_bytes()
+    data = _official_fixture("peppol/peppol-bis-3.1.0-profile02-invoice.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -110,8 +125,9 @@ def test_official_peppol_profile02_invoice_is_unsupported_but_identified() -> No
     assert result.peppol_document_type == "Invoice"
 
 
+@pytest.mark.schematron
 def test_official_peppol_creditnote_is_unsupported_but_identified() -> None:
-    data = (FIXTURES / "peppol" / "peppol-bis-3.1.0-creditnote.xml").read_bytes()
+    data = _official_fixture("peppol/peppol-bis-3.1.0-creditnote.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -120,8 +136,10 @@ def test_official_peppol_creditnote_is_unsupported_but_identified() -> None:
     assert result.peppol_document_type == "CreditNote"
 
 
+@pytest.mark.detection
+@pytest.mark.schematron
 def test_peppol_missing_profile_id_is_not_classified() -> None:
-    data = (FIXTURES / "peppol" / "peppol-bis-3.1.0-base-example.xml").read_bytes()
+    data = _official_fixture("peppol/peppol-bis-3.1.0-base-example.xml")
     root = etree.fromstring(
         data,
         parser=etree.XMLParser(
@@ -144,6 +162,7 @@ def test_peppol_missing_profile_id_is_not_classified() -> None:
     assert result.peppol_status == "NOT_APPLICABLE"
 
 
+@pytest.mark.fixture_governance
 def test_xrechnung_official_fixture_checksums_match_kosit_release() -> None:
     expected = {
         "xrechnung-3.0.2-ubl-invoice.xml": "430E0063B8CFFB27EFF5BC6334C0CAD4F3EE311B5F27232C8DFB986D01A0F34A",
@@ -152,18 +171,17 @@ def test_xrechnung_official_fixture_checksums_match_kosit_release() -> None:
     }
     for filename, checksum in expected.items():
         actual = hashlib.sha256(
-            (FIXTURES / "xrechnung" / filename).read_bytes()
+            _official_fixture(f"xrechnung/{filename}")
         ).hexdigest()
         assert actual.upper() == checksum
 
 
+@pytest.mark.xsd
+@pytest.mark.schematron
 def test_processed_xrechnung_ubl_invoice_passes_profile_validation() -> None:
-    data = (
-        FIXTURES
-        / "xrechnung"
-        / "synthetic"
-        / "xrechnung-3.0.2-ubl-invoice-cius-positive.xml"
-    ).read_bytes()
+    data = _synthetic_fixture(
+        "official/xrechnung/synthetic/xrechnung-3.0.2-ubl-invoice-cius-positive.xml"
+    )
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -176,10 +194,12 @@ def test_processed_xrechnung_ubl_invoice_passes_profile_validation() -> None:
     assert result.artifact_versions["xrechnung-kosit-config"] == "2026-08-31"
 
 
+@pytest.mark.xsd
+@pytest.mark.schematron
 def test_processed_xrechnung_ubl_credit_note_runs_profile_validation() -> None:
-    data = (
-        FIXTURES / "xrechnung" / "synthetic" / "xrechnung-3.0.2-ubl-creditnote-cius.xml"
-    ).read_bytes()
+    data = _synthetic_fixture(
+        "official/xrechnung/synthetic/xrechnung-3.0.2-ubl-creditnote-cius.xml"
+    )
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -189,10 +209,12 @@ def test_processed_xrechnung_ubl_credit_note_runs_profile_validation() -> None:
     assert result.xrechnung_status == "UNSUPPORTED"
 
 
+@pytest.mark.xsd
+@pytest.mark.schematron
 def test_processed_xrechnung_cii_invoice_runs_profile_validation() -> None:
-    data = (
-        FIXTURES / "xrechnung" / "synthetic" / "xrechnung-3.0.2-cii-invoice-cius.xml"
-    ).read_bytes()
+    data = _synthetic_fixture(
+        "official/xrechnung/synthetic/xrechnung-3.0.2-cii-invoice-cius.xml"
+    )
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -202,10 +224,12 @@ def test_processed_xrechnung_cii_invoice_runs_profile_validation() -> None:
     assert result.xrechnung_status == "UNSUPPORTED"
 
 
+@pytest.mark.xsd
+@pytest.mark.schematron
 def test_xrechnung_cii_credit_note_remains_unverified() -> None:
-    data = (
-        FIXTURES / "xrechnung" / "synthetic" / "xrechnung-3.0.2-cii-creditnote-cius.xml"
-    ).read_bytes()
+    data = _synthetic_fixture(
+        "official/xrechnung/synthetic/xrechnung-3.0.2-cii-creditnote-cius.xml"
+    )
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -216,8 +240,10 @@ def test_xrechnung_cii_credit_note_remains_unverified() -> None:
     assert result.profile_status == "UNSUPPORTED"
 
 
+@pytest.mark.xsd
+@pytest.mark.schematron
 def test_xrechnung_extension_ubl_invoice_is_identified_separately() -> None:
-    data = (FIXTURES / "xrechnung" / "xrechnung-3.0.2-ubl-invoice.xml").read_bytes()
+    data = _official_fixture("xrechnung/xrechnung-3.0.2-ubl-invoice.xml")
     root = etree.fromstring(
         data,
         parser=etree.XMLParser(
@@ -245,8 +271,9 @@ def test_xrechnung_extension_ubl_invoice_is_identified_separately() -> None:
     assert result.xrechnung_extension_status == "UNSUPPORTED"
 
 
+@pytest.mark.schematron
 def test_xrechnung_cvd_is_explicitly_unsupported() -> None:
-    data = (FIXTURES / "xrechnung" / "xrechnung-3.0.2-ubl-invoice.xml").read_bytes()
+    data = _official_fixture("xrechnung/xrechnung-3.0.2-ubl-invoice.xml")
     root = etree.fromstring(
         data,
         parser=etree.XMLParser(
@@ -273,8 +300,9 @@ def test_xrechnung_cvd_is_explicitly_unsupported() -> None:
     assert result.xrechnung_cvd_status == "UNSUPPORTED"
 
 
+@pytest.mark.xsd
 def test_cii_xsd_mutation_returns_schema_finding() -> None:
-    data = (FIXTURES / "cii" / "en16931-cii-example1.xml").read_bytes()
+    data = _official_fixture("cii/en16931-cii-example1.xml")
     root = etree.fromstring(
         data,
         parser=etree.XMLParser(
@@ -305,8 +333,9 @@ def test_cii_xsd_mutation_returns_schema_finding() -> None:
     assert result.errors
 
 
+@pytest.mark.schematron
 def test_facturx_profile_is_identified_but_validation_is_unsupported() -> None:
-    data = (FIXTURES / "cii" / "en16931-cii-example1.xml").read_bytes()
+    data = _official_fixture("cii/en16931-cii-example1.xml")
     root = etree.fromstring(
         data,
         parser=etree.XMLParser(
@@ -343,8 +372,9 @@ def test_facturx_profile_is_identified_but_validation_is_unsupported() -> None:
     assert result.pdfa3_status == "NOT_APPLICABLE"
 
 
+@pytest.mark.schematron
 def test_fatturapa_profile_remains_explicitly_unsupported() -> None:
-    data = (FIXTURES / "fatturapa" / "IT01234567890_FPA01.xml").read_bytes()
+    data = _official_fixture("fatturapa/IT01234567890_FPA01.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -354,6 +384,7 @@ def test_fatturapa_profile_remains_explicitly_unsupported() -> None:
     assert result.overall_status == "UNSUPPORTED"
 
 
+@pytest.mark.schematron
 def test_ebinterface_61_profile_remains_explicitly_unsupported() -> None:
     data = b"""<Invoice xmlns="http://www.ebinterface.at/schema/6p1/"
  InvoiceCurrency="EUR" DocumentType="Invoice" GeneratingSystem="Test"
@@ -367,6 +398,7 @@ def test_ebinterface_61_profile_remains_explicitly_unsupported() -> None:
     assert result.overall_status == "UNSUPPORTED"
 
 
+@pytest.mark.detection
 def test_malformed_xml_is_syntax_failure() -> None:
     data = b"<Invoice>"
     detection, xml = detect_invoice(data)
@@ -378,8 +410,9 @@ def test_malformed_xml_is_syntax_failure() -> None:
     assert result.errors[0].location is None
 
 
+@pytest.mark.xsd
 def test_ubl_xsd_is_not_executed_when_license_is_blocked() -> None:
-    data = (FIXTURES / "ubl" / "en16931-ubl-example1.xml").read_bytes()
+    data = _official_fixture("ubl/en16931-ubl-example1.xml")
     root = etree.fromstring(
         data,
         parser=etree.XMLParser(
@@ -404,8 +437,10 @@ def test_ubl_xsd_is_not_executed_when_license_is_blocked() -> None:
     assert "ubl21-invoice-xsd" not in result.executed_artifacts
 
 
+@pytest.mark.xsd
+@pytest.mark.schematron
 def test_invalid_manifest_prevents_all_artifact_validation(monkeypatch) -> None:
-    data = (FIXTURES / "ubl" / "en16931-ubl-example1.xml").read_bytes()
+    data = _official_fixture("ubl/en16931-ubl-example1.xml")
     detection, xml = detect_invoice(data)
     monkeypatch.setattr(
         validation_service,
@@ -422,6 +457,7 @@ def test_invalid_manifest_prevents_all_artifact_validation(monkeypatch) -> None:
     assert "manifest signature is invalid" in result.errors[0].message
 
 
+@pytest.mark.fixture_governance
 def test_nlcius_official_fixture_checksums_match_testset() -> None:
     expected = {
         "SI-UBL-2.0_ok_minimal.xml": "03F0F5F43A41719F868B5E56",
@@ -431,14 +467,16 @@ def test_nlcius_official_fixture_checksums_match_testset() -> None:
         "NLCIUS-CII_ok_example.xml": "EF369706D8ED8307E8E5BA02",
         "NLCIUS-CII_warning_BR-NL-36_example.xml": "8B0241664C7AD9FD7FE4D3FE",
     }
-    directory = FIXTURES / "nlcius"
     for filename, checksum_prefix in expected.items():
-        actual = hashlib.sha256((directory / filename).read_bytes()).hexdigest()
+        actual = hashlib.sha256(
+            _official_fixture(f"nlcius/{filename}")
+        ).hexdigest()
         assert actual.upper().startswith(checksum_prefix)
 
 
+@pytest.mark.schematron
 def test_si_ubl_positive_invoice_runs_verified_stage() -> None:
-    data = (FIXTURES / "nlcius" / "SI-UBL-2.0_ok_minimal.xml").read_bytes()
+    data = _official_fixture("nlcius/SI-UBL-2.0_ok_minimal.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -449,8 +487,9 @@ def test_si_ubl_positive_invoice_runs_verified_stage() -> None:
     assert result.artifact_versions["nlcius-si-ubl"] == "2.0.3.14"
 
 
+@pytest.mark.schematron
 def test_si_ubl_positive_creditnote_runs_verified_stage() -> None:
-    data = (FIXTURES / "nlcius" / "SI-UBL-2.0_creditnote_ok.xml").read_bytes()
+    data = _official_fixture("nlcius/SI-UBL-2.0_creditnote_ok.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -460,8 +499,9 @@ def test_si_ubl_positive_creditnote_runs_verified_stage() -> None:
     assert result.si_ubl_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
 
 
+@pytest.mark.schematron
 def test_si_ubl_br_nl_36_warning_is_not_an_error() -> None:
-    data = (FIXTURES / "nlcius" / "SI-UBL-2.0_BR-NL-36_warning.xml").read_bytes()
+    data = _official_fixture("nlcius/SI-UBL-2.0_BR-NL-36_warning.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -475,8 +515,9 @@ def test_si_ubl_br_nl_36_warning_is_not_an_error() -> None:
     assert result.si_ubl_status == "PASSED"
 
 
+@pytest.mark.schematron
 def test_g_account_positive_fixture_runs_extension_stage() -> None:
-    data = (FIXTURES / "nlcius" / "SI-UBL-2.0_gaccount_ok.xml").read_bytes()
+    data = _official_fixture("nlcius/SI-UBL-2.0_gaccount_ok.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -488,8 +529,9 @@ def test_g_account_positive_fixture_runs_extension_stage() -> None:
     assert result.artifact_versions["nlcius-g-account"] == "1.0.2.14"
 
 
+@pytest.mark.schematron
 def test_nlcius_cii_positive_fixture_runs_profile_stage() -> None:
-    data = (FIXTURES / "nlcius" / "NLCIUS-CII_ok_example.xml").read_bytes()
+    data = _official_fixture("nlcius/NLCIUS-CII_ok_example.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -498,12 +540,9 @@ def test_nlcius_cii_positive_fixture_runs_profile_stage() -> None:
     assert result.nlcius_version == "1.0.3.14"
 
 
+@pytest.mark.schematron
 def test_nlcius_cii_warning_is_not_an_error() -> None:
-    data = (
-        FIXTURES
-        / "nlcius"
-        / "NLCIUS-CII_warning_BR-NL-36_example.xml"
-    ).read_bytes()
+    data = _official_fixture("nlcius/NLCIUS-CII_warning_BR-NL-36_example.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -517,8 +556,10 @@ def test_nlcius_cii_warning_is_not_an_error() -> None:
     assert result.nlcius_status == "PASSED"
 
 
+@pytest.mark.xsd
+@pytest.mark.code_list
 def test_ksef_fa3_official_fixture_passes_xsd_validation() -> None:
-    data = (FIXTURES / "ksef" / "FA3-1-0E-positive.xml").read_bytes()
+    data = _official_fixture("ksef/FA3-1-0E-positive.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -534,19 +575,17 @@ def test_ksef_fa3_official_fixture_passes_xsd_validation() -> None:
     assert result.overall_status == "PASSED"
 
 
+@pytest.mark.fixture_governance
 def test_ksef_fa3_official_fixture_checksum_is_pinned() -> None:
-    fixture = FIXTURES / "ksef" / "FA3-1-0E-positive.xml"
-    actual = hashlib.sha256(fixture.read_bytes()).hexdigest().upper()
+    actual = hashlib.sha256(
+        _official_fixture("ksef/FA3-1-0E-positive.xml")
+    ).hexdigest().upper()
     assert actual == "5FEC107E5415C91B357C89A523EC433E75A4D55DFB872B383B5964C7D8896D20"
 
 
+@pytest.mark.xsd
 def test_isdoc_synthetic_invoice_passes_official_xsd() -> None:
-    data = (
-        FIXTURES.parent
-        / "synthetic"
-        / "isdoc"
-        / "ISDOC-6.0.2-synthetic-invoice.xml"
-    ).read_bytes()
+    data = _synthetic_fixture("synthetic/isdoc/ISDOC-6.0.2-synthetic-invoice.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -559,13 +598,9 @@ def test_isdoc_synthetic_invoice_passes_official_xsd() -> None:
     assert result.xsd_status == "PASSED"
 
 
+@pytest.mark.schematron
 def test_rocius_synthetic_invoice_is_identified_but_national_rules_are_blocked() -> None:
-    data = (
-        FIXTURES.parent
-        / "synthetic"
-        / "rocius"
-        / "RO_CIUS-1.0.1-synthetic-invoice.xml"
-    ).read_bytes()
+    data = _synthetic_fixture("synthetic/rocius/RO_CIUS-1.0.1-synthetic-invoice.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -579,13 +614,9 @@ def test_rocius_synthetic_invoice_is_identified_but_national_rules_are_blocked()
     assert result.rocius_block_reason is not None
 
 
+@pytest.mark.xsd
 def test_eslog_synthetic_invoice_is_parsed_but_xsd_is_blocked() -> None:
-    data = (
-        FIXTURES.parent
-        / "synthetic"
-        / "eslog"
-        / "e-SLOG-2.0-synthetic-invoice.xml"
-    ).read_bytes()
+    data = _synthetic_fixture("synthetic/eslog/e-SLOG-2.0-synthetic-invoice.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -597,13 +628,11 @@ def test_eslog_synthetic_invoice_is_parsed_but_xsd_is_blocked() -> None:
     assert result.overall_status == "PARTIALLY_VALIDATED"
 
 
+@pytest.mark.xsd
 def test_isdoc_synthetic_credit_note_passes_official_xsd() -> None:
-    data = (
-        FIXTURES.parent
-        / "synthetic"
-        / "isdoc"
-        / "ISDOC-6.0.2-synthetic-credit-note.xml"
-    ).read_bytes()
+    data = _synthetic_fixture(
+        "synthetic/isdoc/ISDOC-6.0.2-synthetic-credit-note.xml"
+    )
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
@@ -613,6 +642,8 @@ def test_isdoc_synthetic_credit_note_passes_official_xsd() -> None:
     assert result.isdoc_signature_present is False
 
 
+@pytest.mark.detection
+@pytest.mark.schematron
 def test_facturae_is_identified_but_validation_is_blocked() -> None:
     data = b"""<Facturae xmlns="http://www.facturae.es/Facturae/2014/v3.2.2/Facturae">
     <FileHeader><SchemaVersion>3.2.2</SchemaVersion></FileHeader>

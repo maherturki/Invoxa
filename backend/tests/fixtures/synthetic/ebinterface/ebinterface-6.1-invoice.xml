@@ -1,0 +1,31 @@
+<Invoice xmlns="http://www.ebinterface.at/schema/6p1/"
+ InvoiceCurrency="EUR" DocumentType="Invoice" DocumentTitle="Synthetic invoice"
+ GeneratingSystem="INVOXA tests" Language="de">
+  <InvoiceNumber>AT-SYNTH-001</InvoiceNumber>
+  <InvoiceDate>2026-12-09</InvoiceDate>
+  <Biller>
+    <VATIdentificationNumber>ATU123</VATIdentificationNumber>
+    <Address>
+      <Name>Seller Austria</Name>
+      <Street>Main Street</Street>
+      <Town>Wien</Town>
+      <ZIP>1010</ZIP>
+      <Country CountryCode="AT"/>
+    </Address>
+  </Biller>
+  <InvoiceRecipient>
+    <VATIdentificationNumber>ATU456</VATIdentificationNumber>
+    <Address><Name>Buyer Austria</Name></Address>
+  </InvoiceRecipient>
+  <Details>
+    <ItemList>
+      <ListLineItem>
+        <PositionNumber>1</PositionNumber>
+        <Description>Test item</Description>
+        <Quantity Unit="C62">2</Quantity>
+        <UnitPrice BaseQuantity="1">12.3400</UnitPrice>
+        <LineItemAmount>24.6800</LineItemAmount>
+      </ListLineItem>
+    </ItemList>
+  </Details>
+</Invoice>

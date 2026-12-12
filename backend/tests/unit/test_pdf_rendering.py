@@ -2,10 +2,10 @@ import asyncio
 from collections.abc import Callable
 from decimal import Decimal
 from io import BytesIO
-from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import read_fixture
 from playwright.async_api import BrowserContext, Page, Route
 from pypdf import PdfReader
 
@@ -28,6 +28,8 @@ from app.rendering.pdf_generator import (
     PdfRenderError,
     render_invoice_html,
 )
+
+pytestmark = pytest.mark.pdf
 
 
 def sample_invoice() -> InvoiceModel:
@@ -224,22 +226,22 @@ def test_chromium_paginates_long_invoice_tables() -> None:
     ("fixture_path", "parser_name", "expected_values"),
     [
         (
-            "fixtures/official/ubl/en16931-ubl-example1.xml",
+            "official/ubl/en16931-ubl-example1.xml",
             "ubl",
             ("12115118", "EUR"),
         ),
         (
-            "fixtures/official/cii/en16931-cii-example1.xml",
+            "official/cii/en16931-cii-example1.xml",
             "cii",
             ("TOSL108", "NOK"),
         ),
         (
-            "fixtures/official/fatturapa/IT01234567890_FPA01.xml",
+            "official/fatturapa/IT01234567890_FPA01.xml",
             "fatturapa",
             ("123", "EUR"),
         ),
         (
-            "fixtures/official/fatturapa/IT01234567890_FPR01.xml",
+            "official/fatturapa/IT01234567890_FPR01.xml",
             "fatturapa",
             ("123", "EUR"),
         ),
@@ -250,8 +252,8 @@ def test_official_fixture_pdf_values(
     parser_name: str,
     expected_values: tuple[str, str],
 ) -> None:
-    fixture = Path(__file__).parent.parent / fixture_path
-    detection, xml = detect_invoice(fixture.read_bytes())
+    fixture = read_fixture(fixture_path, require_official=True)
+    detection, xml = detect_invoice(fixture)
     parser = {
         "ubl": parse_ubl,
         "cii": parse_cii,

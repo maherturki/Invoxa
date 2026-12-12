@@ -1,8 +1,8 @@
 from decimal import Decimal
 from io import BytesIO
-from pathlib import Path
 
 import pytest
+from conftest import read_fixture
 from pypdf import PdfWriter
 from pypdf.generic import ArrayObject, NameObject
 
@@ -14,6 +14,8 @@ from app.formats.fatturapa import parse_fatturapa
 from app.formats.isdoc import parse_isdoc
 from app.formats.ksef import parse_ksef
 from app.formats.ubl import parse_ubl
+
+pytestmark = pytest.mark.parser
 
 UBL_GENERIC = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
  xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
@@ -107,6 +109,7 @@ EBINTERFACE_INVOICE = """<Invoice xmlns="http://www.ebinterface.at/schema/6p1/" 
 </Invoice>""".encode("utf-8")
 
 
+@pytest.mark.detection
 def test_ubl_detection_uses_profile_identifiers_not_invoice_text() -> None:
     generic, _ = detect_invoice(UBL_GENERIC)
     peppol, _ = detect_invoice(UBL_PEPPOL)
@@ -122,6 +125,7 @@ def test_ubl_detection_uses_profile_identifiers_not_invoice_text() -> None:
     assert peppol.capability_status == "PARTIALLY_SUPPORTED"
 
 
+@pytest.mark.detection
 def test_peppol_profile02_invoice_is_detected_but_creditnote_profile02_is_not() -> None:
     invoice_source = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
  xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
@@ -145,6 +149,7 @@ def test_peppol_profile02_invoice_is_detected_but_creditnote_profile02_is_not() 
     assert creditnote.specification != "Peppol BIS Billing"
 
 
+@pytest.mark.normalized_model
 def test_cii_parser_scopes_values_and_preserves_source_precision() -> None:
     invoice = parse_cii(parse_xml_secure(CII_INVOICE))
 
@@ -168,6 +173,7 @@ def test_cii_parser_scopes_values_and_preserves_source_precision() -> None:
     assert invoice.delivery.name == "Delivery destination"
 
 
+@pytest.mark.normalized_model
 def test_fatturapa_parser_preserves_party_line_and_extra_values() -> None:
     detection, _ = detect_invoice(FATTURAPA_INVOICE)
     invoice = parse_fatturapa(parse_xml_secure(FATTURAPA_INVOICE))
@@ -192,6 +198,7 @@ def test_fatturapa_parser_preserves_party_line_and_extra_values() -> None:
     )
 
 
+@pytest.mark.normalized_model
 def test_ebinterface_61_parser_and_detection_retain_unmapped_content() -> None:
     detection, _ = detect_invoice(EBINTERFACE_INVOICE)
     invoice = parse_ebinterface(parse_xml_secure(EBINTERFACE_INVOICE))
@@ -227,6 +234,7 @@ def test_ebinterface_61_parser_and_detection_retain_unmapped_content() -> None:
     assert any(field.label == "PrepaidAmount" for field in invoice.unmapped_fields)
 
 
+@pytest.mark.detection
 def test_ebinterface_older_version_is_recognized_but_not_dispatched() -> None:
     source = b'<Invoice xmlns="http://www.ebinterface.at/schema/6p0/"/>'
     detection, _ = detect_invoice(source)
@@ -246,9 +254,6 @@ def test_xml_parser_does_not_resolve_external_entities() -> None:
     root = parse_xml_secure(source)
 
     assert root[0].text is None
-
-
-OFFICIAL_FIXTURE_DIR = Path(__file__).parent.parent / "fixtures" / "official"
 
 
 @pytest.mark.parametrize(
@@ -286,13 +291,16 @@ OFFICIAL_FIXTURE_DIR = Path(__file__).parent.parent / "fixtures" / "official"
         ),
     ],
 )
+@pytest.mark.detection
 def test_official_european_fixture_detection_and_parsing(
     relative_path: str,
     expected_adapter: str,
     expected_format: str,
 ) -> None:
-    fixture = OFFICIAL_FIXTURE_DIR / relative_path
-    data = fixture.read_bytes()
+    data = read_fixture(
+        f"official/{relative_path}",
+        require_official=True,
+    )
     detection, xml = detect_invoice(data)
 
     assert detection.format == expected_format
@@ -316,6 +324,7 @@ def test_official_european_fixture_detection_and_parsing(
         assert invoice.lines
 
 
+@pytest.mark.detection
 def test_facturx_profile_identification_is_exact() -> None:
     source = CII_INVOICE.decode("utf-8").replace(
         "<rsm:ExchangedDocument>",
@@ -351,6 +360,7 @@ def test_facturx_profile_identification_is_exact() -> None:
         ),
     ],
 )
+@pytest.mark.detection
 def test_zugferd_260_profile_identifiers_are_exact(
     guideline_id: str,
     profile: str,
@@ -548,6 +558,7 @@ def test_oversized_xml_attachment_is_rejected() -> None:
     assert detection.reasons == ["Embedded XML attachment exceeds the 25 MB limit"]
 
 
+@pytest.mark.detection
 def test_facturae_namespace_is_identified_but_unsupported() -> None:
     source = b"""<Facturae xmlns="http://www.facturae.es/Facturae/2014/v3.2.2/Facturae">
     <FileHeader><SchemaVersion>3.2.2</SchemaVersion></FileHeader>
@@ -565,13 +576,7 @@ def test_facturae_namespace_is_identified_but_unsupported() -> None:
 
 
 def test_isdoc_602_synthetic_invoice_is_detected_and_parsed() -> None:
-    fixture = (
-        Path(__file__).parent.parent
-        / "fixtures"
-        / "synthetic"
-        / "isdoc"
-        / "ISDOC-6.0.2-synthetic-invoice.xml"
-    ).read_bytes()
+    fixture = read_fixture("synthetic/isdoc/ISDOC-6.0.2-synthetic-invoice.xml")
     detection, xml = detect_invoice(fixture)
     invoice = parse_isdoc(parse_xml_secure(xml))
 
@@ -589,13 +594,7 @@ def test_isdoc_602_synthetic_invoice_is_detected_and_parsed() -> None:
 
 
 def test_eslog_20_synthetic_invoice_is_detected_and_parsed() -> None:
-    fixture = (
-        Path(__file__).parent.parent
-        / "fixtures"
-        / "synthetic"
-        / "eslog"
-        / "e-SLOG-2.0-synthetic-invoice.xml"
-    ).read_bytes()
+    fixture = read_fixture("synthetic/eslog/e-SLOG-2.0-synthetic-invoice.xml")
     detection, xml = detect_invoice(fixture)
     invoice = parse_eslog(parse_xml_secure(xml))
 
@@ -613,6 +612,7 @@ def test_eslog_20_synthetic_invoice_is_detected_and_parsed() -> None:
     assert invoice.document_type == "invoice"
 
 
+@pytest.mark.normalized_model
 def test_ubl_credit_note_preserves_document_reference_delivery_and_currency() -> None:
     source = b"""<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"
  xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
@@ -650,6 +650,7 @@ def test_ubl_credit_note_preserves_document_reference_delivery_and_currency() ->
     ]
 
 
+@pytest.mark.normalized_model
 def test_negative_ubl_invoice_is_not_classified_as_credit_note() -> None:
     source = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
  xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
@@ -661,6 +662,7 @@ def test_negative_ubl_invoice_is_not_classified_as_credit_note() -> None:
     assert invoice.source_document_type_code == "380"
 
 
+@pytest.mark.normalized_model
 def test_unknown_source_document_code_remains_unknown() -> None:
     source = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
  xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
@@ -671,6 +673,7 @@ def test_unknown_source_document_code_remains_unknown() -> None:
     assert invoice.source_document_type_code == "999"
 
 
+@pytest.mark.normalized_model
 def test_cii_correction_document_keeps_original_reference_and_delivery() -> None:
     source = CII_INVOICE.replace(
         b"<ram:TypeCode>380</ram:TypeCode>",
@@ -692,6 +695,7 @@ def test_cii_correction_document_keeps_original_reference_and_delivery() -> None
     assert invoice.delivery.name == "Delivery destination"
 
 
+@pytest.mark.normalized_model
 def test_fatturapa_credit_note_preserves_code_and_linked_invoice() -> None:
     source = FATTURAPA_INVOICE.replace(b" TD01 ", b"TD04").replace(
         b"</DatiGenerali>",
@@ -715,6 +719,7 @@ def test_fatturapa_credit_note_preserves_code_and_linked_invoice() -> None:
         ("TD99", "unknown"),
     ],
 )
+@pytest.mark.normalized_model
 def test_fatturapa_source_codes_are_classified_without_guessing(
     source_code: str,
     document_type: str,
@@ -728,6 +733,7 @@ def test_fatturapa_source_codes_are_classified_without_guessing(
     assert invoice.source_document_type_code == f" {source_code} "
 
 
+@pytest.mark.normalized_model
 def test_ksef_correction_preserves_reason_and_preceding_invoice() -> None:
     source = b"""<Faktura><Fa><RodzajFaktury>KOR</RodzajFaktury>
  <PrzyczynaKorekty>Correction of amount</PrzyczynaKorekty>
@@ -756,14 +762,11 @@ def test_ksef_correction_preserves_reason_and_preceding_invoice() -> None:
     }
 
 
+@pytest.mark.normalized_model
 def test_isdoc_credit_note_preserves_original_document_and_line_reference() -> None:
-    fixture = (
-        Path(__file__).parent.parent
-        / "fixtures"
-        / "synthetic"
-        / "isdoc"
-        / "ISDOC-6.0.2-synthetic-credit-note.xml"
-    ).read_bytes()
+    fixture = read_fixture(
+        "synthetic/isdoc/ISDOC-6.0.2-synthetic-credit-note.xml"
+    )
     invoice = parse_isdoc(parse_xml_secure(fixture))
 
     assert invoice.document_type == "credit_note"
@@ -774,6 +777,7 @@ def test_isdoc_credit_note_preserves_original_document_and_line_reference() -> N
     assert invoice.lines[0].preceding_document_line_id == "1"
 
 
+@pytest.mark.normalized_model
 def test_ebinterface_cancellation_is_not_confused_with_invoice() -> None:
     source = EBINTERFACE_INVOICE.replace(
         b"<Details>",
@@ -788,13 +792,10 @@ def test_ebinterface_cancellation_is_not_confused_with_invoice() -> None:
 
 
 def test_ksef_fa3_official_positive_fixture_is_detected_and_parsed() -> None:
-    fixture = (
-        Path(__file__).parent.parent
-        / "fixtures"
-        / "official"
-        / "ksef"
-        / "FA3-1-0E-positive.xml"
-    ).read_bytes()
+    fixture = read_fixture(
+        "official/ksef/FA3-1-0E-positive.xml",
+        require_official=True,
+    )
     detection, xml = detect_invoice(fixture)
     invoice = parse_ksef(parse_xml_secure(xml))
 

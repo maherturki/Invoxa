@@ -1,0 +1,5 @@
+<Facturae xmlns="http://www.facturae.es/Facturae/2014/v3.2.2/Facturae">
+  <FileHeader>
+    <SchemaVersion>3.2.2</SchemaVersion>
+  </FileHeader>
+</Facturae>

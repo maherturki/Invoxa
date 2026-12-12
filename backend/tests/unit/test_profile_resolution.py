@@ -1,9 +1,12 @@
 from pathlib import Path
 
 import pytest
+from conftest import read_fixture
 
 from app.detection.detector import detect_invoice
 from app.validation.manifest import select_validation_release
+
+pytestmark = pytest.mark.detection
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "official"
 
@@ -63,7 +66,10 @@ def test_generic_ubl_and_cii_do_not_imply_a_country() -> None:
     ],
 )
 def test_en16931_is_identified_for_each_syntax(path: Path, syntax: str) -> None:
-    detection, _ = detect_invoice(path.read_bytes())
+    relative_path = path.relative_to(FIXTURES.parent).as_posix()
+    detection, _ = detect_invoice(
+        read_fixture(relative_path, require_official=True)
+    )
 
     assert detection.syntax == syntax
     assert detection.specification == "EN 16931"
@@ -156,7 +162,7 @@ def test_generic_syntax_does_not_select_an_en16931_validation_release() -> None:
 
 
 @pytest.mark.parametrize(
-    ("path", "specification"),
+    ("path", "specification", "official"),
     [
         (
             FIXTURES
@@ -164,6 +170,7 @@ def test_generic_syntax_does_not_select_an_en16931_validation_release() -> None:
             / "synthetic"
             / "xrechnung-3.0.2-ubl-invoice-cius-positive.xml",
             "XRechnung",
+            False,
         ),
         (
             FIXTURES
@@ -171,19 +178,24 @@ def test_generic_syntax_does_not_select_an_en16931_validation_release() -> None:
             / "synthetic"
             / "xrechnung-3.0.2-cii-invoice-cius.xml",
             "XRechnung",
+            False,
         ),
         (
             FIXTURES / "nlcius" / "SI-UBL-2.0_ok_minimal.xml",
             "SI-UBL 2.0 / NLCIUS",
+            True,
         ),
-        (FIXTURES / "nlcius" / "NLCIUS-CII_ok_example.xml", "NLCIUS-CII"),
-        (FIXTURES / "ksef" / "FA3-1-0E-positive.xml", "KSeF"),
+        (FIXTURES / "nlcius" / "NLCIUS-CII_ok_example.xml", "NLCIUS-CII", True),
+        (FIXTURES / "ksef" / "FA3-1-0E-positive.xml", "KSeF", True),
     ],
 )
 def test_existing_country_and_network_profiles_resolve_without_regression(
-    path: Path, specification: str
+    path: Path, specification: str, official: bool
 ) -> None:
-    detection, _ = detect_invoice(path.read_bytes())
+    relative_path = path.relative_to(FIXTURES.parent).as_posix()
+    detection, _ = detect_invoice(
+        read_fixture(relative_path, require_official=official)
+    )
 
     assert detection.specification == specification
     assert detection.profile_resolution.status == "IDENTIFIED_SUPPORTED"
@@ -253,9 +265,10 @@ def test_unknown_profiles_and_versions_are_never_selected_as_supported() -> None
         )
     )
     unknown_ksef, _ = detect_invoice(
-        (
-            FIXTURES / "ksef" / "FA3-1-0E-positive.xml"
-        ).read_bytes().replace(b'wersjaSchemy="1-0E"', b'wersjaSchemy="1-0F"')
+        read_fixture(
+            "official/ksef/FA3-1-0E-positive.xml",
+            require_official=True,
+        ).replace(b'wersjaSchemy="1-0E"', b'wersjaSchemy="1-0F"')
     )
     unknown_nlcius, _ = detect_invoice(
         _ubl("urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v2.0")

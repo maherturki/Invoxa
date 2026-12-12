@@ -1,0 +1,5 @@
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:ID>UNKNOWN-PROFILE-1</cbc:ID>
+  <cbc:CustomizationID>urn:vendor:invoice:custom:99</cbc:CustomizationID>
+</Invoice>
