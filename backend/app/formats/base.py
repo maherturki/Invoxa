@@ -84,37 +84,33 @@ def untdid_document_type(code: str | None) -> DocumentType:
 
 def fatturapa_document_type(code: str | None) -> DocumentType:
     normalized = (code or "").strip().upper()
-    if normalized in {"TD04", "TD08"}:
-        return "credit_note"
-    if normalized in {"TD05", "TD09"}:
-        return "debit_note"
-    if normalized == "TD20":
-        return "self_billed"
-    if normalized in {"TD02", "TD03"}:
-        return "advance"
-    if normalized in {"TD01", "TD06", "TD24", "TD25"}:
-        return "invoice"
-    if normalized in {
-        "TD07",
-        "TD10",
-        "TD11",
-        "TD16",
-        "TD17",
-        "TD18",
-        "TD19",
-        "TD21",
-        "TD22",
-        "TD23",
-        "TD26",
-        "TD27",
-    }:
-        return "invoice"
-    return "unknown"
+    return {
+        "TD01": "invoice",
+        "TD02": "advance",
+        "TD03": "advance",
+        "TD04": "credit_note",
+        "TD05": "debit_note",
+        "TD06": "invoice",
+        "TD16": "invoice",
+        "TD17": "self_billed",
+        "TD18": "invoice",
+        "TD19": "self_billed",
+        "TD20": "self_billed",
+        "TD21": "self_billed",
+        "TD22": "other",
+        "TD23": "other",
+        "TD24": "invoice",
+        "TD25": "invoice",
+        "TD26": "invoice",
+        "TD27": "invoice",
+        "TD28": "invoice",
+        "TD29": "other",
+    }.get(normalized, "unknown")
 
 
 def ksef_document_type(code: str | None) -> DocumentType:
     normalized = (code or "").strip().upper()
-    if normalized.startswith("KOR"):
+    if normalized in {"KOR", "KOR_ZAL", "KOR_ROZ"}:
         return "correction"
     if normalized in {"VAT", "UPR"}:
         return "invoice"

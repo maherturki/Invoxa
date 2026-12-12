@@ -226,7 +226,7 @@ def test_processed_xrechnung_cii_invoice_runs_profile_validation() -> None:
 
 @pytest.mark.xsd
 @pytest.mark.schematron
-def test_xrechnung_cii_credit_note_remains_unverified() -> None:
+def test_xrechnung_cii_credit_note_has_separate_blocked_validation_stages() -> None:
     data = _synthetic_fixture(
         "official/xrechnung/synthetic/xrechnung-3.0.2-cii-creditnote-cius.xml"
     )
@@ -236,8 +236,13 @@ def test_xrechnung_cii_credit_note_remains_unverified() -> None:
     assert detection.profile == (
         "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
     )
+    assert detection.document_type == "CreditNote"
+    assert result.xrechnung_xsd_status == "UNSUPPORTED"
+    assert result.xrechnung_en16931_status in {"PASSED", "FAILED"}
+    assert result.xrechnung_cius_status == "UNSUPPORTED"
     assert result.xrechnung_status == "UNSUPPORTED"
     assert result.profile_status == "UNSUPPORTED"
+    assert result.xrechnung_block_reason
 
 
 @pytest.mark.xsd
@@ -269,6 +274,8 @@ def test_xrechnung_extension_ubl_invoice_is_identified_separately() -> None:
     assert detection.specification == "XRechnung Extension"
     assert result.xrechnung_status == "NOT_APPLICABLE"
     assert result.xrechnung_extension_status == "UNSUPPORTED"
+    assert result.xrechnung_xsd_status == "UNSUPPORTED"
+    assert result.xrechnung_en16931_status in {"PASSED", "FAILED"}
 
 
 @pytest.mark.schematron
@@ -298,6 +305,8 @@ def test_xrechnung_cvd_is_explicitly_unsupported() -> None:
 
     assert detection.specification == "XRechnung CVD"
     assert result.xrechnung_cvd_status == "UNSUPPORTED"
+    assert result.xrechnung_xsd_status == "UNSUPPORTED"
+    assert result.xrechnung_en16931_status in {"PASSED", "FAILED"}
 
 
 @pytest.mark.xsd
@@ -365,6 +374,9 @@ def test_facturx_profile_is_identified_but_validation_is_unsupported() -> None:
     result = validate_invoice(xml, detection)
 
     assert detection.specification == "Factur-X/ZUGFeRD"
+    assert detection.version is None
+    assert detection.profile_resolution.status == "IDENTIFIED_NOT_IMPLEMENTED"
+    assert detection.profile_resolution.identifiers["profile_family"] == "BASIC"
     assert result.facturx_status == "UNSUPPORTED"
     assert result.facturx_profile == "BASIC"
     assert result.facturx_validation_status == "UNSUPPORTED"
@@ -381,6 +393,85 @@ def test_fatturapa_profile_remains_explicitly_unsupported() -> None:
     assert detection.profile == "FPA12"
     assert result.fatturapa_status == "UNSUPPORTED"
     assert result.fatturapa_profile == "FPA12"
+    assert result.overall_status == "UNSUPPORTED"
+    assert result.syntax_status == "PASSED"
+    assert result.xsd_status == "UNSUPPORTED"
+    assert result.fatturapa_code_list_status == "PASSED"
+    assert result.fatturapa_business_rule_status == "UNSUPPORTED"
+    assert "does not indicate SdI acceptance" in (result.fatturapa_block_reason or "")
+
+
+@pytest.mark.code_list
+@pytest.mark.parametrize(
+    ("field", "expected_rule"),
+    [
+        ("TipoDocumento", "FATTURAPA-CODE-TipoDocumento"),
+        ("Natura", "FATTURAPA-CODE-Natura"),
+        ("ModalitaPagamento", "FATTURAPA-CODE-ModalitaPagamento"),
+        ("TipoRitenuta", "FATTURAPA-CODE-TipoRitenuta"),
+    ],
+)
+def test_fatturapa_invalid_verified_codes_fail_code_list_stage(
+    field: str,
+    expected_rule: str,
+) -> None:
+    data = _official_fixture("fatturapa/IT01234567890_FPA01.xml")
+    if field == "TipoDocumento":
+        data = data.replace(
+            b"<TipoDocumento>TD01</TipoDocumento>",
+            b"<TipoDocumento>TD99</TipoDocumento>",
+        )
+    elif field == "Natura":
+        data = data.replace(
+            b"<DatiRiepilogo>",
+            b"<DatiRiepilogo><Natura>N0</Natura>",
+            1,
+        )
+    elif field == "ModalitaPagamento":
+        data = data.replace(
+            b"<ModalitaPagamento>MP01</ModalitaPagamento>",
+            b"<ModalitaPagamento>MP99</ModalitaPagamento>",
+        )
+    else:
+        data = data.replace(
+            b"<Numero>123</Numero>",
+            b"<Numero>123</Numero><DatiRitenuta><TipoRitenuta>RT99</TipoRitenuta>"
+            b"<ImportoRitenuta>1.00</ImportoRitenuta>"
+            b"<AliquotaRitenuta>20.00</AliquotaRitenuta>"
+            b"<CausalePagamento>A</CausalePagamento></DatiRitenuta>",
+        )
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert result.syntax_status == "PASSED"
+    assert result.fatturapa_code_list_status == "FAILED"
+    assert result.xsd_status == "UNSUPPORTED"
+    assert result.fatturapa_business_rule_status == "UNSUPPORTED"
+    assert result.overall_status == "FAILED"
+    assert any(
+        finding.rule_id == expected_rule
+        for finding in result.errors
+    )
+
+
+@pytest.mark.xsd
+def test_well_formed_but_schema_incomplete_fatturapa_is_not_claimed_valid() -> None:
+    data = _official_fixture("fatturapa/IT01234567890_FPA01.xml")
+    root = etree.fromstring(data)
+    header = next(
+        node
+        for node in root
+        if isinstance(node.tag, str)
+        and etree.QName(node).localname == "FatturaElettronicaHeader"
+    )
+    root.remove(header)
+    detection, xml = detect_invoice(etree.tostring(root))
+    result = validate_invoice(xml, detection)
+
+    assert result.syntax_status == "PASSED"
+    assert result.xsd_status == "UNSUPPORTED"
+    assert result.fatturapa_code_list_status == "PASSED"
+    assert result.fatturapa_business_rule_status == "UNSUPPORTED"
     assert result.overall_status == "UNSUPPORTED"
 
 
@@ -569,10 +660,43 @@ def test_ksef_fa3_official_fixture_passes_xsd_validation() -> None:
     assert result.ksef_status == "PASSED"
     assert result.ksef_schema_status == "PASSED"
     assert result.ksef_version == "1-0E"
-    assert result.ksef_business_rule_status == "NOT_RUN"
-    assert result.ksef_code_list_status == "NOT_RUN"
+    assert result.ksef_business_rule_status == "PASSED"
+    assert result.ksef_code_list_status == "PASSED"
     assert result.artifact_versions["ksef-fa3"] == "1-0E"
     assert result.overall_status == "PASSED"
+
+
+@pytest.mark.xsd
+@pytest.mark.code_list
+def test_ksef_fa3_invalid_currency_is_reported_by_code_list_stage() -> None:
+    data = _official_fixture("ksef/FA3-1-0E-positive.xml").replace(
+        b"<KodWaluty>PLN</KodWaluty>",
+        b"<KodWaluty>ZZZ</KodWaluty>",
+    )
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert result.ksef_schema_status == "FAILED"
+    assert result.ksef_code_list_status == "FAILED"
+    assert any(
+        finding.rule_id == "KSEF-CODE-TKodWaluty"
+        for finding in result.errors
+    )
+
+
+@pytest.mark.business_rules
+def test_ksef_fa3_correction_requires_reference_and_type() -> None:
+    data = _official_fixture("ksef/FA3-1-0E-positive.xml").replace(
+        b"<RodzajFaktury>VAT</RodzajFaktury>",
+        b"<RodzajFaktury>KOR</RodzajFaktury>",
+    )
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert result.ksef_business_rule_status == "FAILED"
+    rule_ids = {finding.rule_id for finding in result.errors}
+    assert "KSEF-BR-CORRECTION-TYPE" in rule_ids
+    assert "KSEF-BR-CORRECTED-INVOICE" in rule_ids
 
 
 @pytest.mark.fixture_governance

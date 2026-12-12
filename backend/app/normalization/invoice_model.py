@@ -90,6 +90,11 @@ class Party(BaseModel):
     email: str | None = None
     phone: str | None = None
     country_code: str | None = None
+    eori: str | None = None
+    gln: str | None = None
+    customer_id: str | None = None
+    role_code: str | None = None
+    source_identifiers: dict[str, str] = Field(default_factory=dict)
 
 
 class InvoiceLine(BaseModel):
@@ -104,6 +109,10 @@ class InvoiceLine(BaseModel):
     tax_rate: Decimal | None = None
     tax_amount: Decimal | None = None
     product_identifiers: list[str] = Field(default_factory=list)
+    gross_amount: Decimal | None = None
+    discount_amount: Decimal | None = None
+    gt_u_codes: list[str] = Field(default_factory=list)
+    procedure_codes: list[str] = Field(default_factory=list)
 
 
 class TaxBreakdown(BaseModel):
@@ -117,7 +126,15 @@ class InvoiceAdjustment(BaseModel):
     kind: Literal["discount", "charge"]
     reason: str | None = None
     amount: Decimal | None = None
+    percentage: Decimal | None = None
     tax_rate: Decimal | None = None
+
+
+class Withholding(BaseModel):
+    type_code: str | None = None
+    amount: Decimal | None = None
+    rate: Decimal | None = None
+    payment_reason_code: str | None = None
 
 
 class DocumentReference(BaseModel):
@@ -171,6 +188,15 @@ class Payment(BaseModel):
     bic: str | None = None
     reference: str | None = None
     terms: str | None = None
+    method_code: str | None = None
+    condition_code: str | None = None
+    amount: Decimal | None = None
+    payment_date: str | None = None
+    due_date: str | None = None
+    method_code: str | None = None
+    paid: str | None = None
+    paid_date: str | None = None
+    bank_name: str | None = None
 
 
 class UnmappedField(BaseModel):
@@ -198,8 +224,10 @@ class InvoiceModel(BaseModel):
     contract_reference: str | None = None
     seller: Party = Field(default_factory=Party)
     buyer: Party = Field(default_factory=Party)
+    third_parties: list[Party] = Field(default_factory=list)
     lines: list[InvoiceLine] = Field(default_factory=list)
     adjustments: list[InvoiceAdjustment] = Field(default_factory=list)
+    withholdings: list[Withholding] = Field(default_factory=list)
     taxes: list[TaxBreakdown] = Field(default_factory=list)
     totals: MonetaryTotals = Field(default_factory=MonetaryTotals)
     payment: Payment = Field(default_factory=Payment)
@@ -240,6 +268,10 @@ class DetectionResult(BaseModel):
     profile: str | None = None
     version: str | None = None
     syntax: str
+    pdf_received: bool = Field(
+        default=False,
+        description="The uploaded payload has a PDF file signature.",
+    )
     hybrid_pdf: bool = Field(
         default=False,
         description=(
@@ -250,11 +282,22 @@ class DetectionResult(BaseModel):
     embedded_xml_detected: bool = Field(
         default=False,
         description=(
-            "A well-formed XML payload was read from an embedded file identified "
-            "as XML by its filename or MIME type. This does not assert that its "
-            "invoice syntax is supported."
+            "An embedded file was identified as XML by its filename or MIME type. "
+            "This does not assert that the payload is well-formed or parsed."
         ),
     )
+    embedded_xml_extracted: bool = Field(
+        default=False,
+        description="A unique embedded XML payload was extracted for processing.",
+    )
+    pdfa3_status: Literal[
+        "NOT_RUN",
+        "PASSED",
+        "FAILED",
+        "NOT_APPLICABLE",
+        "UNSUPPORTED",
+        "EXECUTION_ERROR",
+    ] = "NOT_APPLICABLE"
     confidence: Literal["high", "medium", "low"]
     reasons: list[str] = Field(default_factory=list)
     recognized_syntax: bool = Field(

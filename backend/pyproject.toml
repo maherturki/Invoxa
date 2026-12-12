@@ -38,6 +38,7 @@ markers = [
   "xsd: XML Schema validation tests",
   "schematron: profile rule validation tests",
   "code_list: code-list validation behavior and availability tests",
+  "business_rules: reproducible KSeF and national business-rule validation tests",
   "normalized_model: normalized invoice semantic preservation tests",
   "pdf: PDF rendering tests",
 ]

@@ -14,7 +14,21 @@ Supported stages:
 - FA(3) detection
 - Dedicated FA(3) parsing
 - Official FA(3) XSD validation
+- Official XSD-derived code-list validation
+- Reproducible correction invoice business rules
 - PDF generation
+
+Document variants:
+- `VAT`, `ZAL`, `ROZ`, `UPR`
+- `KOR`, `KOR_ZAL`, `KOR_ROZ`
+
+Normalized completeness additions:
+- VAT, exempt, reverse-charge and margin tax buckets
+- Line net, gross, discount, tax, GTU, procedure and product identifiers
+- Party NIP, VAT, EORI, GLN, customer ID, country and third-party roles
+- Payment method, bank, SWIFT, paid state/date and bank account
+- Delivery, purchase order and contract references
+- Corrected and advance-invoice references
 
 Not implemented:
 - KSeF system submission

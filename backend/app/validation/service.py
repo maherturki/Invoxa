@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
@@ -50,6 +51,34 @@ KSEF_STRUCTURES_NAMESPACE = (
 ISDOC_NAMESPACE = "http://isdoc.cz/namespace/2013"
 XMLDSIG_NAMESPACE = "http://www.w3.org/2000/09/xmldsig#"
 ROCIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1"
+FATTURAPA_CODE_LIST_VERSION = "1.2.3"
+FATTURAPA_CODE_LISTS = {
+    "TipoDocumento": {
+        "TD01", "TD02", "TD03", "TD04", "TD05", "TD06", "TD16", "TD17",
+        "TD18", "TD19", "TD20", "TD21", "TD22", "TD23", "TD24", "TD25",
+        "TD26", "TD27", "TD28", "TD29",
+    },
+    "Natura": {
+        "N1", "N2", "N2.1", "N2.2", "N3", "N3.1", "N3.2", "N3.3",
+        "N3.4", "N3.5", "N3.6", "N4", "N5", "N6", "N6.1", "N6.2",
+        "N6.3", "N6.4", "N6.5", "N6.6", "N6.7", "N6.8", "N6.9", "N7",
+    },
+    "ModalitaPagamento": {
+        f"MP{number:02}" for number in range(1, 24)
+    },
+    "CondizioniPagamento": {"TP01", "TP02", "TP03"},
+    "TipoRitenuta": {f"RT{number:02}" for number in range(1, 7)},
+    "CausalePagamento": {
+        "A", "B", "C", "D", "E", "G", "H", "I", "L", "M", "N", "O",
+        "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "L1",
+        "M1", "M2", "O1", "V1", "ZO",
+    },
+    "EsigibilitaIVA": {"D", "I", "S"},
+    "Ritenuta": {"SI"},
+    "BolloVirtuale": {"SI"},
+    "Tipo": {"SC", "MG"},
+}
+FATTURAPA_TRANSMISSION_CODES = {"FPA12", "FPR12"}
 
 NLCIUS_CIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
 NLCIUS_GACCOUNT_ID = (
@@ -108,6 +137,13 @@ def _artifact_failure_finding(
     )
 
 
+def _combine_stage_statuses(*statuses: StageStatus) -> StageStatus:
+    for status in ("EXECUTION_ERROR", "FAILED", "UNSUPPORTED", "PASSED", "NOT_RUN"):
+        if status in statuses:
+            return status
+    return "NOT_APPLICABLE"
+
+
 XRECHNUNG_CIUS_ID = (
     "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
 )
@@ -135,6 +171,58 @@ def secure_xml_root(data: bytes) -> etree._Element:
         recover=False,
     )
     return etree.fromstring(data, parser)
+
+
+def _validate_fatturapa_code_lists(
+    root: etree._Element,
+) -> tuple[StageStatus, list[ValidationFinding]]:
+    findings: list[ValidationFinding] = []
+    checked = 0
+
+    def report(code: str, value: str, path: str) -> None:
+        findings.append(
+            ValidationFinding(
+                rule_id=f"FATTURAPA-CODE-{code}",
+                severity="error",
+                message=f"Unrecognized FatturaPA {code} code: {value!r}.",
+                location=path,
+                source_artifact="Agenzia delle Entrate FatturaPA XSD",
+                source_artifact_version=FATTURAPA_CODE_LIST_VERSION,
+            )
+        )
+
+    profile = root.get("versione")
+    if profile is not None:
+        checked += 1
+        if profile not in FATTURAPA_TRANSMISSION_CODES:
+            report("versione", profile, "/FatturaElettronica/@versione")
+
+    for node in root.iter():
+        if not isinstance(node.tag, str):
+            continue
+        name = etree.QName(node).localname
+        value = node.text
+        parent_name = (
+            etree.QName(node.getparent()).localname
+            if node.getparent() is not None
+            and isinstance(node.getparent().tag, str)
+            else None
+        )
+        if name == "Tipo" and parent_name != "ScontoMaggiorazione":
+            continue
+        if value is not None and name in FATTURAPA_CODE_LISTS:
+            checked += 1
+            if value not in FATTURAPA_CODE_LISTS[name]:
+                report(name, value, node.getroottree().getpath(node))
+        elif name == "FormatoTrasmissione" and value is not None:
+            checked += 1
+            if value not in FATTURAPA_TRANSMISSION_CODES:
+                report(name, value, node.getroottree().getpath(node))
+
+    status: StageStatus = (
+        "FAILED" if findings else "PASSED" if checked else "NOT_RUN"
+    )
+    return status, findings
 
 
 def _direct_text(parent: etree._Element | None, name: str) -> str | None:
@@ -247,23 +335,11 @@ def _xrechnung_profile(
         )
         guideline_id = _direct_text(guideline, "ID")
         if guideline_id == XRECHNUNG_EXTENSION_ID:
-            return "extension", "CII"
+            return "extension", detection.document_type
         if guideline_id == XRECHNUNG_CVD_ID:
-            return "cvd", "CII"
+            return "cvd", detection.document_type
         if guideline_id == XRECHNUNG_CIUS_ID:
-            document = next(
-                (
-                    node
-                    for node in root
-                    if isinstance(node.tag, str)
-                    and etree.QName(node).localname == "ExchangedDocument"
-                ),
-                None,
-            )
-            type_code = _direct_text(document, "TypeCode")
-            if type_code == "381":
-                return "cius-credit-note-unverified", "CII"
-            return "cius", "CII"
+            return "cius", detection.document_type
     return None, None
 
 
@@ -280,6 +356,31 @@ class _KsefSchemaResolver(etree.Resolver):
             )
             return self.resolve_filename(str(path), context)
         return None
+
+
+def _ksef_enum_values(type_name: str) -> set[str]:
+    values: set[str] = set()
+    for path in (
+        KSEF_FA3_1_0E_XSD.path,
+        KSEF_FA3_1_0E_XSD.path.parent.parent / "bazowe" / "KodyKrajow_v10-0E.xsd",
+        KSEF_FA3_1_0E_XSD.path.parent.parent / "bazowe" / "ElementarneTypyDanych_v10-0E.xsd",
+    ):
+        if not path.exists():
+            continue
+        try:
+            document = etree.parse(str(path))
+        except (OSError, etree.XMLSyntaxError):
+            continue
+        ns = {"xs": "http://www.w3.org/2001/XMLSchema"}
+        for node in document.xpath(".//xs:simpleType", namespaces=ns):
+            if node.get("name") != type_name:
+                continue
+            values.update(
+                enumeration.get("value")
+                for enumeration in node.xpath(".//xs:enumeration", namespaces=ns)
+                if enumeration.get("value") is not None
+            )
+    return values
 
 
 def _validate_ksef_xsd(
@@ -347,6 +448,113 @@ def _validate_ksef_xsd(
                 source_artifact_version=KSEF_FA3_1_0E_XSD.version,
             )
         ]
+
+
+def _validate_ksef_code_lists(
+    root: etree._Element,
+) -> tuple[StageStatus, list[ValidationFinding]]:
+    field_types = {
+        "KodWaluty": "TKodWaluty",
+        "KodKraju": "TKodKraju",
+        "KodUE": "TKodyKrajowUE",
+        "FormaPlatnosci": "TFormaPlatnosci",
+        "RodzajFaktury": "TRodzajFaktury",
+        "TypKorekty": "TTypKorekty",
+        "GTU": "TGTU",
+        "RodzajTransportu": "TRodzajTransportu",
+        "Rola": "TRolaPodmiotu3",
+        "RolaPU": "TRolaPodmiotuUpowaznionego",
+        "StatusInfoPodatnika": "TStatusInfoPodatnika",
+        "P_12": "TStawkaPodatku",
+    }
+    enum_cache = {
+        type_name: _ksef_enum_values(type_name)
+        for type_name in set(field_types.values())
+    }
+    findings: list[ValidationFinding] = []
+    for node in root.iter():
+        if not isinstance(node.tag, str):
+            continue
+        name = etree.QName(node).localname
+        type_name = field_types.get(name)
+        if type_name is None:
+            continue
+        value = node.text.strip() if node.text and node.text.strip() else None
+        allowed = enum_cache.get(type_name, set())
+        if value is not None and allowed and value not in allowed:
+            findings.append(
+                ValidationFinding(
+                    rule_id=f"KSEF-CODE-{type_name}",
+                    severity="error",
+                    message=f"Value '{value}' is not in the official FA(3) {type_name} code list.",
+                    location=root.getroottree().getpath(node),
+                    source_artifact=KSEF_FA3_1_0E_XSD.name,
+                    source_artifact_version=KSEF_FA3_1_0E_XSD.version,
+                )
+            )
+    return ("FAILED" if findings else "PASSED"), findings
+
+
+def _validate_ksef_business_rules(
+    root: etree._Element,
+) -> tuple[StageStatus, list[ValidationFinding]]:
+    fa = next(
+        (
+            node
+            for node in root.iter()
+            if isinstance(node.tag, str) and etree.QName(node).localname == "Fa"
+        ),
+        None,
+    )
+    if fa is None:
+        return "NOT_APPLICABLE", []
+    document_type = _direct_text(fa, "RodzajFaktury")
+    findings: list[ValidationFinding] = []
+    if document_type in {"KOR", "KOR_ZAL", "KOR_ROZ"}:
+        correction_type = _direct_text(fa, "TypKorekty")
+        corrected = [
+            node
+            for node in fa
+            if isinstance(node.tag, str)
+            and etree.QName(node).localname == "DaneFaKorygowanej"
+        ]
+        if correction_type not in {"1", "2", "3"}:
+            findings.append(
+                ValidationFinding(
+                    rule_id="KSEF-BR-CORRECTION-TYPE",
+                    severity="error",
+                    message="A correction invoice requires TypKorekty with value 1, 2 or 3.",
+                    location=fa.getroottree().getpath(fa),
+                    source_artifact=KSEF_FA3_1_0E_XSD.name,
+                    source_artifact_version=KSEF_FA3_1_0E_XSD.version,
+                )
+            )
+        if not corrected:
+            findings.append(
+                ValidationFinding(
+                    rule_id="KSEF-BR-CORRECTED-INVOICE",
+                    severity="error",
+                    message="A correction invoice requires at least one DaneFaKorygowanej reference.",
+                    location=fa.getroottree().getpath(fa),
+                    source_artifact=KSEF_FA3_1_0E_XSD.name,
+                    source_artifact_version=KSEF_FA3_1_0E_XSD.version,
+                )
+            )
+        for correction in corrected:
+            identifier = _direct_text(correction, "NrFaKorygowanej")
+            ksef_identifier = _direct_text(correction, "NrKSeFFaKorygowanej")
+            if not identifier and not ksef_identifier:
+                findings.append(
+                    ValidationFinding(
+                        rule_id="KSEF-BR-CORRECTED-INVOICE-ID",
+                        severity="error",
+                        message="DaneFaKorygowanej requires NrFaKorygowanej or NrKSeFFaKorygowanej.",
+                        location=correction.getroottree().getpath(correction),
+                        source_artifact=KSEF_FA3_1_0E_XSD.name,
+                        source_artifact_version=KSEF_FA3_1_0E_XSD.version,
+                    )
+                )
+    return ("FAILED" if findings else "PASSED"), findings
 
 
 def _isdoc_signature_present(root: etree._Element) -> bool:
@@ -691,7 +899,13 @@ def _run_xrechnung_schematrons(
     root: etree._Element,
     syntax: str,
     profile: str = "cius",
-) -> tuple[StageStatus, list[ValidationFinding], dict[str, str]]:
+) -> tuple[
+    StageStatus,
+    list[ValidationFinding],
+    StageStatus,
+    list[ValidationFinding],
+    dict[str, str],
+]:
     if syntax == "UBL":
         cen_artifact = XRECHNUNG_EN16931_UBL_XSLT
         xrechnung_artifact = XRECHNUNG_UBL_CIUS_XSLT
@@ -749,7 +963,6 @@ def _run_xrechnung_schematrons(
         "XRechnung 3.0.2",
         xrechnung_overrides,
     )
-    findings = cen_findings + xrechnung_findings
     executed = {}
     if cen_status in {"PASSED", "FAILED"}:
         executed[
@@ -763,13 +976,74 @@ def _run_xrechnung_schematrons(
             if syntax == "UBL"
             else "xrechnung-3.0.2-cii"
         ] = xrechnung_artifact.version
-    if "EXECUTION_ERROR" in {cen_status, xrechnung_status}:
-        return "EXECUTION_ERROR", findings, executed
-    if "UNSUPPORTED" in {cen_status, xrechnung_status}:
-        return "UNSUPPORTED", findings, executed
-    if "FAILED" in {cen_status, xrechnung_status}:
-        return "FAILED", findings, executed
-    return "PASSED", findings, executed
+    return (
+        cen_status,
+        cen_findings,
+        xrechnung_status,
+        xrechnung_findings,
+        executed,
+    )
+
+
+@dataclass(frozen=True)
+class _XRechnungStages:
+    xsd_status: StageStatus
+    en16931_status: StageStatus
+    profile_rules_status: StageStatus
+    profile_status: StageStatus
+    findings: list[ValidationFinding]
+    executed_artifacts: dict[str, str]
+
+
+def _run_xrechnung_profile_stages(
+    root: etree._Element,
+    syntax: str,
+    profile: str,
+    document_type: str,
+) -> _XRechnungStages:
+    if document_type not in {"Invoice", "CreditNote"}:
+        return _XRechnungStages(
+            xsd_status="UNSUPPORTED",
+            en16931_status="UNSUPPORTED",
+            profile_rules_status="UNSUPPORTED",
+            profile_status="UNSUPPORTED",
+            findings=[],
+            executed_artifacts={},
+        )
+
+    (
+        en16931_status,
+        en16931_findings,
+        profile_rules_status,
+        profile_findings,
+        executed_artifacts,
+    ) = _run_xrechnung_schematrons(root, syntax, profile)
+    xsd_status, xsd_findings = _validate_xrechnung_xsd(root, syntax)
+    if xsd_status in {"PASSED", "FAILED"}:
+        if syntax == "UBL":
+            artifact_id = (
+                "xrechnung-ubl-invoice-xsd"
+                if document_type == "Invoice"
+                else "xrechnung-ubl-credit-note-xsd"
+            )
+        else:
+            artifact_id = "xrechnung-cii-d16b-xsd"
+        executed_artifacts[artifact_id] = "3.0.2"
+
+    findings = xsd_findings + en16931_findings + profile_findings
+    profile_status = _combine_stage_statuses(
+        xsd_status,
+        en16931_status,
+        profile_rules_status,
+    )
+    return _XRechnungStages(
+        xsd_status=xsd_status,
+        en16931_status=en16931_status,
+        profile_rules_status=profile_rules_status,
+        profile_status=profile_status,
+        findings=findings,
+        executed_artifacts=executed_artifacts,
+    )
 
 
 def _parse_svrl(
@@ -910,9 +1184,10 @@ def validate_invoice(
         selected_profile = "XRECHNUNG_CIUS"
     elif detection.specification == "EN 16931":
         selected_profile = "EN16931"
+    detection_document_type = getattr(detection, "document_type", None)
     document_type = (
-        "CreditNote"
-        if detection.syntax == "UBL" and b"<CreditNote" in data
+        detection_document_type
+        if detection_document_type in {"Invoice", "CreditNote"}
         else "Invoice"
     )
     selected_release = select_validation_release(
@@ -930,10 +1205,13 @@ def validate_invoice(
         "xrechnung-kosit-config": "2026-08-31",
         "xrechnung-cen-schematron": "1.3.16",
         "xrechnung-schematron": "2.6.0",
-        "facturx": "1.09.2 / ZUGFeRD 2.5.2",
-        "facturx-status": "IDENTIFICATION_ONLY",
+        "facturx-current-release": "Factur-X 1.10.0 / ZUGFeRD 2.6",
+        "facturx-document-release": "UNDETERMINED_FROM_GUIDELINE_ID",
+        "facturx-cii-release": "D25A-1 (current release; not enforced)",
+        "facturx-status": "IDENTIFICATION_ONLY_BLOCKED_LICENSE_REVIEW",
         "peppol-bis-billing-status": "UNSUPPORTED",
-        "fatturapa-xsd": "UNSUPPORTED",
+        "fatturapa-xsd": "1.2.3",
+        "fatturapa-code-lists": FATTURAPA_CODE_LIST_VERSION,
         "ebinterface-6.1-xsd": "UNSUPPORTED",
         "validation-manifest-status": manifest_status,
         "selected-validation-release": (
@@ -964,16 +1242,23 @@ def validate_invoice(
     peppol_document_type: str | None = None
     peppol_block_reason: str | None = None
     xrechnung_status: StageStatus = "NOT_RUN"
+    xrechnung_xsd_status: StageStatus = "NOT_RUN"
+    xrechnung_en16931_status: StageStatus = "NOT_RUN"
+    xrechnung_cius_status: StageStatus = "NOT_RUN"
     xrechnung_extension_status: StageStatus = "NOT_RUN"
     xrechnung_cvd_status: StageStatus = "NOT_RUN"
+    xrechnung_block_reason: str | None = None
     facturx_status: StageStatus = "NOT_RUN"
     facturx_profile: str | None = None
     facturx_validation_status: StageStatus = "NOT_RUN"
     facturx_block_reason: str | None = None
     zugferd_status: StageStatus = "NOT_RUN"
-    pdfa3_status: StageStatus = "NOT_RUN"
+    pdfa3_status: StageStatus = detection.pdfa3_status
     fatturapa_status: StageStatus = "NOT_RUN"
     fatturapa_profile: str | None = None
+    fatturapa_business_rule_status: StageStatus = "NOT_RUN"
+    fatturapa_code_list_status: StageStatus = "NOT_RUN"
+    fatturapa_block_reason: str | None = None
     ebinterface_status: StageStatus = "NOT_RUN"
     ebinterface_version: str | None = None
     isdoc_status: StageStatus = "NOT_RUN"
@@ -1089,6 +1374,20 @@ def validate_invoice(
             g_account_status="NOT_RUN",
         )
 
+    if detection.syntax == "FatturaPA":
+        code_status, fatturapa_code_findings = _validate_fatturapa_code_lists(root)
+        fatturapa_code_list_status = code_status
+        fatturapa_business_rule_status = "UNSUPPORTED"
+        fatturapa_block_reason = (
+            "The official FatturaPA 1.2.3 XSD (technical-spec release 1.4) is "
+            "published, but its redistribution terms are not stated on the "
+            "Agenzia delle Entrate source page. XSD execution is therefore "
+            "blocked. The 1.2.3 XSD code enumerations are checked separately; "
+            "complete FatturaPA/SdI business-rule validation is not implemented. "
+            "This result does not indicate SdI acceptance."
+        )
+        findings_errors.extend(fatturapa_code_findings)
+
     peppol_eligible = _peppol_eligible(root, detection)
     xrechnung_profile, xrechnung_document_type = _xrechnung_profile(root, detection)
     nlcius_profile, nlcius_document_type, nlcius_profile_id = _nlcius_profile(
@@ -1116,16 +1415,22 @@ def validate_invoice(
         profile_status = "UNSUPPORTED"
         peppol_status = "NOT_APPLICABLE"
     elif facturx_identified:
-        facturx_profile = detection.version
+        facturx_profile = detection.profile_resolution.identifiers.get(
+            "profile_family"
+        )
         facturx_status = "UNSUPPORTED"
         facturx_validation_status = "UNSUPPORTED"
         facturx_block_reason = (
-            "Factur-X/ZUGFeRD profile validation is blocked: no official "
-            "redistribution-cleared profile XSD/XSLT release package was "
-            "registered. XML guideline identification remains available."
+            "Profile-specific validation is blocked: the official Factur-X 1.10 / "
+            "ZUGFeRD 2.6 package uses CII D25A-1, but its terms do not establish "
+            "redistribution clearance. The guideline ID does not determine the "
+            "document release; generic CII parsing is not profile validation."
         )
-        zugferd_status = "NOT_APPLICABLE"
-        pdfa3_status = "UNSUPPORTED" if detection.hybrid_pdf else "NOT_APPLICABLE"
+        zugferd_status = (
+            "UNSUPPORTED"
+            if detection.profile and "zugferd.de" in detection.profile
+            else "NOT_APPLICABLE"
+        )
         profile_status = "UNSUPPORTED"
         peppol_status = "NOT_APPLICABLE"
     elif xrechnung_profile == "cius":
@@ -1165,6 +1470,11 @@ def validate_invoice(
         peppol_validation_status = "NOT_APPLICABLE"
 
     if detection.syntax == "UBL":
+        xrechnung_stage_active = xrechnung_profile in {
+            "cius",
+            "extension",
+            "cvd",
+        }
         xsd_status, xsd_findings = _validate_ubl_xsd(root)
         if xsd_status in {"PASSED", "FAILED"}:
             executed_artifacts[
@@ -1178,7 +1488,7 @@ def validate_invoice(
         findings_warnings.extend(
             finding for finding in xsd_findings if finding.severity == "warning"
         )
-        if en16931_validation_applicable:
+        if en16931_validation_applicable and not xrechnung_stage_active:
             en_status, en_findings = _run_xslt(
                 root,
                 EN16931_UBL_XSLT.path,
@@ -1191,8 +1501,8 @@ def validate_invoice(
                     EN16931_UBL_XSLT.version
                 )
         else:
-            en_status = "NOT_APPLICABLE"
-            code_status = "NOT_APPLICABLE"
+            en_status = "NOT_RUN" if xrechnung_stage_active else "NOT_APPLICABLE"
+            code_status = en_status
             en_findings = []
         if detection.country == "Romania" and detection.profile == ROCIUS_ID:
             rocius_status = "UNSUPPORTED"
@@ -1265,81 +1575,51 @@ def validate_invoice(
             )
         if peppol_eligible:
             peppol_status = "UNSUPPORTED"
-        if xrechnung_profile == "cius" and xrechnung_document_type in {
-            "Invoice",
-            "CreditNote",
-        }:
-            (
-                xrechnung_status,
-                xrechnung_findings,
-                xrechnung_executed,
-            ) = _run_xrechnung_schematrons(root, "UBL")
-            executed_artifacts.update(xrechnung_executed)
-            xr_xsd_status, xr_xsd_findings = _validate_xrechnung_xsd(root, "UBL")
-            if xr_xsd_status in {"PASSED", "FAILED"}:
-                executed_artifacts[
-                    "xrechnung-ubl-invoice-xsd"
-                    if xrechnung_document_type == "Invoice"
-                    else "xrechnung-ubl-credit-note-xsd"
-                ] = "3.0.2"
-            if xr_xsd_status == "EXECUTION_ERROR":
-                xrechnung_status = "EXECUTION_ERROR"
-            elif xr_xsd_status == "UNSUPPORTED":
-                xrechnung_status = "UNSUPPORTED"
-            elif xr_xsd_status == "FAILED":
-                xrechnung_status = "FAILED"
-            for finding in xr_xsd_findings:
+        if xrechnung_stage_active:
+            stages = _run_xrechnung_profile_stages(
+                root,
+                "UBL",
+                xrechnung_profile,
+                xrechnung_document_type or "",
+            )
+            xrechnung_xsd_status = stages.xsd_status
+            xrechnung_en16931_status = stages.en16931_status
+            en_status = stages.en16931_status
+            code_status = stages.en16931_status
+            executed_artifacts.update(stages.executed_artifacts)
+            for finding in stages.findings:
                 if finding.severity == "error":
                     findings_errors.append(finding)
-            findings_warnings.extend(
-                finding
-                for finding in xrechnung_findings
-                if finding.severity == "warning"
-            )
-            findings_info.extend(
-                finding for finding in xrechnung_findings if finding.severity == "info"
-            )
-            findings_errors.extend(
-                finding for finding in xrechnung_findings if finding.severity == "error"
-            )
-            profile_status = xrechnung_status
-        elif xrechnung_profile == "extension" and xrechnung_document_type == "Invoice":
-            (
-                xrechnung_extension_status,
-                extension_findings,
-                extension_executed,
-            ) = _run_xrechnung_schematrons(root, "UBL", "extension")
-            executed_artifacts.update(extension_executed)
-            xr_xsd_status, xr_xsd_findings = _validate_xrechnung_xsd(root, "UBL")
-            if xr_xsd_status in {"PASSED", "FAILED"}:
-                executed_artifacts["xrechnung-ubl-invoice-xsd"] = "3.0.2"
-            if xr_xsd_status == "EXECUTION_ERROR":
-                xrechnung_extension_status = "EXECUTION_ERROR"
-            elif xr_xsd_status == "UNSUPPORTED":
-                xrechnung_extension_status = "UNSUPPORTED"
-            elif xr_xsd_status == "FAILED":
-                xrechnung_extension_status = "FAILED"
-            for finding in xr_xsd_findings:
-                if finding.severity == "error":
-                    findings_errors.append(finding)
-            findings_warnings.extend(
-                finding
-                for finding in extension_findings
-                if finding.severity == "warning"
-            )
-            findings_info.extend(
-                finding for finding in extension_findings if finding.severity == "info"
-            )
-            findings_errors.extend(
-                finding for finding in extension_findings if finding.severity == "error"
-            )
-            profile_status = xrechnung_extension_status
-        elif xrechnung_profile == "extension":
-            xrechnung_extension_status = "UNSUPPORTED"
-            profile_status = "UNSUPPORTED"
+                elif finding.severity == "warning":
+                    findings_warnings.append(finding)
+                else:
+                    findings_info.append(finding)
+            if xrechnung_profile == "cius":
+                xrechnung_cius_status = stages.profile_rules_status
+                xrechnung_status = stages.profile_status
+            elif xrechnung_profile == "extension":
+                xrechnung_extension_status = stages.profile_status
+            else:
+                xrechnung_cvd_status = stages.profile_status
+            if xrechnung_document_type not in {"Invoice", "CreditNote"}:
+                xrechnung_block_reason = (
+                    "This XRechnung profile has no verified validation combination "
+                    f"for document type {xrechnung_document_type or 'unknown'}."
+                )
+            elif stages.profile_status == "UNSUPPORTED":
+                xrechnung_block_reason = (
+                    "One or more XRechnung validation stages are blocked; see the "
+                    "stage statuses and artifact_block_reasons for the exact artifact."
+                )
+            profile_status = stages.profile_status
         if peppol_eligible:
             profile_status = peppol_status
     elif detection.syntax == "UN/CEFACT CII":
+        xrechnung_stage_active = xrechnung_profile in {
+            "cius",
+            "extension",
+            "cvd",
+        }
         if facturx_identified:
             xsd_status = "UNSUPPORTED"
             en_status = "UNSUPPORTED"
@@ -1352,7 +1632,7 @@ def validate_invoice(
             findings_errors.extend(
                 finding for finding in xsd_findings if finding.severity == "error"
             )
-            if en16931_validation_applicable:
+            if en16931_validation_applicable and not xrechnung_stage_active:
                 en_status, en_findings = _run_xslt(
                     root,
                     EN16931_CII_XSLT.path,
@@ -1365,8 +1645,8 @@ def validate_invoice(
                         EN16931_CII_XSLT.version
                     )
             else:
-                en_status = "NOT_APPLICABLE"
-                code_status = "NOT_APPLICABLE"
+                en_status = "NOT_RUN" if xrechnung_stage_active else "NOT_APPLICABLE"
+                code_status = en_status
                 en_findings = []
             if nlcius_profile == "nlcius-cii" and nlcius_document_type == "CII":
                 nlcius_status, nlcius_findings = _run_xslt(
@@ -1397,46 +1677,43 @@ def validate_invoice(
                 profile_status = "UNSUPPORTED"
         peppol_status = "NOT_APPLICABLE"
         peppol_validation_status = "NOT_APPLICABLE"
-        if xrechnung_profile == "cius":
-            (
-                xrechnung_status,
-                xrechnung_findings,
-                xrechnung_executed,
-            ) = _run_xrechnung_schematrons(root, "CII")
-            executed_artifacts.update(xrechnung_executed)
-            xr_xsd_status, xr_xsd_findings = _validate_xrechnung_xsd(root, "CII")
-            if xr_xsd_status in {"PASSED", "FAILED"}:
-                executed_artifacts["xrechnung-cii-d16b-xsd"] = "3.0.2"
-            if xr_xsd_status == "EXECUTION_ERROR":
-                xrechnung_status = "EXECUTION_ERROR"
-            elif xr_xsd_status == "UNSUPPORTED":
-                xrechnung_status = "UNSUPPORTED"
-            elif xr_xsd_status == "FAILED":
-                xrechnung_status = "FAILED"
-            for finding in xr_xsd_findings:
+        if xrechnung_stage_active:
+            stages = _run_xrechnung_profile_stages(
+                root,
+                "CII",
+                xrechnung_profile or "cius",
+                xrechnung_document_type or "",
+            )
+            xrechnung_xsd_status = stages.xsd_status
+            xrechnung_en16931_status = stages.en16931_status
+            en_status = stages.en16931_status
+            code_status = stages.en16931_status
+            executed_artifacts.update(stages.executed_artifacts)
+            for finding in stages.findings:
                 if finding.severity == "error":
                     findings_errors.append(finding)
-            findings_warnings.extend(
-                finding
-                for finding in xrechnung_findings
-                if finding.severity == "warning"
-            )
-            findings_info.extend(
-                finding for finding in xrechnung_findings if finding.severity == "info"
-            )
-            findings_errors.extend(
-                finding for finding in xrechnung_findings if finding.severity == "error"
-            )
-            profile_status = xrechnung_status
-        elif xrechnung_profile == "cius-credit-note-unverified":
-            xrechnung_status = "UNSUPPORTED"
-            profile_status = "UNSUPPORTED"
-        elif xrechnung_profile == "extension":
-            xrechnung_extension_status = "UNSUPPORTED"
-            profile_status = "UNSUPPORTED"
-        elif xrechnung_profile == "cvd":
-            xrechnung_cvd_status = "UNSUPPORTED"
-            profile_status = "UNSUPPORTED"
+                elif finding.severity == "warning":
+                    findings_warnings.append(finding)
+                else:
+                    findings_info.append(finding)
+            if xrechnung_profile == "cius":
+                xrechnung_cius_status = stages.profile_rules_status
+                xrechnung_status = stages.profile_status
+            elif xrechnung_profile == "extension":
+                xrechnung_extension_status = stages.profile_status
+            else:
+                xrechnung_cvd_status = stages.profile_status
+            if xrechnung_document_type not in {"Invoice", "CreditNote"}:
+                xrechnung_block_reason = (
+                    "This XRechnung profile has no verified validation combination "
+                    f"for document type {xrechnung_document_type or 'unknown'}."
+                )
+            elif stages.profile_status == "UNSUPPORTED":
+                xrechnung_block_reason = (
+                    "One or more XRechnung validation stages are blocked; see the "
+                    "stage statuses and artifact_block_reasons for the exact artifact."
+                )
+            profile_status = stages.profile_status
         else:
             profile_status = "NOT_APPLICABLE"
     elif detection.syntax == "e-SLOG":
@@ -1498,19 +1775,30 @@ def validate_invoice(
             executed_artifacts["ksef-fa3-1-0e-main"] = KSEF_FA3_1_0E_XSD.version
         ksef_schema_status = ksef_status
         ksef_version = "1-0E"
-        ksef_business_rule_status = "NOT_RUN"
-        ksef_code_list_status = "NOT_RUN"
-        ksef_block_reason = (
-            "Official KSeF XSD validation is available; KSeF business rules "
-            "and code-list validation are not implemented."
-        )
+        ksef_code_list_status, ksef_code_findings = _validate_ksef_code_lists(root)
+        ksef_business_rule_status, ksef_business_findings = _validate_ksef_business_rules(root)
+        ksef_block_reason = None
+        if ksef_status in {"EXECUTION_ERROR", "UNSUPPORTED"}:
+            ksef_business_rule_status = "NOT_RUN"
+            ksef_code_list_status = "NOT_RUN"
+            ksef_block_reason = "KSeF validation stages were blocked by unavailable or unsupported XSD validation."
         xsd_status = ksef_status
         en_status = "NOT_APPLICABLE"
-        code_status = "NOT_APPLICABLE"
+        code_status = ksef_code_list_status
         en_findings = []
         findings_errors.extend(
             finding for finding in ksef_findings if finding.severity == "error"
         )
+        findings_errors.extend(
+            finding for finding in ksef_code_findings if finding.severity == "error"
+        )
+        findings_errors.extend(
+            finding for finding in ksef_business_findings if finding.severity == "error"
+        )
+        if ksef_status == "FAILED" or code_status == "FAILED" or ksef_business_rule_status == "FAILED":
+            ksef_status = "FAILED"
+        elif ksef_status == "PASSED" and code_status == "PASSED" and ksef_business_rule_status in {"PASSED", "NOT_APPLICABLE"}:
+            ksef_status = "PASSED"
         profile_status = ksef_status
         peppol_status = "NOT_APPLICABLE"
     elif detection.syntax == "Facturae XML":
@@ -1531,7 +1819,6 @@ def validate_invoice(
     elif detection.syntax == "FatturaPA":
         xsd_status = "UNSUPPORTED"
         en_status = "NOT_APPLICABLE"
-        code_status = "NOT_APPLICABLE"
         en_findings = []
         fatturapa_status = "UNSUPPORTED"
         fatturapa_profile = detection.profile
@@ -1575,6 +1862,9 @@ def validate_invoice(
         or xsd_status == "EXECUTION_ERROR"
         or peppol_status == "EXECUTION_ERROR"
         or xrechnung_status == "EXECUTION_ERROR"
+        or xrechnung_xsd_status == "EXECUTION_ERROR"
+        or xrechnung_en16931_status == "EXECUTION_ERROR"
+        or xrechnung_cius_status == "EXECUTION_ERROR"
         or xrechnung_extension_status == "EXECUTION_ERROR"
         or xrechnung_cvd_status == "EXECUTION_ERROR"
         or si_ubl_status == "EXECUTION_ERROR"
@@ -1589,8 +1879,15 @@ def validate_invoice(
     elif (
         en_status == "FAILED"
         or xsd_status == "FAILED"
+        or (
+            detection.syntax == "FatturaPA"
+            and fatturapa_code_list_status == "FAILED"
+        )
         or peppol_status == "FAILED"
         or xrechnung_status == "FAILED"
+        or xrechnung_xsd_status == "FAILED"
+        or xrechnung_en16931_status == "FAILED"
+        or xrechnung_cius_status == "FAILED"
         or xrechnung_extension_status == "FAILED"
         or si_ubl_status == "FAILED"
         or nlcius_status == "FAILED"
@@ -1604,6 +1901,9 @@ def validate_invoice(
         and xsd_status in {"PASSED", "UNSUPPORTED"}
         and peppol_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
         and xrechnung_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
+        and xrechnung_xsd_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
+        and xrechnung_en16931_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
+        and xrechnung_cius_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
         and xrechnung_extension_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
         and si_ubl_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
         and nlcius_status in {"PASSED", "NOT_APPLICABLE", "NOT_RUN"}
@@ -1630,8 +1930,12 @@ def validate_invoice(
         peppol_document_type=peppol_document_type,
         peppol_block_reason=peppol_block_reason,
         xrechnung_status=xrechnung_status,
+        xrechnung_xsd_status=xrechnung_xsd_status,
+        xrechnung_en16931_status=xrechnung_en16931_status,
+        xrechnung_cius_status=xrechnung_cius_status,
         xrechnung_extension_status=xrechnung_extension_status,
         xrechnung_cvd_status=xrechnung_cvd_status,
+        xrechnung_block_reason=xrechnung_block_reason,
         facturx_status=facturx_status,
         facturx_profile=facturx_profile,
         facturx_validation_status=facturx_validation_status,
@@ -1640,6 +1944,9 @@ def validate_invoice(
         pdfa3_status=pdfa3_status,
         fatturapa_status=fatturapa_status,
         fatturapa_profile=fatturapa_profile,
+        fatturapa_business_rule_status=fatturapa_business_rule_status,
+        fatturapa_code_list_status=fatturapa_code_list_status,
+        fatturapa_block_reason=fatturapa_block_reason,
         ebinterface_status=ebinterface_status,
         ebinterface_version=ebinterface_version,
         isdoc_status=isdoc_status,
