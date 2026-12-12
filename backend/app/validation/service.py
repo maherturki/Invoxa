@@ -58,24 +58,86 @@ ROCIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:
 FATTURAPA_CODE_LIST_VERSION = "1.2.3"
 FATTURAPA_CODE_LISTS = {
     "TipoDocumento": {
-        "TD01", "TD02", "TD03", "TD04", "TD05", "TD06", "TD16", "TD17",
-        "TD18", "TD19", "TD20", "TD21", "TD22", "TD23", "TD24", "TD25",
-        "TD26", "TD27", "TD28", "TD29",
+        "TD01",
+        "TD02",
+        "TD03",
+        "TD04",
+        "TD05",
+        "TD06",
+        "TD16",
+        "TD17",
+        "TD18",
+        "TD19",
+        "TD20",
+        "TD21",
+        "TD22",
+        "TD23",
+        "TD24",
+        "TD25",
+        "TD26",
+        "TD27",
+        "TD28",
+        "TD29",
     },
     "Natura": {
-        "N1", "N2", "N2.1", "N2.2", "N3", "N3.1", "N3.2", "N3.3",
-        "N3.4", "N3.5", "N3.6", "N4", "N5", "N6", "N6.1", "N6.2",
-        "N6.3", "N6.4", "N6.5", "N6.6", "N6.7", "N6.8", "N6.9", "N7",
+        "N1",
+        "N2",
+        "N2.1",
+        "N2.2",
+        "N3",
+        "N3.1",
+        "N3.2",
+        "N3.3",
+        "N3.4",
+        "N3.5",
+        "N3.6",
+        "N4",
+        "N5",
+        "N6",
+        "N6.1",
+        "N6.2",
+        "N6.3",
+        "N6.4",
+        "N6.5",
+        "N6.6",
+        "N6.7",
+        "N6.8",
+        "N6.9",
+        "N7",
     },
-    "ModalitaPagamento": {
-        f"MP{number:02}" for number in range(1, 24)
-    },
+    "ModalitaPagamento": {f"MP{number:02}" for number in range(1, 24)},
     "CondizioniPagamento": {"TP01", "TP02", "TP03"},
     "TipoRitenuta": {f"RT{number:02}" for number in range(1, 7)},
     "CausalePagamento": {
-        "A", "B", "C", "D", "E", "G", "H", "I", "L", "M", "N", "O",
-        "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "L1",
-        "M1", "M2", "O1", "V1", "ZO",
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "G",
+        "H",
+        "I",
+        "L",
+        "M",
+        "N",
+        "O",
+        "P",
+        "Q",
+        "R",
+        "S",
+        "T",
+        "U",
+        "V",
+        "W",
+        "X",
+        "Y",
+        "Z",
+        "L1",
+        "M1",
+        "M2",
+        "O1",
+        "V1",
+        "ZO",
     },
     "EsigibilitaIVA": {"D", "I", "S"},
     "Ritenuta": {"SI"},
@@ -85,9 +147,7 @@ FATTURAPA_CODE_LISTS = {
 FATTURAPA_TRANSMISSION_CODES = {"FPA12", "FPR12"}
 
 NLCIUS_CIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
-NLCIUS_GACCOUNT_ID = (
-    NLCIUS_CIUS_ID + "#conformant#urn:fdc:nen.nl:gaccount:v1.0"
-)
+NLCIUS_GACCOUNT_ID = NLCIUS_CIUS_ID + "#conformant#urn:fdc:nen.nl:gaccount:v1.0"
 
 
 def _manifest_integrity_status() -> tuple[
@@ -157,6 +217,8 @@ XRECHNUNG_EXTENSION_ID = (
 XRECHNUNG_CVD_ID = (
     XRECHNUNG_CIUS_ID + "#compliant#urn:xeinkauf.de:kosit:xrechnung:cvd_0.9"
 )
+
+
 def secure_xml_root(data: bytes) -> etree._Element:
     parser = etree.XMLParser(
         resolve_entities=False,
@@ -199,8 +261,7 @@ def _validate_fatturapa_code_lists(
         value = node.text
         parent_name = (
             etree.QName(node.getparent()).localname
-            if node.getparent() is not None
-            and isinstance(node.getparent().tag, str)
+            if node.getparent() is not None and isinstance(node.getparent().tag, str)
             else None
         )
         if name == "Tipo" and parent_name != "ScontoMaggiorazione":
@@ -214,9 +275,7 @@ def _validate_fatturapa_code_lists(
             if value not in FATTURAPA_TRANSMISSION_CODES:
                 report(name, value, node.getroottree().getpath(node))
 
-    status: StageStatus = (
-        "FAILED" if findings else "PASSED" if checked else "NOT_RUN"
-    )
+    status: StageStatus = "FAILED" if findings else "PASSED" if checked else "NOT_RUN"
     return status, findings
 
 
@@ -327,10 +386,7 @@ def _xrechnung_profile(
 
 class _KsefSchemaResolver(etree.Resolver):
     def resolve(self, url, pubid, context):
-        if url == (
-            KSEF_STRUCTURES_NAMESPACE
-            + "StrukturyDanych_v10-0E.xsd"
-        ):
+        if url == (KSEF_STRUCTURES_NAMESPACE + "StrukturyDanych_v10-0E.xsd"):
             path = (
                 KSEF_FA3_1_0E_XSD.path.parent.parent
                 / "bazowe"
@@ -345,7 +401,9 @@ def _ksef_enum_values(type_name: str) -> set[str]:
     for path in (
         KSEF_FA3_1_0E_XSD.path,
         KSEF_FA3_1_0E_XSD.path.parent.parent / "bazowe" / "KodyKrajow_v10-0E.xsd",
-        KSEF_FA3_1_0E_XSD.path.parent.parent / "bazowe" / "ElementarneTypyDanych_v10-0E.xsd",
+        KSEF_FA3_1_0E_XSD.path.parent.parent
+        / "bazowe"
+        / "ElementarneTypyDanych_v10-0E.xsd",
     ):
         if not path.exists():
             continue
@@ -522,8 +580,7 @@ def _validate_eslog_business_rules(
             (
                 node
                 for node in parent
-                if isinstance(node.tag, str)
-                and etree.QName(node).localname == name
+                if isinstance(node.tag, str) and etree.QName(node).localname == name
             ),
             None,
         )
@@ -589,8 +646,7 @@ def _validate_eslog_business_rules(
     party_roles = {
         text(direct(group, "S_NAD"), "D_3035")
         for group in invoic
-        if isinstance(group.tag, str)
-        and etree.QName(group).localname == "G_SG2"
+        if isinstance(group.tag, str) and etree.QName(group).localname == "G_SG2"
     }
     for required_role in ("SE", "BY"):
         if required_role not in party_roles:
@@ -671,7 +727,19 @@ def _validate_ksef_code_lists(
         type_name: _ksef_enum_values(type_name)
         for type_name in set(field_types.values())
     }
+    if not any(enum_cache.values()):
+        return "UNSUPPORTED", [
+            ValidationFinding(
+                rule_id="KSEF-CODELIST-ARTIFACT",
+                severity="error",
+                message="Official FA(3) code-list data is unavailable in the runtime artifact set.",
+                location=None,
+                source_artifact=KSEF_FA3_1_0E_XSD.name,
+                source_artifact_version=KSEF_FA3_1_0E_XSD.version,
+            )
+        ]
     findings: list[ValidationFinding] = []
+    checked = 0
     for node in root.iter():
         if not isinstance(node.tag, str):
             continue
@@ -681,17 +749,21 @@ def _validate_ksef_code_lists(
             continue
         value = node.text.strip() if node.text and node.text.strip() else None
         allowed = enum_cache.get(type_name, set())
-        if value is not None and allowed and value not in allowed:
-            findings.append(
-                ValidationFinding(
-                    rule_id=f"KSEF-CODE-{type_name}",
-                    severity="error",
-                    message=f"Value '{value}' is not in the official FA(3) {type_name} code list.",
-                    location=root.getroottree().getpath(node),
-                    source_artifact=KSEF_FA3_1_0E_XSD.name,
-                    source_artifact_version=KSEF_FA3_1_0E_XSD.version,
+        if value is not None and allowed:
+            checked += 1
+            if value not in allowed:
+                findings.append(
+                    ValidationFinding(
+                        rule_id=f"KSEF-CODE-{type_name}",
+                        severity="error",
+                        message=f"Value '{value}' is not in the official FA(3) {type_name} code list.",
+                        location=root.getroottree().getpath(node),
+                        source_artifact=KSEF_FA3_1_0E_XSD.name,
+                        source_artifact_version=KSEF_FA3_1_0E_XSD.version,
+                    )
                 )
-            )
+    if checked == 0:
+        return "NOT_RUN", findings
     return ("FAILED" if findings else "PASSED"), findings
 
 
@@ -767,9 +839,7 @@ def _validate_isdoc_xsd(
     signed = _isdoc_signature_present(root)
     artifact = ISDOC_INVOICE_DSIG_602_XSD if signed else ISDOC_INVOICE_602_XSD
     artifact_id = (
-        "isdoc-invoice-dsig-6.0.2-xsd"
-        if signed
-        else "isdoc-invoice-6.0.2-xsd"
+        "isdoc-invoice-dsig-6.0.2-xsd" if signed else "isdoc-invoice-6.0.2-xsd"
     )
     access = inspect_artifact(
         artifact_id,
@@ -779,7 +849,9 @@ def _validate_isdoc_xsd(
     )
     if not access.available:
         return _artifact_failure_status(access), [
-            _artifact_failure_finding(access, artifact.name, artifact.version, "ISDOC XSD")
+            _artifact_failure_finding(
+                access, artifact.name, artifact.version, "ISDOC XSD"
+            )
         ]
     try:
         parser = etree.XMLParser(
@@ -841,9 +913,7 @@ def _validate_ubl_xsd(
     )
     if not access.available:
         return _artifact_failure_status(access), [
-            _artifact_failure_finding(
-                access, "OASIS UBL 2.1", "2.1", "UBL 2.1 XSD"
-            )
+            _artifact_failure_finding(access, "OASIS UBL 2.1", "2.1", "UBL 2.1 XSD")
         ]
 
     try:
@@ -978,9 +1048,7 @@ def _validate_xrechnung_xsd(
     )
     if not access.available:
         return _artifact_failure_status(access), [
-            _artifact_failure_finding(
-                access, source_artifact, "3.0.2", "XRechnung XSD"
-            )
+            _artifact_failure_finding(access, source_artifact, "3.0.2", "XRechnung XSD")
         ]
 
     try:
@@ -1172,9 +1240,7 @@ def _run_xrechnung_schematrons(
         ] = cen_artifact.version
     if xrechnung_status in {"PASSED", "FAILED"}:
         executed[
-            "xrechnung-3.0.2-ubl"
-            if syntax == "UBL"
-            else "xrechnung-3.0.2-cii"
+            "xrechnung-3.0.2-ubl" if syntax == "UBL" else "xrechnung-3.0.2-cii"
         ] = xrechnung_artifact.version
     return (
         cen_status,
@@ -1629,9 +1695,7 @@ def validate_invoice(
         profile_status = "UNSUPPORTED"
         peppol_status = "NOT_APPLICABLE"
     elif facturx_identified:
-        facturx_profile = detection.profile_resolution.identifiers.get(
-            "profile_family"
-        )
+        facturx_profile = detection.profile_resolution.identifiers.get("profile_family")
         facturx_status = "UNSUPPORTED"
         facturx_validation_status = "UNSUPPORTED"
         facturx_block_reason = (
@@ -1721,9 +1785,7 @@ def validate_invoice(
             )
             code_status = en_status
             if en_status in {"PASSED", "FAILED"}:
-                executed_artifacts["en16931-ubl-1.3.17"] = (
-                    EN16931_UBL_XSLT.version
-                )
+                executed_artifacts["en16931-ubl-1.3.17"] = EN16931_UBL_XSLT.version
         else:
             en_status = "NOT_RUN" if xrechnung_stage_active else "NOT_APPLICABLE"
             code_status = en_status
@@ -1878,9 +1940,7 @@ def validate_invoice(
                 )
                 code_status = en_status
                 if en_status in {"PASSED", "FAILED"}:
-                    executed_artifacts["en16931-cii-1.3.17"] = (
-                        EN16931_CII_XSLT.version
-                    )
+                    executed_artifacts["en16931-cii-1.3.17"] = EN16931_CII_XSLT.version
             else:
                 en_status = "NOT_RUN" if xrechnung_stage_active else "NOT_APPLICABLE"
                 code_status = en_status
@@ -1972,9 +2032,7 @@ def validate_invoice(
         eslog_business_rule_status, eslog_business_findings = (
             _validate_eslog_business_rules(root)
         )
-        eslog_code_list_status, eslog_code_findings = _validate_eslog_code_lists(
-            root
-        )
+        eslog_code_list_status, eslog_code_findings = _validate_eslog_code_lists(root)
         eslog_signature_status = "NOT_RUN"
         eslog_status = _combine_stage_statuses(
             eslog_xsd_status,
@@ -1993,9 +2051,7 @@ def validate_invoice(
         profile_status = eslog_status
         peppol_status = "NOT_APPLICABLE"
         for finding in (
-            eslog_xsd_findings
-            + eslog_business_findings
-            + eslog_code_findings
+            eslog_xsd_findings + eslog_business_findings + eslog_code_findings
         ):
             if finding.severity == "error":
                 findings_errors.append(finding)
@@ -2031,9 +2087,7 @@ def validate_invoice(
                 else "isdoc-invoice-6.0.2-xsd"
             ] = "6.0.2"
         findings_errors.extend(
-            finding
-            for finding in isdoc_xsd_findings
-            if finding.severity == "error"
+            finding for finding in isdoc_xsd_findings if finding.severity == "error"
         )
         isdoc_status = "FAILED" if xsd_status == "FAILED" else xsd_status
         en_status = "NOT_APPLICABLE"
@@ -2048,7 +2102,9 @@ def validate_invoice(
         ksef_schema_status = ksef_status
         ksef_version = "1-0E"
         ksef_code_list_status, ksef_code_findings = _validate_ksef_code_lists(root)
-        ksef_business_rule_status, ksef_business_findings = _validate_ksef_business_rules(root)
+        ksef_business_rule_status, ksef_business_findings = (
+            _validate_ksef_business_rules(root)
+        )
         ksef_block_reason = None
         if ksef_status in {"EXECUTION_ERROR", "UNSUPPORTED"}:
             ksef_business_rule_status = "NOT_RUN"
@@ -2067,9 +2123,17 @@ def validate_invoice(
         findings_errors.extend(
             finding for finding in ksef_business_findings if finding.severity == "error"
         )
-        if ksef_status == "FAILED" or code_status == "FAILED" or ksef_business_rule_status == "FAILED":
+        if (
+            ksef_status == "FAILED"
+            or code_status == "FAILED"
+            or ksef_business_rule_status == "FAILED"
+        ):
             ksef_status = "FAILED"
-        elif ksef_status == "PASSED" and code_status == "PASSED" and ksef_business_rule_status in {"PASSED", "NOT_APPLICABLE"}:
+        elif (
+            ksef_status == "PASSED"
+            and code_status == "PASSED"
+            and ksef_business_rule_status in {"PASSED", "NOT_APPLICABLE"}
+        ):
             ksef_status = "PASSED"
         profile_status = ksef_status
         peppol_status = "NOT_APPLICABLE"
@@ -2160,10 +2224,7 @@ def validate_invoice(
     elif (
         en_status == "FAILED"
         or xsd_status == "FAILED"
-        or (
-            detection.syntax == "FatturaPA"
-            and fatturapa_code_list_status == "FAILED"
-        )
+        or (detection.syntax == "FatturaPA" and fatturapa_code_list_status == "FAILED")
         or peppol_status == "FAILED"
         or xrechnung_status == "FAILED"
         or xrechnung_xsd_status == "FAILED"

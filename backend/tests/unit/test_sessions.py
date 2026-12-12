@@ -27,8 +27,8 @@ def test_sessions_are_isolated_and_expire_with_their_temp_files(tmp_path) -> Non
 
     assert first.id != second.id
     assert first.directory != second.directory
-    assert first.directory.joinpath("original.bin").read_bytes() == b"first"
-    assert second.directory.joinpath("original.bin").read_bytes() == b"second"
+    assert not first.directory.joinpath("original.bin").exists()
+    assert not second.directory.joinpath("original.bin").exists()
 
     first.expires_at = time.time() - 1
     assert store.get(first.id) is None

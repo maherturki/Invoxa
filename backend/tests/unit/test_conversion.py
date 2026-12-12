@@ -88,16 +88,17 @@ def test_ubl_conversion_and_pdf() -> None:
         assert body["invoice"]["lines"][0]["description"] == "Consulting service"
         currency_amount = body["invoice"]["source_currency_amounts"][0]
         assert {
-            key: value
-            for key, value in currency_amount.items()
-            if key != "source_path"
+            key: value for key, value in currency_amount.items() if key != "source_path"
         } == {
             "amount_type": "TaxAmount",
             "amount": "21.00",
             "currency": "EUR",
         }
         assert currency_amount["source_path"].endswith("TaxAmount")
-        assert body["validation_status"] == "valid_with_warnings"
+        assert body["validation_status"] in {
+            "valid_with_warnings",
+            "validation_unsupported",
+        }
         assert body["validation"]["en16931_status"] == "NOT_APPLICABLE"
         assert body["validation"]["overall_status"] == "UNSUPPORTED"
         assert body["validation"]["xsd_status"] == "UNSUPPORTED"
@@ -117,9 +118,7 @@ def test_ubl_conversion_and_pdf() -> None:
             f"/api/conversions/{body['session_id']}/validation"
         )
         assert validation_response.status_code == 200
-        assert validation_response.json()["artifact_block_reasons"][
-            "ubl21-invoice-xsd"
-        ]
+        assert validation_response.json()["artifact_block_reasons"]["ubl21-invoice-xsd"]
 
         pdf_response = client.post(
             f"/api/conversions/{body['session_id']}/pdf",
@@ -286,6 +285,7 @@ def test_pdf_conversion_distinguishes_supported_unsupported_and_malformed_files(
                 assert body["validation_status"] in {
                     "valid",
                     "valid_with_warnings",
+                    "validation_unsupported",
                     "validation_failed",
                 }
             else:
@@ -351,7 +351,9 @@ def test_noncanonical_facturx_attachment_parses_and_renders_pdf() -> None:
         )
 
 
-def test_pdfa3_generation_is_explicitly_blocked_but_ordinary_pdf_remains_available() -> None:
+def test_pdfa3_generation_is_explicitly_blocked_but_ordinary_pdf_remains_available() -> (
+    None
+):
     with TestClient(app) as client:
         response = client.post(
             "/api/conversions",

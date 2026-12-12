@@ -17,7 +17,6 @@ class ConversionSession:
     created_at: float
     expires_at: float
     filename: str
-    original_data: bytes
     invoice: InvoiceModel
     detection: DetectionResult
     validation_status: str
@@ -54,14 +53,12 @@ class SessionStore:
             created_at=now,
             expires_at=now + self.ttl_seconds,
             filename=filename,
-            original_data=original_data,
             invoice=invoice,
             detection=detection,
             validation_status=validation_status,
             findings=findings,
             validation=validation,
         )
-        (directory / "original.bin").write_bytes(original_data)
         with self.lock:
             self.sessions[session_id] = session
         return session
@@ -72,7 +69,10 @@ class SessionStore:
             session = self.sessions.get(session_id)
             if session and session.expires_at <= now:
                 self.sessions.pop(session_id, None)
-                shutil.rmtree(session.directory, ignore_errors=True)
+                try:
+                    shutil.rmtree(session.directory)
+                except (FileNotFoundError, OSError):
+                    pass
                 return None
             return session
 
@@ -81,7 +81,10 @@ class SessionStore:
             session = self.sessions.pop(session_id, None)
         if not session:
             return False
-        shutil.rmtree(session.directory, ignore_errors=True)
+        try:
+            shutil.rmtree(session.directory)
+        except (FileNotFoundError, OSError):
+            pass
         return True
 
     def cleanup_expired(self) -> int:
@@ -93,7 +96,10 @@ class SessionStore:
                     expired.append(session_id)
             for session_id in expired:
                 session = self.sessions.pop(session_id)
-                shutil.rmtree(session.directory, ignore_errors=True)
+                try:
+                    shutil.rmtree(session.directory)
+                except (FileNotFoundError, OSError):
+                    pass
         return len(expired)
 
     def cleanup_orphans(self) -> int:
@@ -107,6 +113,9 @@ class SessionStore:
             except FileNotFoundError:
                 continue
             if expired:
-                shutil.rmtree(directory, ignore_errors=True)
-                removed += 1
+                try:
+                    shutil.rmtree(directory)
+                    removed += 1
+                except (FileNotFoundError, OSError):
+                    continue
         return removed

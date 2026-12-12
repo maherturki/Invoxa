@@ -234,9 +234,7 @@ class InvoiceModel(BaseModel):
     notes: list[str] = Field(default_factory=list)
     references: list[str] = Field(default_factory=list)
     document_references: list[DocumentReference] = Field(default_factory=list)
-    preceding_invoice_references: list[DocumentReference] = Field(
-        default_factory=list
-    )
+    preceding_invoice_references: list[DocumentReference] = Field(default_factory=list)
     source_currency_amounts: list[CurrencyAmount] = Field(default_factory=list)
     supporting_documents: list[SupportingDocument] = Field(default_factory=list)
     unmapped_fields: list[UnmappedField] = Field(default_factory=list)
@@ -245,6 +243,7 @@ class InvoiceModel(BaseModel):
 ValidationStatus = Literal[
     "valid",
     "valid_with_warnings",
+    "validation_unsupported",
     "validation_failed",
     "unsupported_format",
     "parsing_failed",

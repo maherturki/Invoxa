@@ -133,6 +133,8 @@ async def create_conversion(file: UploadFile = File(...)):  # noqa: B008
 
         if validation.overall_status == "FAILED":
             outcome_status = "validation_failed"
+        elif validation.overall_status in {"UNSUPPORTED", "EXECUTION_ERROR"}:
+            outcome_status = "validation_unsupported"
         else:
             outcome_status = "valid_with_warnings"
         findings = [
