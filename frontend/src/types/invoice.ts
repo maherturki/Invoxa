@@ -194,6 +194,7 @@ export interface InvoicePreviewData {
 export type ValidationStatus =
   | "valid"
   | "valid_with_warnings"
+  | "validation_unsupported"
   | "validation_failed"
   | "unsupported_format"
   | "parsing_failed";

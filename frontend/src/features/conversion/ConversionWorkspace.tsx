@@ -27,7 +27,7 @@ export function ConversionWorkspace() {
   const uploadT = useTranslations("upload");
   const [file, setFile] = useState<File | null>(null);
   const [stage, setStage] = useState<Stage>("initial");
-  const [progress, setProgress] = useState<number | null>(null);
+  const progress: number | null = null;
   const [result, setResult] = useState<ConversionResult | null>(null);
   const [pdfLanguage, setPdfLanguage] = useState<PdfLanguage>("en");
   const [pdfResult, setPdfResult] = useState<PdfResult | null>(null);
@@ -35,7 +35,6 @@ export function ConversionWorkspace() {
   const [downloaded, setDownloaded] = useState(false);
   const [error, setError] = useState("");
   const controllerRef = useRef<AbortController | null>(null);
-  const progressRef = useRef<number | null>(null);
   const processingTimerRef = useRef<number | null>(null);
   const sessionIdRef = useRef<string | null>(null);
 
@@ -57,16 +56,6 @@ export function ConversionWorkspace() {
     [],
   );
 
-  useEffect(() => {
-    if (stage !== "processing") return;
-    progressRef.current = 12;
-    const timer = window.setInterval(() => {
-      progressRef.current = Math.min((progressRef.current || 12) + 14, 86);
-      setProgress(progressRef.current);
-    }, 260);
-    return () => window.clearInterval(timer);
-  }, [stage]);
-
   async function convert() {
     if (!file) return;
     clearProcessingTimer();
@@ -75,7 +64,6 @@ export function ConversionWorkspace() {
     setPdfResult(null);
     setDownloaded(false);
     setStage("uploading");
-    setProgress(8);
     const controller = new AbortController();
     controllerRef.current = controller;
     processingTimerRef.current = window.setTimeout(() => {
@@ -104,7 +92,6 @@ export function ConversionWorkspace() {
         return;
       }
       sessionIdRef.current = next.sessionId;
-      setProgress(100);
       setResult(next);
       setStage("result");
     } catch (caught) {
@@ -129,7 +116,6 @@ export function ConversionWorkspace() {
       setStage("initial");
     } finally {
       clearProcessingTimer();
-      setProgress(null);
     }
   }
 
@@ -137,7 +123,6 @@ export function ConversionWorkspace() {
     controllerRef.current?.abort();
     clearProcessingTimer();
     setStage("initial");
-    setProgress(null);
   }
 
   function resetConversion() {
@@ -279,9 +264,7 @@ export function ConversionWorkspace() {
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <StatusBadge
                 tone={
-                  result.detection.successfullyParsed
-                    ? "success"
-                    : "warning"
+                  result.detection.successfullyParsed ? "neutral" : "warning"
                 }
               >
                 {capabilityLabel}
