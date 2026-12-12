@@ -21,6 +21,7 @@ from app.normalization.invoice_model import (
     Party,
     Payment,
     UnmappedField,
+    Withholding,
 )
 from app.rendering.pdf_generator import (
     LABELS,
@@ -121,6 +122,51 @@ def test_template_labels_correction_and_renders_preceding_invoice_reference() ->
     assert "INV-CORRECTED" in html
     assert "Preceding invoice: INV-ORIGINAL" in html
     assert "must stay out of PDF" not in html
+
+
+def test_fatturapa_credit_note_renders_title_and_linked_invoice_reference() -> None:
+    source = read_fixture(
+        "official/fatturapa/IT01234567890_FPA01.xml",
+        require_official=True,
+    ).replace(
+        b"<TipoDocumento>TD01</TipoDocumento>",
+        b"<TipoDocumento>TD04</TipoDocumento>",
+    ).replace(
+        b"<DatiTrasporto>",
+        b"<DatiFattureCollegate><IdDocumento>INV-ORIGINAL</IdDocumento>"
+        b"<Data>2016-12-01</Data></DatiFattureCollegate><DatiTrasporto>",
+    )
+    invoice = parse_fatturapa(parse_xml_secure(source))
+    html = render_invoice_html(invoice, language="it")
+
+    assert invoice.document_type == "credit_note"
+    assert invoice.document_title == "Credit note"
+    assert "<h1>Nota di credito</h1>" in html
+    assert "Fattura precedente: INV-ORIGINAL" in html
+
+
+def test_withholding_and_fatturapa_payment_codes_render_without_reinterpretation() -> None:
+    html = render_invoice_html(
+        InvoiceModel(
+            currency="EUR",
+            payment=Payment(method_code="MP05", amount=Decimal("10.00")),
+            withholdings=[
+                Withholding(
+                    type_code="RT01",
+                    amount=Decimal("2.00"),
+                    rate=Decimal("20.00"),
+                    payment_reason_code="A",
+                )
+            ],
+        )
+    )
+
+    assert "Payment method: MP05" in html
+    assert "Payment amount: 10.00 EUR" in html
+    assert "Withholding type" in html
+    assert "RT01" in html
+    assert "Payment reason code" in html
+    assert ">A</td>" in html
 
 
 def test_template_labels_unknown_document_type_explicitly() -> None:

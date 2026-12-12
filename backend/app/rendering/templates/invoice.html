@@ -142,6 +142,15 @@
     </table>
     {% endif %}
 
+    {% if invoice.withholdings %}
+    <h2>{{ labels.withholdings }}</h2>
+    <table><thead><tr><th>{{ labels.withholdingType }}</th><th class="num">{{ labels.withholdingRate }}</th><th class="num">{{ labels.taxAmount }}</th><th>{{ labels.paymentReason }}</th></tr></thead>
+      <tbody>{% for withholding in invoice.withholdings %}
+      <tr><td>{{ withholding.type_code }}</td><td class="num">{{ withholding.rate|amount }}{% if withholding.rate is not none %}%{% endif %}</td><td class="num">{{ withholding.amount|money(invoice.currency) }}</td><td>{{ withholding.payment_reason_code }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% endif %}
+
     <table class="totals"><tbody>
       {% if invoice.totals.net_amount is not none %}<tr><td>{{ labels.net }}</td><td class="num">{{ invoice.totals.net_amount|money(invoice.currency) }}</td></tr>{% endif %}
       {% if invoice.totals.tax_amount is not none %}<tr><td>{{ labels.taxAmount }}</td><td class="num">{{ invoice.totals.tax_amount|money(invoice.currency) }}</td></tr>{% endif %}
@@ -149,15 +158,18 @@
       {% if invoice.totals.amount_due is not none %}<tr><td>{{ labels.dueAmount }}</td><td class="num">{{ invoice.totals.amount_due|money(invoice.currency) }}</td></tr>{% endif %}
     </tbody></table>
 
-    {% if invoice.payments or invoice.payment.iban or invoice.payment.bic or invoice.payment.reference or invoice.payment.terms %}
+    {% if invoice.payments or invoice.payment.iban or invoice.payment.bic or invoice.payment.reference or invoice.payment.terms or invoice.payment.method_code or invoice.payment.amount is not none %}
     <h2>{{ labels.payment }}</h2>
     {% set payment_details = invoice.payments if invoice.payments else [invoice.payment] %}
     {% for payment in payment_details %}
-      {% if payment.iban or payment.bic or payment.reference or payment.terms %}
+      {% if payment.iban or payment.bic or payment.reference or payment.terms or payment.method_code or payment.amount is not none or payment.due_date %}
       <div class="panel breakable">
         {% if payment.iban %}<p>{{ labels.iban }}: {{ payment.iban }}</p>{% endif %}
         {% if payment.bic %}<p>{{ labels.bic }}: {{ payment.bic }}</p>{% endif %}
         {% if payment.reference %}<p>{{ labels.paymentReference }}: {{ payment.reference }}</p>{% endif %}
+        {% if payment.method_code %}<p>{{ labels.paymentMethod }}: {{ payment.method_code }}</p>{% endif %}
+        {% if payment.amount is not none %}<p>{{ labels.paymentAmount }}: {{ payment.amount|money(invoice.currency) }}</p>{% endif %}
+        {% if payment.due_date %}<p>{{ labels.due }}: {{ payment.due_date }}</p>{% endif %}
         {% if payment.terms %}<p>{{ labels.paymentTerms }}: {{ payment.terms }}</p>{% endif %}
       </div>
       {% endif %}

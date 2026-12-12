@@ -4,12 +4,16 @@
 
 1. **Italy — FatturaPA 1.2**
    - Existing parser and PDF coverage are already implemented.
-   - Official XSD releases 1.2.3 and 1.2.4 are published by the Agenzia
-     delle Entrate.
-   - FPA12 and FPR12 are the relevant document profiles.
+   - As of 2026-12-12, technical-spec release 1.4 / XSD 1.2.3 applies
+     through 2027-01-10. Release 1.5 / XSD 1.2.4 is published for use from
+     2027-01-11.
+   - FPA12 means invoice to public administration; FPR12 means invoice to
+     private recipients. They are `versione` transmission-format values, not
+     separate XML namespaces; both use the v1.2 namespace.
    - The source page does not establish a clear redistribution license for the
-     XSD package, so national XSD execution remains unsupported until terms are
-     verified.
+     XSD package. Code-list checks cover verified enumerations from XSD 1.2.3,
+     but XSD execution and complete FatturaPA/SdI business-rule validation
+     remain unsupported pending terms and an executable rule package.
 
 2. **Austria — ebInterface 6.1**
    - Existing parser and PDF coverage are already implemented.

@@ -45,6 +45,25 @@
   ],
   "blocked_releases": [
     {
+      "id": "fatturapa-1.2.3-xsd",
+      "standard": "Italy FatturaPA",
+      "specification_release": "1.4 / XSD 1.2.3",
+      "source_tag": "2025-04-01 through 2027-01-10",
+      "source_commit": null,
+      "status": "LICENSE_REVIEW_REQUIRED",
+      "license_status": "LICENSE_REVIEW_REQUIRED",
+      "commercial_use_status": "UNKNOWN",
+      "redistribution_status": "LICENSE_REVIEW_REQUIRED",
+      "block_reason": "The Agenzia delle Entrate publishes the 1.2.3 XSD but the official release page does not state redistribution terms. XSD execution is blocked pending license clarification; code-list checks are limited to verified XSD enumerations.",
+      "verification_date": "2026-12-12",
+      "namespace": "http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2",
+      "ordinary_invoice_xsds": [
+        "https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Schema_VFPA12_V1.2.3.xsd",
+        "https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Schema_VFPR12_v1.2.3.xsd"
+      ],
+      "upcoming_release": "1.5 / XSD 1.2.4, effective 2027-01-11"
+    },
+    {
       "id": "rocius-1.0.1",
       "standard": "Romania RO_CIUS/e-Factura",
       "specification_release": "1.0.1",

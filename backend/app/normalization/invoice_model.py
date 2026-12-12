@@ -191,9 +191,7 @@ class Payment(BaseModel):
     method_code: str | None = None
     condition_code: str | None = None
     amount: Decimal | None = None
-    payment_date: str | None = None
     due_date: str | None = None
-    method_code: str | None = None
     paid: str | None = None
     paid_date: str | None = None
     bank_name: str | None = None

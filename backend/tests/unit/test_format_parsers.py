@@ -3,6 +3,7 @@ from io import BytesIO
 
 import pytest
 from conftest import read_fixture
+from lxml import etree
 from pypdf import PdfWriter
 from pypdf.generic import ArrayObject, NameObject
 
@@ -196,6 +197,76 @@ def test_fatturapa_parser_preserves_party_line_and_extra_values() -> None:
     assert any(
         "Original custom value" in field.value for field in invoice.unmapped_fields
     )
+
+
+@pytest.mark.normalized_model
+def test_fatturapa_maps_tax_payments_withholding_and_preserves_unknown_fields() -> None:
+    source = FATTURAPA_INVOICE.replace(
+        b"<Numero>IT-001</Numero>",
+        b"<Numero>IT-001</Numero>"
+        b"<DatiRitenuta><TipoRitenuta>RT01</TipoRitenuta>"
+        b"<ImportoRitenuta>2.00</ImportoRitenuta>"
+        b"<AliquotaRitenuta>20.00</AliquotaRitenuta>"
+        b"<CausalePagamento>A</CausalePagamento></DatiRitenuta>"
+        b"<CampoSconosciuto>Valore originale</CampoSconosciuto>",
+    ).replace(
+        b"</DatiBeniServizi>",
+        b"<DettaglioLinee><NumeroLinea>2</NumeroLinea><Descrizione>Second line</Descrizione>"
+        b"<Quantita>1.000</Quantita><PrezzoUnitario>5.00</PrezzoUnitario>"
+        b"<PrezzoTotale>5.00</PrezzoTotale><AliquotaIVA>10.00</AliquotaIVA>"
+        b"<ScontoMaggiorazione><Tipo>MG</Tipo><Percentuale>5.00</Percentuale>"
+        b"<Importo>0.25</Importo></ScontoMaggiorazione></DettaglioLinee>"
+        b"<DatiRiepilogo><AliquotaIVA>10.00</AliquotaIVA>"
+        b"<ImponibileImporto>5.00</ImponibileImporto><Imposta>0.50</Imposta>"
+        b"</DatiRiepilogo><DatiRiepilogo><Natura>N2.2</Natura><AliquotaIVA>0.00</AliquotaIVA>"
+        b"<ImponibileImporto>3.00</ImponibileImporto><Imposta>0.00</Imposta>"
+        b"</DatiRiepilogo></DatiBeniServizi>",
+    ).replace(
+        b"<DataScadenzaPagamento>2027-01-08</DataScadenzaPagamento>",
+        b"<DataScadenzaPagamento>2027-01-08</DataScadenzaPagamento>"
+        b"<ImportoPagamento>29.6160</ImportoPagamento>",
+    ).replace(
+        b"</DatiGenerali>",
+        b"<DatiFattureCollegate><IdDocumento>INV-ORIGINAL</IdDocumento>"
+        b"<Data>2026-01-01</Data></DatiFattureCollegate></DatiGenerali>",
+    )
+    invoice = parse_fatturapa(parse_xml_secure(source))
+
+    assert len(invoice.taxes) == 3
+    assert [tax.tax_rate for tax in invoice.taxes] == [
+        Decimal("20.00"),
+        Decimal("10.00"),
+        Decimal("0.00"),
+    ]
+    assert invoice.taxes[2].category == "N2.2"
+    assert invoice.totals.net_amount == Decimal("32.6800")
+    assert invoice.totals.tax_amount == Decimal("5.4360")
+    assert invoice.payments[0].method_code == "MP05"
+    assert invoice.payments[0].condition_code == "TP02"
+    assert invoice.payments[0].amount == Decimal("29.6160")
+    assert invoice.withholdings[0].type_code == "RT01"
+    assert invoice.withholdings[0].rate == Decimal("20.00")
+    assert invoice.withholdings[0].payment_reason_code == "A"
+    assert invoice.preceding_invoice_references[0].identifier == "INV-ORIGINAL"
+    assert any("Valore originale" in field.value for field in invoice.unmapped_fields)
+    assert invoice.adjustments[-1].kind == "charge"
+    assert invoice.adjustments[-1].percentage == Decimal("5.00")
+
+
+@pytest.mark.detection
+def test_fatturapa_fpa12_and_fpr12_are_distinct_values_in_one_namespace() -> None:
+    namespace = "http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2"
+    for filename, expected_profile in (
+        ("IT01234567890_FPA01.xml", "FPA12"),
+        ("IT01234567890_FPR01.xml", "FPR12"),
+    ):
+        detection, xml = detect_invoice(
+            read_fixture(f"official/fatturapa/{filename}", require_official=True)
+        )
+        root = parse_xml_secure(xml)
+
+        assert detection.profile == expected_profile
+        assert etree.QName(root).namespace == namespace
 
 
 @pytest.mark.normalized_model
@@ -705,6 +776,7 @@ def test_fatturapa_credit_note_preserves_code_and_linked_invoice() -> None:
     invoice = parse_fatturapa(parse_xml_secure(source))
 
     assert invoice.document_type == "credit_note"
+    assert invoice.document_title == "Credit note"
     assert invoice.source_document_type_code == "TD04"
     assert invoice.preceding_invoice_references[0].identifier == "INV-IT-ORIGINAL"
     assert invoice.preceding_invoice_references[0].issue_date == "2026-01-01"
@@ -715,7 +787,17 @@ def test_fatturapa_credit_note_preserves_code_and_linked_invoice() -> None:
     [
         ("TD02", "advance"),
         ("TD05", "debit_note"),
+        ("TD16", "invoice"),
+        ("TD17", "self_billed"),
+        ("TD19", "self_billed"),
         ("TD20", "self_billed"),
+        ("TD22", "other"),
+        ("TD23", "other"),
+        ("TD24", "invoice"),
+        ("TD27", "invoice"),
+        ("TD28", "invoice"),
+        ("TD29", "other"),
+        ("TD07", "unknown"),
         ("TD99", "unknown"),
     ],
 )

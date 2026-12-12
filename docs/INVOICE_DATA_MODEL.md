@@ -2,8 +2,10 @@
 
 The backend exposes a source-preserving normalized model. Monetary values are
 represented by Python `Decimal`; parsers do not recalculate totals or infer a
-credit note from negative amounts. Original XML codes, dates and identifier
-strings remain available alongside normalized semantics.
+credit note from negative amounts. FatturaPA tax bases and tax amounts are
+summed only from its supplied `DatiRiepilogo` entries; they are not recomputed
+from line items. Original XML codes, dates and identifier strings remain
+available alongside normalized semantics.
 
 ## Document identity
 
@@ -39,8 +41,17 @@ not automatically printed in generated PDFs.
 
 - UBL and CII document-type codes use UN/EDIFACT 1001 mappings where handled;
   UBL `CreditNote` is identified directly from its root element.
-- FatturaPA preserves `TipoDocumento`, maps identified credit/debit and
-  self-billing document types, and retains linked-invoice references.
+- FatturaPA preserves `TipoDocumento`, maps official ordinary, advance,
+  credit/debit, self-billing and other codes, and retains linked-invoice
+  references. It maps line adjustments, VAT summaries, payment method and
+  condition codes, payment amounts and due dates, and withholding entries. For
+  a batch with multiple `FatturaElettronicaBody` elements, only the first
+  document is normalized; additional bodies are preserved as unmapped XML
+  rather than merged into that invoice.
+- FatturaPA validation reports XML syntax, the limited verified 1.2.3 XSD
+  enumeration check, and the blocked XSD/business-rule stages separately.
+  Public availability of an XSD does not establish redistribution permission
+  or SdI acceptance.
 - KSeF preserves `RodzajFaktury`, maps correction variants, correction reason,
   correction type/period and preceding-invoice references; corrected-party
   snapshots remain in structured unmapped fields.
