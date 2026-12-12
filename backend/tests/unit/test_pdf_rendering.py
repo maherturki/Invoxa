@@ -14,6 +14,8 @@ from app.formats.cii import parse_cii
 from app.formats.eslog import parse_eslog
 from app.formats.facturae import parse_facturae
 from app.formats.fatturapa import parse_fatturapa
+from app.formats.isdoc import parse_isdoc
+from app.formats.ksef import parse_ksef
 from app.formats.ubl import parse_ubl
 from app.normalization.invoice_model import (
     DocumentReference,
@@ -358,6 +360,82 @@ def test_official_fixture_pdf_values(
     assert detection.recognized_syntax is True
     assert expected_values[0] in text
     assert expected_values[1] in text
+
+
+@pytest.mark.parametrize(
+    ("fixture_path", "parser_name", "require_official", "expected_values"),
+    [
+        (
+            "official/ksef/FA3-1-0E-positive.xml",
+            "ksef",
+            True,
+            ("PLN",),
+        ),
+        (
+            "official/eslog/e-SLOG-2.0-August-2020-invoice.xml",
+            "eslog",
+            True,
+            ("TOSL110",),
+        ),
+        (
+            "synthetic/isdoc/ISDOC-6.0.2-synthetic-credit-note.xml",
+            "isdoc",
+            False,
+            ("Credit",),
+        ),
+        (
+            "synthetic/eslog/e-SLOG-2.0-synthetic-invoice.xml",
+            "eslog",
+            False,
+            ("EUR",),
+        ),
+        (
+            "synthetic/fatturapa",
+            "fatturapa",
+            False,
+            ("EUR",),
+        ),
+    ],
+)
+def test_cross_format_rendering_matrix(
+    fixture_path: str,
+    parser_name: str,
+    require_official: bool,
+    expected_values: tuple[str, ...],
+) -> None:
+    if fixture_path == "synthetic/fatturapa":
+        source = read_fixture(
+            "official/fatturapa/IT01234567890_FPA01.xml",
+            require_official=True,
+        )
+    else:
+        source = read_fixture(fixture_path, require_official=require_official)
+    detection, xml = detect_invoice(source)
+    parser = {
+        "eslog": parse_eslog,
+        "facturae": parse_facturae,
+        "fatturapa": parse_fatturapa,
+        "isdoc": parse_isdoc,
+        "ksef": parse_ksef,
+    }[parser_name]
+    invoice = parser(parse_xml_secure(xml))
+
+    async def render_fixture() -> bytes:
+        renderer = ChromiumPdfRenderer(max_concurrent_jobs=1, timeout_seconds=30)
+        try:
+            return await renderer.render(invoice, "en")
+        finally:
+            await renderer.close()
+
+    pdf = asyncio.run(render_fixture())
+    reader = PdfReader(BytesIO(pdf))
+    text = "\n".join(page.extract_text() or "" for page in reader.pages)
+
+    assert pdf.startswith(b"%PDF-")
+    assert detection.recognized_syntax is True
+    assert len(reader.pages) >= 1
+    for expected in expected_values:
+        assert expected in text
 
 
 def test_chromium_limits_concurrent_render_jobs() -> None:
