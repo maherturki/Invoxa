@@ -306,6 +306,9 @@ export interface ValidationResult {
   validationEngine: string;
   manifestStatus: ValidationStageStatus;
   executedArtifacts: Record<string, string>;
+  artifactStates: Record<string, string>;
+  artifactBlockReasons: Record<string, string>;
+  artifactChecksums: Record<string, string>;
   codeListStatus: ValidationStageStatus;
   profileStatus: ValidationStageStatus;
   detectedSyntax?: string;

@@ -221,9 +221,11 @@
     "ksefBusinessRules": "KSeF business rules",
     "ksefCodeLists": "KSeF code lists",
     "ksefBlockReason": "KSeF validation blocker",
-    "manifest": "Artifact manifest",
+    "manifest": "Manifest integrity",
     "codeLists": "Code lists",
     "profile": "Profile",
+    "artifactAccess": "Artifact access and execution trace",
+    "artifactTrace": "Executed artifact",
     "noFindings": "No validation findings"
   },
   "invoice": {

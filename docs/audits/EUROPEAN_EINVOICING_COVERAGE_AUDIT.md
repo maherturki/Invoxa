@@ -11,14 +11,13 @@ INVOXA has a meaningful generic XML ingestion base: secure UBL 2.1 and UN/CEFACT
 The strongest current implementations are:
 
 - KSeF FA(3) 1-0E: XSD validation plus parsing/PDF tests.
-- XRechnung 3.0.2 UBL: XSD and CIUS/profile validation for Invoice/CreditNote paths, with some synthetic rather than purely official fixture evidence.
-- XRechnung 3.0.2 CII: Invoice XSD/profile validation; CII CreditNote explicitly unsupported/unverified.
+- XRechnung 3.0.2 UBL/CII: identification and pinned artifact evidence; runtime CIUS/XSD validation is blocked by unresolved license/commercial-use clearance.
 - NLCIUS/SI-UBL 2.0: parser/detection and Schematron execution with positive, warning, g-account and credit-note fixtures.
 - FatturaPA: FPA12/FPR12 identification and parser/PDF support; official XSD and SDI rules are not implemented.
 - ebInterface 6.1: parsing and PDF support; 6.0 is recognized but not dispatched.
-- Generic UBL/CII: parsing/PDF plus syntax XSD stages where available. EN 16931 Schematron runs only when a profile identifier or supported profile establishes applicability.
+- Generic UBL/CII: parsing/PDF; CII D16B XSD and EN rules are available. OASIS UBL XSD is blocked at runtime pending package-level redistribution and commercial-use clearance. EN 16931 Schematron runs only when a profile identifier or supported profile establishes applicability.
 - Factur-X/ZUGFeRD: exact profile/attachment identification and CII parsing only; profile validation, PDF/A-3 and PDF embedding generation are unsupported.
-- Peppol BIS 3.0: exact Profile 01/02 identification and generic UBL parsing/XSD; Peppol-specific release validation is blocked by licensing/package provenance.
+- Peppol BIS 3.0: exact Profile 01/02 identification and generic UBL parsing; UBL XSD is blocked by OASIS clearance and Peppol-specific release validation is blocked by licensing/package provenance.
 - Facturae: namespace/root identification only; no parser or validation.
 
 No country row below should be read as a legal-compliance claim. A parser or PDF is independent of regulatory acceptance.
@@ -90,7 +89,7 @@ The API accepts XML and PDF, dispatches detected parsers, validates parsed docum
 
 ### Validation boundaries
 
-The generic UBL/CII XSD stages are usable for technical syntax; EN 16931 rules run only for documents whose identifiers establish that profile (or another supported profile that requires those rules). NLCIUS and XRechnung have additional profile stages. KSeF has XSD only. Peppol, Factur-X/ZUGFeRD, FatturaPA, ebInterface and Facturae lack or explicitly block their national profile stages. FatturaPA and KSeF also do not implement transmission or government acceptance.
+The CII D16B XSD stage is usable for technical syntax; the OASIS UBL XSD artifacts are blocked pending license clearance. EN 16931 rules run only for documents whose identifiers establish that profile (or another supported profile that requires those rules). NLCIUS rules execute from their pinned, license-cleared stylesheet package. XRechnung is identified but its CIUS/XSD stages are blocked pending KoSIT commercial-use and CEN reproduction evidence. KSeF has XSD only. Peppol, Factur-X/ZUGFeRD, FatturaPA, ebInterface and Facturae lack or explicitly block their national profile stages. FatturaPA and KSeF also do not implement transmission or government acceptance.
 
 ### PDF and normalized model
 

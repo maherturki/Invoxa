@@ -4,6 +4,8 @@ import pytest
 
 from app.validation.manifest import (
     ArtifactManifestError,
+    inspect_artifact,
+    inspect_artifact_path,
     load_manifest,
     select_validation_release,
     verify_artifact,
@@ -31,6 +33,17 @@ def test_manifest_rejects_missing_required_metadata(tmp_path) -> None:
         ),
         encoding="utf-8",
     )
+
+    with pytest.raises(ArtifactManifestError):
+        load_manifest(path)
+
+
+@pytest.mark.parametrize("unsafe_path", ["../outside.xsd", "C:\\outside.xsd"])
+def test_manifest_rejects_unsafe_paths(tmp_path, unsafe_path) -> None:
+    path = tmp_path / "manifest.json"
+    manifest = load_manifest()
+    manifest["artifacts"][0]["path"] = unsafe_path
+    path.write_text(json.dumps(manifest), encoding="utf-8")
 
     with pytest.raises(ArtifactManifestError):
         load_manifest(path)
@@ -68,15 +81,110 @@ def test_checksum_mismatch_is_reported(tmp_path) -> None:
 
 
 def test_release_selection_is_explicit() -> None:
-    ubl = select_validation_release("UBL", None, "Invoice")
-    cii = select_validation_release("CII", None, "Invoice")
+    ubl = select_validation_release("UBL", "EN16931", "Invoice")
+    cii = select_validation_release("CII", "EN16931", "Invoice")
     xrechnung = select_validation_release("UBL", "XRECHNUNG_CIUS", "Invoice")
     unknown = select_validation_release("UBL", "UNKNOWN_PROFILE", "Invoice")
+    mismatched_version = select_validation_release(
+        "UBL", "EN16931", "Invoice", requested_artifact_version="1.3.16"
+    )
 
     assert ubl["id"] == "en16931-ubl-1.3.17"
     assert cii["id"] == "en16931-cii-1.3.17"
     assert xrechnung["id"] == "xrechnung-3.0.2-ubl"
     assert unknown is None
+    assert mismatched_version is None
+
+
+def test_available_artifact_requires_pinned_identity_and_version() -> None:
+    access = inspect_artifact(
+        "ksef-fa3-1-0e-main",
+        expected_version="1-0E",
+    )
+    wrong_version = inspect_artifact(
+        "ksef-fa3-1-0e-main",
+        expected_version="1-0F",
+    )
+
+    assert access.state == "AVAILABLE"
+    assert access.sha256 is not None
+    assert wrong_version.state == "UNSUPPORTED_VERSION"
+
+
+def test_runtime_path_and_checksum_must_match_manifest() -> None:
+    artifact = inspect_artifact("ksef-fa3-1-0e-main")
+    wrong_path = inspect_artifact(
+        "ksef-fa3-1-0e-main",
+        expected_path=artifact.path.parent / "other.xsd",
+    )
+    wrong_checksum = inspect_artifact(
+        "ksef-fa3-1-0e-main",
+        expected_sha256="0" * 64,
+    )
+    outside_root = inspect_artifact_path(
+        artifact.path.parent.parent / "outside.xsl",
+        expected_version="1",
+    )
+
+    assert wrong_path.state == "BLOCKED_MISSING_PROVENANCE"
+    assert wrong_checksum.state == "BLOCKED_CHECKSUM_FAILURE"
+    assert outside_root.state == "BLOCKED_MISSING_PROVENANCE"
+
+
+def test_license_review_artifact_is_blocked() -> None:
+    access = inspect_artifact("ubl21-invoice-xsd")
+
+    assert access.state == "BLOCKED_LICENSE_REVIEW"
+    assert access.reason
+
+
+def test_wrong_checksum_is_blocked(tmp_path) -> None:
+    manifest = load_manifest()
+    ksef = next(
+        artifact
+        for artifact in manifest["artifacts"]
+        if artifact["id"] == "ksef-fa3-1-0e-main"
+    )
+    ksef["sha256"] = "0" * 64
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    access = inspect_artifact("ksef-fa3-1-0e-main", path=path)
+
+    assert access.state == "BLOCKED_CHECKSUM_FAILURE"
+
+
+def test_missing_provenance_is_blocked(tmp_path) -> None:
+    manifest = load_manifest()
+    ksef = next(
+        artifact
+        for artifact in manifest["artifacts"]
+        if artifact["id"] == "ksef-fa3-1-0e-main"
+    )
+    ksef["source_tag"] = None
+    ksef["source_commit"] = None
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    access = inspect_artifact("ksef-fa3-1-0e-main", path=path)
+
+    assert access.state == "BLOCKED_MISSING_PROVENANCE"
+
+
+def test_missing_artifact_is_blocked(tmp_path) -> None:
+    manifest = load_manifest()
+    ksef = next(
+        artifact
+        for artifact in manifest["artifacts"]
+        if artifact["id"] == "ksef-fa3-1-0e-main"
+    )
+    ksef["path"] = "ksef/1-0E/missing.xsd"
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    access = inspect_artifact("ksef-fa3-1-0e-main", path=path)
+
+    assert access.state == "BLOCKED_MISSING_ARTIFACT"
 
 
 def test_missing_artifact_is_not_verified(tmp_path) -> None:

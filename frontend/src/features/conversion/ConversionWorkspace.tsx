@@ -210,6 +210,10 @@ export function ConversionWorkspace() {
         }[result.detection.profileResolution.status],
       )
     : "";
+  const artifactStates = result?.validation?.artifactStates || {};
+  const artifactBlockReasons = result?.validation?.artifactBlockReasons || {};
+  const executedArtifacts = result?.validation?.executedArtifacts || {};
+  const artifactChecksums = result?.validation?.artifactChecksums || {};
 
   return (
     <section id="upload" className="scroll-mt-24">
@@ -421,6 +425,48 @@ export function ConversionWorkspace() {
                   </div>
                 ))}
               </dl>
+              {(Object.keys(artifactBlockReasons).length > 0 ||
+                Object.keys(executedArtifacts).length > 0) && (
+                <details className="mt-4 rounded-lg border border-[#E8ECE9] px-3 py-2 text-sm">
+                  <summary className="cursor-pointer font-semibold text-[#183D35]">
+                    {validation("artifactAccess")}
+                  </summary>
+                  {Object.keys(artifactBlockReasons).length > 0 && (
+                    <ul className="mt-2 space-y-2">
+                      {Object.entries(artifactBlockReasons)
+                        .sort(([left], [right]) => left.localeCompare(right))
+                        .map(([artifactId, reason]) => (
+                          <li key={artifactId}>
+                            <code className="font-semibold">{artifactId}</code>{" "}
+                            <span className="text-[#8A4B08]">
+                              {artifactStates[artifactId]}
+                            </span>
+                            <span>: {reason}</span>
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                  {Object.keys(executedArtifacts).length > 0 && (
+                    <ul className="mt-3 space-y-1">
+                      {Object.entries(executedArtifacts)
+                        .sort(([left], [right]) => left.localeCompare(right))
+                        .map(([artifactId, version]) => (
+                          <li key={artifactId}>
+                            {validation("artifactTrace")}:{" "}
+                            <code>{artifactId}@{version}</code>
+                            {artifactChecksums[artifactId] && (
+                              <span className="break-all">
+                                {" "}
+                                SHA-256{" "}
+                                {artifactChecksums[artifactId]}
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                </details>
+              )}
               {(result.validation.errors.length > 0 ||
                 result.validation.warnings.length > 0) && (
                 <div className="mt-4 space-y-2">

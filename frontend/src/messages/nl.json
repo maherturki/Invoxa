@@ -221,9 +221,11 @@
     "ksefBusinessRules": "KSeF-bedrijfsregels",
     "ksefCodeLists": "KSeF-codelijsten",
     "ksefBlockReason": "Reden voor KSeF-blokkering",
-    "manifest": "Artefactmanifest",
+    "manifest": "Manifestintegriteit",
     "codeLists": "Codelijsten",
     "profile": "Profiel",
+    "artifactAccess": "Artefacttoegang en uitvoeringsspoor",
+    "artifactTrace": "Uitgevoerd artefact",
     "noFindings": "Geen validatieresultaten"
   },
   "invoice": {

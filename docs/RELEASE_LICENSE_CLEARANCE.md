@@ -22,11 +22,13 @@ initialized with `license=False`; no commercial license key is bundled.
 
 ## Validation artifacts
 
-- UBL 2.1: OASIS package; redistribution notices remain subject to OASIS terms.
+- UBL 2.1: OASIS package; runtime XSD validation is blocked until package-level
+  redistribution and commercial-use terms and the exact notice set are cleared.
 - CII D16B: bundled package; EUPL provenance is recorded.
 - EN 16931 1.3.17: EUPL-1.2.
-- XRechnung 3.0.2: Apache-2.0/KoSIT and CEN/XRechnung notices; commercial
-  redistribution of the package requires the documented third-party notice set.
+- XRechnung 3.0.2 CIUS: the KoSIT stylesheet entries remain blocked while
+  commercial-use/CEN reproduction evidence is unresolved. The XRechnung XSDs
+  also remain blocked pending package-level redistribution clearance.
 - Peppol: **RESTRICTED/NOT APPLICABLE to runtime validation**. No validation
   package is bundled; exact machine-readable redistribution terms are unclear.
 - Factur-X/ZUGFeRD: **RESTRICTED**. No official profile validation package is
@@ -38,3 +40,7 @@ initialized with `license=False`; no commercial license key is bundled.
 
 No item marked review required may be represented as legally cleared solely
 because source material is publicly available.
+
+At runtime, manifest `VERIFIED` does not override review-required license
+fields. The resolver blocks each affected artifact before opening its file and
+returns the runtime state and reason with the relevant validation stage.

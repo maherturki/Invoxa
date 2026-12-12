@@ -77,7 +77,7 @@ def test_ubl_conversion_and_pdf() -> None:
         assert body["detection"]["profile_resolution"]["status"] == "GENERIC_SYNTAX"
         assert body["detection"]["profile_resolution"]["document_type"] == "Invoice"
         assert body["detection"]["capability_status"] == "PARSING_AND_PDF_TESTED"
-        assert body["detection"]["validation_level"] == "XSD_VALIDATED"
+        assert body["detection"]["validation_level"] == "NOT_VALIDATED"
         assert (
             body["detection"]["validation_capability"]
             == "SCHEMATRON_VALIDATION_AVAILABLE"
@@ -99,6 +99,13 @@ def test_ubl_conversion_and_pdf() -> None:
         assert currency_amount["source_path"].endswith("TaxAmount")
         assert body["validation_status"] == "valid_with_warnings"
         assert body["validation"]["en16931_status"] == "NOT_APPLICABLE"
+        assert body["validation"]["overall_status"] == "UNSUPPORTED"
+        assert body["validation"]["xsd_status"] == "UNSUPPORTED"
+        assert (
+            body["validation"]["artifact_states"]["ubl21-invoice-xsd"]
+            == "BLOCKED_LICENSE_REVIEW"
+        )
+        assert "ubl21-invoice-xsd" not in body["validation"]["executed_artifacts"]
         assert body["findings"][0]["code"] == "VALIDATION_EXECUTED"
         session_response = client.get(f"/api/conversions/{body['session_id']}")
         assert session_response.status_code == 200
@@ -106,6 +113,13 @@ def test_ubl_conversion_and_pdf() -> None:
             session_response.json()["detection"]["profile_resolution"]["status"]
             == "GENERIC_SYNTAX"
         )
+        validation_response = client.get(
+            f"/api/conversions/{body['session_id']}/validation"
+        )
+        assert validation_response.status_code == 200
+        assert validation_response.json()["artifact_block_reasons"][
+            "ubl21-invoice-xsd"
+        ]
 
         pdf_response = client.post(
             f"/api/conversions/{body['session_id']}/pdf",

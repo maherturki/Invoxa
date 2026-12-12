@@ -12,8 +12,8 @@ This inventory is based on runtime code, tests and artifact manifests. It includ
 | Cross-border | EN 16931 CII | EN 16931 | D16B/1.3.17 | Yes | Yes | D16B XSD and Schematron | Yes | Official fixture | IMPLEMENTED WITH LIMITATIONS |
 | Cross-border | Peppol BIS Billing | Profile 01/Profile 02 | 3.0; fixture 3.1.0 | Yes exact identifiers | Generic UBL only | UBL XSD; profile blocked | Yes generic | Official fixture checksums | IDENTIFICATION ONLY |
 | Cross-border/France-Germany | Factur-X/ZUGFeRD CII | MINIMUM, BASIC WL, BASIC, EN 16931, EXTENDED | Factur-X 1.10/ZUGFeRD 2.6 | Yes exact attached/profile IDs | Partial CII | None; release blocked | Generic CII PDF only | Identification/fixture | IDENTIFICATION ONLY |
-| Germany | XRechnung UBL | CIUS, Extension, CVD | 3.0.2 | Yes exact identifiers | Yes | UBL XSD, CEN and CIUS/extension XSLT | Yes | Official/synthetic unit tests | FULLY IMPLEMENTED AND TESTED |
-| Germany | XRechnung CII | CIUS/Extension/CVD | 3.0.2 | Yes exact identifiers | Yes | CII D16B XSD and profile XSLT | Yes | Official/synthetic; CN explicit gap | IMPLEMENTED WITH LIMITATIONS |
+| Germany | XRechnung UBL | CIUS, Extension, CVD | 3.0.2 | Yes exact identifiers | Yes | Pinned artifacts exist; CIUS/XSD blocked by license clearance | Yes | Official/synthetic unit tests | IDENTIFIED; VALIDATION BLOCKED |
+| Germany | XRechnung CII | CIUS/Extension/CVD | 3.0.2 | Yes exact identifiers | Yes | Pinned artifacts exist; CIUS/XSD blocked by license clearance | Yes | Official/synthetic; CN explicit gap | IDENTIFIED; VALIDATION BLOCKED |
 | Italy | FatturaPA XML | FPA12/FPR12 | 1.2 | Yes | Yes | None | Yes | Official fixtures/unit tests | IMPLEMENTED WITH LIMITATIONS |
 | Austria | ebInterface | ebInterface 6.1 | 6.1 | Yes | Yes | None | Yes | Unit fixture | IMPLEMENTED WITH LIMITATIONS |
 | Austria | ebInterface older | 6.0 | 6.0 | Yes | No | None | No | Unit test | IDENTIFICATION ONLY |
@@ -22,7 +22,7 @@ This inventory is based on runtime code, tests and artifact manifests. It includ
 | Netherlands | NLCIUS-CII | NLCIUS/g-account | 1.0.3.14 | Yes exact guideline | Yes generic CII | CII NLCIUS XSLT | Yes | Unit/fixture | IMPLEMENTED WITH LIMITATIONS |
 | Spain | Facturae | National Facturae | Namespace/version recognized only | Yes namespace/root | No | Blocked/sources unverified | No | Detection only | IDENTIFICATION ONLY |
 | France | Factur-X/ZUGFeRD CII | Profile IDs | 1.10/2.6 | Yes | Partial | None | Generic only | Unit/fixtures | IDENTIFICATION ONLY |
-| Belgium/Luxembourg/Ireland/Latvia/Slovakia/Greece/Cyprus/etc. | Peppol BIS Billing UBL | Peppol 3.0 | 3.0/3.1.0 | Yes exact | Generic UBL | UBL XSD/generic EN16931 | Yes generic | Generic/unit fixtures | IDENTIFICATION ONLY |
+| Belgium/Luxembourg/Ireland/Latvia/Slovakia/Greece/Cyprus/etc. | Peppol BIS Billing UBL | Peppol 3.0 | 3.0/3.1.0 | Yes exact | Generic UBL | OASIS UBL XSD blocked; generic EN rules may run; Peppol rules blocked | Yes generic | Generic/unit fixtures | IDENTIFICATION ONLY |
 | Denmark | OIOUBL | — | — | No runtime code | No | No | No | No | NOT IMPLEMENTED |
 | Finland | Finvoice/TEAPPSXML | — | — | No runtime code | No | No | No | No | NOT IMPLEMENTED |
 | Norway | EHF | — | — | Generic UBL is not country-aware | Generic UBL only | Generic only | Generic PDF | None | NOT IMPLEMENTED |

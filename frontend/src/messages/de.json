@@ -221,9 +221,11 @@
     "ksefBusinessRules": "KSeF-Geschäftsregeln",
     "ksefCodeLists": "KSeF-Codelisten",
     "ksefBlockReason": "Grund für KSeF-Prüfsperre",
-    "manifest": "Artefakt-Manifest",
+    "manifest": "Manifestintegrität",
     "codeLists": "Codelisten",
     "profile": "Profil",
+    "artifactAccess": "Artefaktzugriff und Ausführungsprotokoll",
+    "artifactTrace": "Ausgeführtes Artefakt",
     "noFindings": "Keine Validierungsergebnisse"
   },
   "invoice": {

@@ -221,9 +221,11 @@
     "ksefBusinessRules": "Règles métier KSeF",
     "ksefCodeLists": "Listes de codes KSeF",
     "ksefBlockReason": "Motif de blocage KSeF",
-    "manifest": "Manifeste des artefacts",
+    "manifest": "Intégrité du manifeste",
     "codeLists": "Listes de codes",
     "profile": "Profil",
+    "artifactAccess": "Accès aux artefacts et trace d’exécution",
+    "artifactTrace": "Artefact exécuté",
     "noFindings": "Aucun résultat de validation"
   },
   "invoice": {

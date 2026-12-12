@@ -17,7 +17,9 @@ class ConversionResponse(BaseModel):
         description=(
             "Conversion outcome: unsupported_format means no supported parser was "
             "run; parsing_failed means the document could not be parsed; valid, "
-            "valid_with_warnings, or validation_failed describe parsed invoices."
+            "valid_with_warnings, or validation_failed describe conversion "
+            "outcome only and do not imply standards compliance; see `validation` "
+            "stage statuses for artifact-governed conformance results."
         )
     )
     findings: list[ValidationFinding]

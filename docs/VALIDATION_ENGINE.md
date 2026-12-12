@@ -6,8 +6,9 @@ parse does not imply that the invoice is XSD-, EN 16931- or profile-valid.
 ## Implemented scope
 
 - XML well-formedness for all detected XML documents.
-- UBL 2.1 Invoice and CreditNote XSD validation using the OASIS UBL 2.1
-  package.
+- UBL 2.1 Invoice and CreditNote XSD artifacts are present but their validation
+  stage returns `UNSUPPORTED` until OASIS package redistribution and commercial
+  use are cleared.
 - Generic EN 16931 Schematron/business-rule validation for UBL 2.1 and CII
   D16B using pinned 1.3.17 precompiled XSLT artifacts.
 - CII D16B XSD validation using the coupled package copied from the
@@ -15,9 +16,10 @@ parse does not imply that the invoice is XSD-, EN 16931- or profile-valid.
 - Independent `peppol_status` stage. Exact Peppol UBL identifiers are detected,
   but the Peppol stage is currently `UNSUPPORTED` until redistribution terms
   and an official, release-pinned build are verified.
-- XRechnung 3.0.2 CIUS validation for UBL Invoice, UBL CreditNote and CII
-  D16B Invoice using KoSIT validator configuration `v2026-08-31`, CEN EN 16931
-  Schematron 1.3.16 and XRechnung Schematron 2.6.0.
+- XRechnung 3.0.2 is identified, but CIUS validation returns `UNSUPPORTED`
+  because commercial-use/CEN reproduction evidence for its KoSIT CIUS
+  stylesheets and its XSD package has not been cleared. The pinned CEN
+  EN 16931 1.3.16 sub-artifacts remain individually traceable.
 - Factur-X/ZUGFeRD profile identification and hybrid attachment extraction.
   Profile-specific D22B/D25A validation and PDF/A-3 conformance remain
   unsupported because no pinned official package has been licensed and bundled.
@@ -53,11 +55,16 @@ implementation; CII is not executed through a Peppol profile path.
   CEN rules 1.3.16 and XRechnung rules 2.6.0 are bundled as precompiled XSLT.
 - Artifacts are licensed and sourced as recorded in
   `PHASE8_VALIDATION_ARTIFACT_PLAN.md`.
+- The runtime additionally enforces the current artifact-level decision in
+  `artifact_manifest.json`; see `VALIDATION_ARTIFACT_MANIFEST.md` for states
+  and dependency handling.
 
 ## Execution stages
 
 Each stage returns `NOT_RUN`, `PASSED`, `FAILED`, `NOT_APPLICABLE`,
-`UNSUPPORTED`, or `EXECUTION_ERROR`.
+`UNSUPPORTED`, or `EXECUTION_ERROR`. A blocked license/provenance/version is
+reported as `UNSUPPORTED`; missing or checksum-failed files are
+`EXECUTION_ERROR`. Parsing and PDF generation are reported separately.
 
 The result includes:
 
@@ -66,6 +73,8 @@ The result includes:
   XRechnung CVD, code-list and profile stages.
 - Detected syntax and profile.
 - Exact artifact versions.
+- Per-artifact runtime states, block reasons, executed artifact versions and
+  pinned checksums.
 - Validation timestamp.
 - Structured error, warning and informational findings.
 
@@ -86,11 +95,12 @@ generation.
 
 ## Security
 
-The XML parser disables entities, DTD loading and network resolution.
-XSD resolution is limited to locally bundled UBL and CII packages. EN 16931
-rules execute offline with SaxonCHE against pinned EUPL-licensed XSLT
-artifacts. Peppol rules are not executed until a verified, redistributable
-package is available. Invoice XML cannot select arbitrary schemas or resources.
+The XML parser disables entities, DTD loading and network resolution. Before
+an XSD or XSLT is opened, the manifest verifies exact identity, version, safe
+path, checksum, provenance, license state and runtime-loaded dependencies.
+Blocked artifacts are not opened or executed. Peppol rules are not executed
+until a verified, redistributable package is available. Invoice XML cannot
+select arbitrary schemas or resources.
 
 ## Limitations
 

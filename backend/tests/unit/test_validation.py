@@ -4,18 +4,22 @@ from pathlib import Path
 from lxml import etree
 
 from app.detection.detector import detect_invoice
+from app.validation import service as validation_service
 from app.validation.service import validate_invoice
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "official"
 
 
-def test_official_ubl_fixture_passes_xsd_and_en16931() -> None:
+def test_official_ubl_fixture_reports_license_block_without_loading_xsd() -> None:
     data = (FIXTURES / "ubl" / "en16931-ubl-example1.xml").read_bytes()
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
     assert result.syntax_status == "PASSED"
-    assert result.xsd_status == "PASSED"
+    assert result.xsd_status == "UNSUPPORTED"
+    assert result.artifact_states["ubl21-invoice-xsd"] == "BLOCKED_LICENSE_REVIEW"
+    assert "ubl21-invoice-xsd" in result.artifact_block_reasons
+    assert "ubl21-invoice-xsd" not in result.executed_artifacts
     assert result.en16931_status in {"PASSED", "FAILED"}
     assert result.profile_status in {"NOT_APPLICABLE", "UNSUPPORTED"}
     assert result.artifact_versions["en16931-ubl"] == "1.3.17"
@@ -29,6 +33,7 @@ def test_official_cii_fixture_passes_d16b_xsd_and_runs_en16931() -> None:
 
     assert result.syntax_status == "PASSED"
     assert result.xsd_status == "PASSED"
+    assert "cii-d16b-xsd" in result.executed_artifacts
     assert result.en16931_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
     assert result.overall_status in {
         "PASSED",
@@ -82,7 +87,8 @@ def test_official_peppol_ubl_fixture_is_exact_but_profile_validation_is_unsuppor
     assert detection.profile == (
         "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
     )
-    assert result.xsd_status == "PASSED"
+    assert result.xsd_status == "UNSUPPORTED"
+    assert "ubl21-invoice-xsd" not in result.executed_artifacts
     assert result.en16931_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
     assert result.peppol_status == "UNSUPPORTED"
     assert result.profile_status == "UNSUPPORTED"
@@ -164,7 +170,8 @@ def test_processed_xrechnung_ubl_invoice_passes_profile_validation() -> None:
     assert detection.profile == (
         "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
     )
-    assert result.xrechnung_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
+    assert result.xrechnung_status == "UNSUPPORTED"
+    assert result.artifact_states["xrechnung-3.0.2-ubl"] == "BLOCKED_LICENSE_REVIEW"
     assert result.artifact_versions["xrechnung"] == "3.0.2"
     assert result.artifact_versions["xrechnung-kosit-config"] == "2026-08-31"
 
@@ -179,7 +186,7 @@ def test_processed_xrechnung_ubl_credit_note_runs_profile_validation() -> None:
     assert detection.profile == (
         "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
     )
-    assert result.xrechnung_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
+    assert result.xrechnung_status == "UNSUPPORTED"
 
 
 def test_processed_xrechnung_cii_invoice_runs_profile_validation() -> None:
@@ -192,7 +199,7 @@ def test_processed_xrechnung_cii_invoice_runs_profile_validation() -> None:
     assert detection.profile == (
         "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
     )
-    assert result.xrechnung_status in {"PASSED", "FAILED", "EXECUTION_ERROR"}
+    assert result.xrechnung_status == "UNSUPPORTED"
 
 
 def test_xrechnung_cii_credit_note_remains_unverified() -> None:
@@ -235,11 +242,7 @@ def test_xrechnung_extension_ubl_invoice_is_identified_separately() -> None:
 
     assert detection.specification == "XRechnung Extension"
     assert result.xrechnung_status == "NOT_APPLICABLE"
-    assert result.xrechnung_extension_status in {
-        "PASSED",
-        "FAILED",
-        "EXECUTION_ERROR",
-    }
+    assert result.xrechnung_extension_status == "UNSUPPORTED"
 
 
 def test_xrechnung_cvd_is_explicitly_unsupported() -> None:
@@ -375,7 +378,7 @@ def test_malformed_xml_is_syntax_failure() -> None:
     assert result.errors[0].location is None
 
 
-def test_ubl_xsd_mutation_returns_schema_finding() -> None:
+def test_ubl_xsd_is_not_executed_when_license_is_blocked() -> None:
     data = (FIXTURES / "ubl" / "en16931-ubl-example1.xml").read_bytes()
     root = etree.fromstring(
         data,
@@ -396,8 +399,27 @@ def test_ubl_xsd_mutation_returns_schema_finding() -> None:
     detection, xml = detect_invoice(mutated)
     result = validate_invoice(xml, detection)
 
-    assert result.xsd_status in {"PASSED", "FAILED"}
-    assert result.overall_status in {"PASSED", "FAILED", "PARTIALLY_VALIDATED"}
+    assert result.xsd_status == "UNSUPPORTED"
+    assert any("BLOCKED_LICENSE_REVIEW" in finding.message for finding in result.errors)
+    assert "ubl21-invoice-xsd" not in result.executed_artifacts
+
+
+def test_invalid_manifest_prevents_all_artifact_validation(monkeypatch) -> None:
+    data = (FIXTURES / "ubl" / "en16931-ubl-example1.xml").read_bytes()
+    detection, xml = detect_invoice(data)
+    monkeypatch.setattr(
+        validation_service,
+        "_manifest_integrity_status",
+        lambda: ("EXECUTION_ERROR", {}, {}, {}, "manifest signature is invalid"),
+    )
+
+    result = validate_invoice(xml, detection)
+
+    assert result.overall_status == "EXECUTION_ERROR"
+    assert result.xsd_status == "EXECUTION_ERROR"
+    assert result.en16931_status == "EXECUTION_ERROR"
+    assert result.executed_artifacts == {}
+    assert "manifest signature is invalid" in result.errors[0].message
 
 
 def test_nlcius_official_fixture_checksums_match_testset() -> None:

@@ -272,6 +272,9 @@ interface RawValidationResult {
   validation_engine: string;
   manifest_status: ValidationResult["manifestStatus"];
   executed_artifacts: Record<string, string>;
+  artifact_states?: Record<string, string>;
+  artifact_block_reasons?: Record<string, string>;
+  artifact_checksums?: Record<string, string>;
   code_list_status: ValidationResult["codeListStatus"];
   profile_status: ValidationResult["profileStatus"];
   detected_syntax?: string | null;
@@ -739,6 +742,9 @@ function normalizeValidation(
     validationEngine: raw.validation_engine,
     manifestStatus: raw.manifest_status,
     executedArtifacts: raw.executed_artifacts || {},
+    artifactStates: raw.artifact_states || {},
+    artifactBlockReasons: raw.artifact_block_reasons || {},
+    artifactChecksums: raw.artifact_checksums || {},
     codeListStatus: raw.code_list_status,
     profileStatus: raw.profile_status,
     detectedSyntax: raw.detected_syntax || undefined,

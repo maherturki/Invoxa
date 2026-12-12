@@ -98,6 +98,9 @@ class ValidationResult(BaseModel):
     validation_engine: str = "SaxonCHE 13.1.1"
     manifest_status: StageStatus = "NOT_RUN"
     executed_artifacts: dict[str, str] = Field(default_factory=dict)
+    artifact_states: dict[str, str] = Field(default_factory=dict)
+    artifact_block_reasons: dict[str, str] = Field(default_factory=dict)
+    artifact_checksums: dict[str, str] = Field(default_factory=dict)
 
     @property
     def error_count(self) -> int:
