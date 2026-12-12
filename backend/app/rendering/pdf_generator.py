@@ -387,6 +387,78 @@ LABELS: dict[str, dict[str, str]] = {
     },
 }
 
+LABELS["ro"] = dict(LABELS["en"])
+LABELS["ro"].update(
+    {
+        "invoice": "Factură",
+        "creditNote": "Notă de credit",
+        "debitNote": "Notă de debit",
+        "correction": "Corecție",
+        "cancellation": "Anulare",
+        "reversal": "Stornare",
+        "seller": "Vânzător",
+        "buyer": "Cumpărător",
+        "details": "Detalii factură",
+        "number": "Numărul facturii",
+        "issue": "Data emiterii",
+        "due": "Data scadenței",
+        "lines": "Linii factură",
+        "description": "Descriere",
+        "quantity": "Cantitate",
+        "unitPrice": "Preț unitar",
+        "net": "Valoare netă",
+        "tax": "TVA",
+        "taxes": "Defalcare TVA",
+        "totals": "Totaluri",
+        "gross": "Valoare brută",
+        "dueAmount": "Sumă de plată",
+        "payment": "Informații de plată",
+        "notes": "Note și referințe",
+        "currency": "Monedă",
+        "taxId": "Cod fiscal",
+        "vatId": "Cod TVA",
+        "precedingInvoice": "Factură precedentă",
+        "purchaseOrder": "Comandă",
+        "contract": "Referință contract",
+    }
+)
+
+LABELS["hr"] = dict(LABELS["en"])
+LABELS["hr"].update(
+    {
+        "invoice": "Račun",
+        "creditNote": "Kreditni račun",
+        "debitNote": "Dugovni račun",
+        "correction": "Ispravak",
+        "cancellation": "Storno",
+        "reversal": "Storniranje",
+        "seller": "Izdavatelj",
+        "buyer": "Kupac",
+        "details": "Podaci o računu",
+        "number": "Broj računa",
+        "issue": "Datum izdavanja",
+        "due": "Datum dospijeća",
+        "lines": "Stavke računa",
+        "description": "Opis",
+        "quantity": "Količina",
+        "unitPrice": "Jedinična cijena",
+        "net": "Neto iznos",
+        "tax": "Porez",
+        "taxes": "Razrada poreza",
+        "totals": "Ukupno",
+        "gross": "Bruto iznos",
+        "dueAmount": "Iznos za naplatu",
+        "payment": "Podaci o plaćanju",
+        "notes": "Napomene i reference",
+        "currency": "Valuta",
+        "taxId": "Porezni broj",
+        "vatId": "PDV ID",
+        "precedingInvoice": "Prethodni račun",
+        "purchaseOrder": "Narudžbenica",
+        "contract": "Referenca ugovora",
+    }
+)
+
 TEMPLATE_ENV = Environment(
     loader=FileSystemLoader(TEMPLATE_DIRECTORY),
     autoescape=select_autoescape(("html", "xml")),

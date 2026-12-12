@@ -42,8 +42,8 @@ signature verification and ISDOC.PDF extraction remain unsupported.
 | Portugal CIUS-PT | Exact official CIUS artifact package and license remain unverified. |
 | Czech Republic ISDOC | Official package exists, but redistribution terms and parser/fixture coverage need more work. |
 | Slovenia e-SLOG | Official machine-readable package and exact release remain unverified. |
-| Croatia HR CIUS/eRačun | Exact profile package and authoritative fixtures are not established. |
-| Romania RO_CIUS/RO e-Factura | Exact machine-readable package and fixture provenance are unverified. |
+| Croatia HR CIUS/eRačun | Generic UBL parsing/PDF support only; exact CIUS identifier, KPD release, XSD/Schematron package and authoritative fixtures remain unestablished. |
+| Romania RO_CIUS/RO e-Factura | Exact UBL identifier 1.0.1 is detected for Invoice/CreditNote and generic UBL parsing/PDF works; national XSD/Schematron/code lists remain blocked pending official redistributable artifacts and fixtures. |
 
 ## Ranking
 

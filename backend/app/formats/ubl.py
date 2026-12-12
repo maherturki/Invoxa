@@ -82,6 +82,18 @@ def _line(node: etree._Element, quantity_name: str) -> InvoiceLine:
         )
         if value
     ]
+    classified_codes = [
+        code_node.text.strip()
+        for code_node in item.xpath(
+            "./cac:CommodityClassification/cbc:ItemClassificationCode",
+            namespaces={
+                "cac": "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2",
+                "cbc": "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
+            },
+        )
+        if code_node.text and code_node.text.strip()
+    ]
+    identifiers.extend(classified_codes)
     return InvoiceLine(
         position=text_child(node, "ID"),
         description=(text_child(item, "Description") or text_path(item, "Name") or ""),

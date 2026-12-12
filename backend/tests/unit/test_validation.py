@@ -77,6 +77,66 @@ def test_generic_ubl_does_not_execute_en16931_rules() -> None:
     assert result.profile_status == "NOT_APPLICABLE"
 
 
+@pytest.mark.detection
+@pytest.mark.parametrize("document_type", ["Invoice", "CreditNote"])
+def test_exact_rocius_1_0_1_ubl_invoice_and_creditnote_are_identified(
+    document_type: str,
+) -> None:
+    line_name = "InvoiceLine" if document_type == "Invoice" else "CreditNoteLine"
+    quantity_name = "InvoicedQuantity" if document_type == "Invoice" else "CreditedQuantity"
+    type_element = "InvoiceTypeCode" if document_type == "Invoice" else "CreditNoteTypeCode"
+    data = f"""<{document_type} xmlns="urn:oasis:names:specification:ubl:schema:xsd:{document_type}-2"
+ xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1</cbc:CustomizationID>
+ <cbc:ID>RO-1</cbc:ID><cbc:{type_element}>380</cbc:{type_element}>
+ <cac:{line_name}><cbc:ID>1</cbc:ID><cbc:{quantity_name}>1</cbc:{quantity_name}></cac:{line_name}>
+</{document_type}>""".encode()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.country == "Romania"
+    assert detection.format == "RO_CIUS"
+    assert detection.profile_resolution.status == "IDENTIFIED_SUPPORTED"
+    assert detection.profile_resolution.version == "1.0.1"
+    assert detection.profile_resolution.document_type == document_type
+    assert result.rocius_status == "UNSUPPORTED"
+    assert result.rocius_version == "1.0.1"
+    assert result.rocius_document_type == document_type
+    assert result.country_specific_country == "Romania"
+    assert result.profile_status == "UNSUPPORTED"
+
+
+@pytest.mark.detection
+def test_rocius_unknown_minor_version_is_not_claimed_as_implemented() -> None:
+    data = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:9.9</cbc:CustomizationID>
+ <cbc:ID>RO-FUTURE</cbc:ID></Invoice>"""
+    detection, xml = detect_invoice(data)
+
+    assert detection.country == "Romania"
+    assert detection.profile_resolution.status == "UNSUPPORTED_VERSION"
+    assert detection.profile_resolution.profile.endswith(":9.9")
+
+
+@pytest.mark.detection
+def test_croatian_unpinned_cius_is_not_falsely_identified() -> None:
+    data = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+ xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2">
+ <cbc:CustomizationID>urn:example:verified-croatian-cius-not-published</cbc:CustomizationID>
+ <cbc:ID>HR-1</cbc:ID>
+ <cac:AccountingSupplierParty><cac:Party><cac:PostalAddress><cac:Country><cbc:IdentificationCode>HR</cbc:IdentificationCode></cac:Country></cac:PostalAddress></cac:Party></cac:AccountingSupplierParty>
+</Invoice>"""
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.profile_resolution.status == "UNKNOWN_PROFILE"
+    assert result.country_specific_country == "Croatia"
+    assert "national Croatian CIUS" in (result.country_specific_scope or "")
+
+
 @pytest.mark.fixture_governance
 def test_peppol_official_fixture_checksums_match_3_1_0_release() -> None:
     expected = {

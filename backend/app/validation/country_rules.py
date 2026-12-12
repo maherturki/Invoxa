@@ -82,6 +82,40 @@ def validate_country_specific_ubl(
 
     seller_country = _party_country(root, "AccountingSupplierParty")
     buyer_country = _party_country(root, "AccountingCustomerParty")
+    customization_id = _direct_text(root, "CustomizationID")
+    if (
+        seller_country == "RO"
+        or buyer_country == "RO"
+        or (
+            customization_id
+            and customization_id.startswith(
+                "urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:"
+            )
+        )
+    ):
+        return CountryValidation(
+            status="NOT_APPLICABLE",
+            country="Romania",
+            scope=(
+                "Romanian UBL RO_CIUS identification is available, but official "
+                "redistributable XSD/Schematron/code-list artifacts have not been "
+                "pinned or license-cleared for runtime validation."
+            ),
+            findings=[],
+        )
+
+    if seller_country == "HR" or buyer_country == "HR":
+        return CountryValidation(
+            status="NOT_APPLICABLE",
+            country="Croatia",
+            scope=(
+                "Croatian eRačun UBL syntax is recognized only through generic "
+                "UBL/Peppol paths. The national Croatian CIUS identifier, KPD "
+                "code-list release and redistributable XSD/Schematron package "
+                "are not sufficiently pinned or license-cleared."
+            ),
+            findings=[],
+        )
     if seller_country == "BE" and buyer_country == "BE":
         findings: list[ValidationFinding] = []
         document_currency = _direct_text(root, "DocumentCurrencyCode")
