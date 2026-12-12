@@ -47,6 +47,30 @@ def _party_country(root: etree._Element, party_name: str) -> str | None:
     return _direct_text(country, "IdentificationCode")
 
 
+def _cii_party_country(root: etree._Element, party_name: str) -> str | None:
+    party = next(
+        (
+            node
+            for node in root.iter()
+            if isinstance(node.tag, str)
+            and etree.QName(node).localname == party_name
+        ),
+        None,
+    )
+    if party is None:
+        return None
+    country = next(
+        (
+            node
+            for node in party.iter()
+            if isinstance(node.tag, str)
+            and etree.QName(node).localname == "CountryID"
+        ),
+        None,
+    )
+    return (country.text or "").strip() if country is not None and country.text else None
+
+
 def _elements(root: etree._Element, name: str) -> list[etree._Element]:
     return [
         node
@@ -77,13 +101,23 @@ def validate_country_specific_ubl(
     syntax: str,
 ) -> CountryValidation:
     document_type = etree.QName(root).localname
-    if syntax != "UBL" or document_type not in {"Invoice", "CreditNote"}:
+    if syntax not in {"UBL", "UN/CEFACT CII"}:
+        return CountryValidation("NOT_APPLICABLE", None, None, [])
+    if syntax == "UBL" and document_type not in {"Invoice", "CreditNote"}:
+        return CountryValidation("NOT_APPLICABLE", None, None, [])
+    if syntax == "UN/CEFACT CII" and document_type != "CrossIndustryInvoice":
         return CountryValidation("NOT_APPLICABLE", None, None, [])
 
-    seller_country = _party_country(root, "AccountingSupplierParty")
-    buyer_country = _party_country(root, "AccountingCustomerParty")
-    customization_id = _direct_text(root, "CustomizationID")
-    profile_id = _direct_text(root, "ProfileID")
+    if syntax == "UBL":
+        seller_country = _party_country(root, "AccountingSupplierParty")
+        buyer_country = _party_country(root, "AccountingCustomerParty")
+        customization_id = _direct_text(root, "CustomizationID")
+        profile_id = _direct_text(root, "ProfileID")
+    else:
+        seller_country = _cii_party_country(root, "SellerTradeParty")
+        buyer_country = _cii_party_country(root, "BuyerTradeParty")
+        customization_id = None
+        profile_id = None
     document_type = etree.QName(root).localname
     if (
         seller_country == "GR" or buyer_country == "GR"
@@ -218,6 +252,76 @@ def validate_country_specific_ubl(
                 "Luxembourg public procurement requires EN 16931, but the public "
                 "contracting context is not identifiable from UBL alone; no "
                 "national CIUS or additional invoice-format rule is published."
+            ),
+            findings=[],
+        )
+
+    if seller_country == "LV" or buyer_country == "LV":
+        return CountryValidation(
+            status="NOT_APPLICABLE",
+            country="Latvia",
+            scope=(
+                "Latvia is covered through shared UBL/CII, EN 16931 and Peppol BIS "
+                "Billing reuse. No separately established Latvian CIUS, extension "
+                "identifier or redistributable national validation package is confirmed."
+            ),
+            findings=[],
+        )
+
+    if seller_country == "SK" or buyer_country == "SK":
+        return CountryValidation(
+            status="NOT_APPLICABLE",
+            country="Slovakia",
+            scope=(
+                "Slovakia is represented through shared UBL/CII and EN 16931/Peppol "
+                "reuse. Proposed 2027 domestic implementation rules and any national "
+                "release artifacts are not treated as effective, and no speculative "
+                "Slovak CIUS profile is claimed."
+            ),
+            findings=[],
+        )
+
+    if seller_country == "IE" or buyer_country == "IE":
+        exact_peppol = (
+            customization_id
+            == "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
+            and profile_id
+            in {
+                "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
+                "urn:peppol:bis:billing_with_response",
+            }
+            and document_type == "Invoice"
+        )
+        if exact_peppol:
+            return CountryValidation(
+                status="PASSED",
+                country="Ireland",
+                scope=(
+                    "Irish public-sector Peppol BIS Billing 3.0 reuse is confirmed "
+                    "for exact profile identifiers. No domestic B2B mandate or extra "
+                    "Irish national CIUS is treated as effective."
+                ),
+                findings=[],
+            )
+        return CountryValidation(
+            status="NOT_APPLICABLE",
+            country="Ireland",
+            scope=(
+                "Irish parties were identified, but exact Peppol BIS Billing 3.0 "
+                "public-sector profile identifiers were not confirmed. Future "
+                "domestic B2B arrangements are not treated as effective."
+            ),
+            findings=[],
+        )
+
+    if seller_country == "BG" or buyer_country == "BG":
+        return CountryValidation(
+            status="NOT_APPLICABLE",
+            country="Bulgaria",
+            scope=(
+                "Bulgaria reuses shared UBL/CII, EN 16931 and Peppol capabilities "
+                "only. No established Bulgarian national CIUS or additional mandatory "
+                "domestic B2B profile validation is claimed."
             ),
             findings=[],
         )

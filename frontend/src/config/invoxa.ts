@@ -41,4 +41,28 @@ export const formatGroups = [
     countryKey: "formats.italy",
     formats: [    { name: "FatturaPA", status: "partial" }],
   },
+  {
+    countryKey: "formats.latvia",
+    formats: [
+      { name: "EN 16931 / Peppol BIS Billing 3.0", status: "partial" },
+    ],
+  },
+  {
+    countryKey: "formats.slovakia",
+    formats: [
+      { name: "EN 16931 / Peppol BIS Billing 3.0", status: "partial" },
+    ],
+  },
+  {
+    countryKey: "formats.ireland",
+    formats: [
+      { name: "Peppol BIS Billing 3.0", status: "partial" },
+    ],
+  },
+  {
+    countryKey: "formats.bulgaria",
+    formats: [
+      { name: "EN 16931 / Peppol BIS Billing 3.0", status: "partial" },
+    ],
+  },
 ] as const;

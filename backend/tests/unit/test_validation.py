@@ -121,6 +121,56 @@ def test_rocius_unknown_minor_version_is_not_claimed_as_implemented() -> None:
 
 
 @pytest.mark.detection
+@pytest.mark.parametrize(
+    ("country_code", "country", "scope_fragment"),
+    [
+        ("LV", "Latvia", "Latvian CIUS"),
+        ("SK", "Slovakia", "2027"),
+        ("BG", "Bulgaria", "Bulgarian national CIUS"),
+    ],
+)
+def test_phase44_absent_national_cius_rules_are_explicit(
+    country_code: str,
+    country: str,
+    scope_fragment: str,
+) -> None:
+    data = f"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:CustomizationID>urn:cen.eu:en16931:2017</cbc:CustomizationID>
+ <cbc:ID>{country_code}-1</cbc:ID>
+ <cac:AccountingSupplierParty><cac:Party><cac:PostalAddress><cac:Country><cbc:IdentificationCode>{country_code}</cbc:IdentificationCode></cac:Country></cac:PostalAddress></cac:Party></cac:AccountingSupplierParty>
+</Invoice>""".encode()
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.country == country
+    assert result.country_specific_status == "NOT_APPLICABLE"
+    assert result.country_specific_country == country
+    assert scope_fragment in (result.country_specific_scope or "")
+
+
+@pytest.mark.detection
+def test_phase44_irish_public_sector_peppol_reuses_exact_profile() -> None:
+    data = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>
+ <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
+ <cbc:ID>IE-1</cbc:ID>
+ <cac:AccountingSupplierParty><cac:Party><cac:PostalAddress><cac:Country><cbc:IdentificationCode>IE</cbc:IdentificationCode></cac:Country></cac:PostalAddress></cac:Party></cac:AccountingSupplierParty>
+</Invoice>"""
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.country == "Ireland"
+    assert detection.specification == "Peppol BIS Billing"
+    assert result.country_specific_status == "PASSED"
+    assert result.country_specific_country == "Ireland"
+    assert "domestic B2B" in (result.country_specific_scope or "")
+
+
+@pytest.mark.detection
 def test_croatian_unpinned_cius_is_not_falsely_identified() -> None:
     data = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
  xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"

@@ -59,6 +59,95 @@ def test_generic_ubl_and_cii_do_not_imply_a_country() -> None:
 
 
 @pytest.mark.parametrize(
+    ("country_code", "country"),
+    [
+        ("LV", "Latvia"),
+        ("SK", "Slovakia"),
+        ("IE", "Ireland"),
+        ("BG", "Bulgaria"),
+    ],
+)
+@pytest.mark.parametrize("document", ["Invoice", "CreditNote"])
+def test_phase44_peppol_party_countries_resolve_to_shared_profile(
+    country_code: str,
+    country: str,
+    document: str,
+) -> None:
+    line_name = "InvoiceLine" if document == "Invoice" else "CreditNoteLine"
+    quantity_name = "InvoicedQuantity" if document == "Invoice" else "CreditedQuantity"
+    data = f"""<{document} xmlns="urn:oasis:names:specification:ubl:schema:xsd:{document}-2"
+ xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>
+ <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
+ <cbc:ID>{country_code}-1</cbc:ID>
+ <cac:AccountingSupplierParty><cac:Party><cac:PostalAddress><cac:Country><cbc:IdentificationCode>{country_code}</cbc:IdentificationCode></cac:Country></cac:PostalAddress></cac:Party></cac:AccountingSupplierParty>
+ <cac:{line_name}><cbc:ID>1</cbc:ID><cbc:{quantity_name}>1</cbc:{quantity_name}></cac:{line_name}>
+</{document}>""".encode()
+    detection, _ = detect_invoice(data)
+
+    assert detection.country == country
+    assert detection.specification == "Peppol BIS Billing"
+    assert detection.profile_resolution.status == "IDENTIFIED_SUPPORTED"
+    assert detection.profile_resolution.document_type == document
+
+
+@pytest.mark.parametrize(
+    ("country_code", "country"),
+    [
+        ("LV", "Latvia"),
+        ("SK", "Slovakia"),
+        ("IE", "Ireland"),
+        ("BG", "Bulgaria"),
+    ],
+)
+def test_phase44_en16931_ubl_party_countries_reuse_generic_profile(
+    country_code: str,
+    country: str,
+) -> None:
+    data = f"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:CustomizationID>urn:cen.eu:en16931:2017</cbc:CustomizationID>
+ <cac:AccountingCustomerParty><cac:Party><cac:PostalAddress><cac:Country><cbc:IdentificationCode>{country_code}</cbc:IdentificationCode></cac:Country></cac:PostalAddress></cac:Party></cac:AccountingCustomerParty>
+</Invoice>""".encode()
+    detection, _ = detect_invoice(data)
+
+    assert detection.country == country
+    assert detection.specification == "EN 16931"
+    assert detection.profile_resolution.status == "IDENTIFIED_SUPPORTED"
+
+
+@pytest.mark.parametrize(
+    ("country_code", "country"),
+    [
+        ("LV", "Latvia"),
+        ("SK", "Slovakia"),
+        ("IE", "Ireland"),
+        ("BG", "Bulgaria"),
+    ],
+)
+def test_phase44_en16931_cii_party_countries_reuse_generic_profile(
+    country_code: str,
+    country: str,
+) -> None:
+    data = f"""<rsm:CrossIndustryInvoice
+ xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
+ xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100">
+ <rsm:ExchangedDocumentContext><ram:GuidelineSpecifiedDocumentContextParameter><ram:ID>urn:cen.eu:en16931:2017</ram:ID></ram:GuidelineSpecifiedDocumentContextParameter></rsm:ExchangedDocumentContext>
+ <rsm:SupplyChainTradeTransaction>
+  <ram:ApplicableHeaderTradeAgreement><ram:SellerTradeParty><ram:PostalTradeAddress><ram:CountryID>{country_code}</ram:CountryID></ram:PostalTradeAddress></ram:SellerTradeParty></ram:ApplicableHeaderTradeAgreement>
+ </rsm:SupplyChainTradeTransaction>
+</rsm:CrossIndustryInvoice>""".encode()
+    detection, _ = detect_invoice(data)
+
+    assert detection.country == country
+    assert detection.syntax == "UN/CEFACT CII"
+    assert detection.specification == "EN 16931"
+    assert detection.profile_resolution.status == "IDENTIFIED_SUPPORTED"
+
+
+@pytest.mark.parametrize(
     ("path", "syntax"),
     [
         (FIXTURES / "ubl" / "en16931-ubl-example1.xml", "UBL"),

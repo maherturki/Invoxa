@@ -157,6 +157,30 @@ def _ubl_party_country(root: etree._Element, party_name: str) -> str | None:
     return _text(country, "IdentificationCode")
 
 
+def _cii_party_country(root: etree._Element, party_name: str) -> str | None:
+    party = next(
+        (
+            node
+            for node in root.iter()
+            if isinstance(node.tag, str)
+            and etree.QName(node).localname == party_name
+        ),
+        None,
+    )
+    if party is None:
+        return None
+    country = next(
+        (
+            node
+            for node in party.iter()
+            if isinstance(node.tag, str)
+            and etree.QName(node).localname == "CountryID"
+        ),
+        None,
+    )
+    return (country.text or "").strip() if country is not None and country.text else None
+
+
 def _detection(
     *,
     syntax: str,
@@ -777,11 +801,15 @@ def _detect_ubl(
         entry = _registry_entry("Peppol BIS Billing")
         seller_country = _ubl_party_country(root, "AccountingSupplierParty")
         buyer_country = _ubl_party_country(root, "AccountingCustomerParty")
-        country = (
-            "Greece"
-            if seller_country == "GR" or buyer_country == "GR"
-            else None
-        )
+        country_by_code = {
+            "GR": "Greece",
+            "LV": "Latvia",
+            "SK": "Slovakia",
+            "IE": "Ireland",
+            "BG": "Bulgaria",
+        }
+        party_country = seller_country or buyer_country
+        country = country_by_code.get(party_country or "")
         return _detection(
             syntax="UBL",
             country=country,
@@ -874,7 +902,19 @@ def _detect_ubl(
         )
     if customization_id == EN16931_CUSTOMIZATION_ID:
         entry = _registry_entry("EN 16931 UBL")
+        seller_country = _ubl_party_country(root, "AccountingSupplierParty")
+        buyer_country = _ubl_party_country(root, "AccountingCustomerParty")
+        party_country = seller_country or buyer_country
+        country_by_code = {
+            "GR": "Greece",
+            "LV": "Latvia",
+            "SK": "Slovakia",
+            "IE": "Ireland",
+            "BG": "Bulgaria",
+        }
+        country = country_by_code.get(party_country or "")
         return _detection(
+            country=country,
             syntax="UBL",
             format_name="EN 16931 UBL",
             specification="EN 16931",
@@ -1034,7 +1074,19 @@ def _detect_cii(
         )
     if guideline_id == EN16931_CUSTOMIZATION_ID:
         entry = _registry_entry("EN 16931 CII")
+        seller_country = _cii_party_country(root, "SellerTradeParty")
+        buyer_country = _cii_party_country(root, "BuyerTradeParty")
+        party_country = seller_country or buyer_country
+        country_by_code = {
+            "GR": "Greece",
+            "LV": "Latvia",
+            "SK": "Slovakia",
+            "IE": "Ireland",
+            "BG": "Bulgaria",
+        }
+        country = country_by_code.get(party_country or "")
         return _detection(
+            country=country,
             syntax="UN/CEFACT CII",
             format_name="EN 16931 CII",
             specification="EN 16931",

@@ -55,7 +55,14 @@ export function FormatsSection() {
               <h3 className="font-semibold text-[#183D35]">
                 {t(
                   group.countryKey.replace("formats.", "") as
-                    "germany" | "france" | "belgium" | "italy",
+                    | "germany"
+                    | "france"
+                    | "belgium"
+                    | "italy"
+                    | "latvia"
+                    | "slovakia"
+                    | "ireland"
+                    | "bulgaria",
                 )}
               </h3>
               <ul className="mt-4 space-y-3">
