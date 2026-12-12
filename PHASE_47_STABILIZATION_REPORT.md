@@ -143,6 +143,12 @@ Exact commands and results:
    - Committer: Maher Turki <maherturki25@gmail.com>
    - Files: backend capability/status, session lifecycle, KSeF code-list handling, and focused backend tests.
 
+2. `32ec7c2f3b0bf9279e7f5edc9f9eb93a7d39f8af`
+   - Message: `test(stabilization): add browser workflow and phase report`
+   - Author: Maher Turki <maherturki25@gmail.com>
+   - Committer: Maher Turki <maherturki25@gmail.com>
+   - Files: frontend status/progress changes, Playwright configuration and workflow, Vitest isolation, package dependencies, and Phase 47 report.
+
 ## H. Remaining issues
 
 Critical:
