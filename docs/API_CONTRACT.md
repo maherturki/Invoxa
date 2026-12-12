@@ -64,7 +64,12 @@ For successful UBL/CII parsing, conversion responses include:
 - `validation.peppol_profile`
 - `validation.peppol_validation_status`
 - `validation.peppol_release`
+- `validation.peppol_artifact_version`
+- `validation.peppol_code_list_status`
 - `validation.peppol_document_type`
+- `validation.country_specific_status`
+- `validation.country_specific_country`
+- `validation.country_specific_scope`
 - `validation.xrechnung_status`
 - `validation.xrechnung_extension_status`
 - `validation.xrechnung_cvd_status`

@@ -97,6 +97,47 @@ def test_peppol_requires_both_identifiers_and_retains_candidates() -> None:
     assert ambiguous.profile_resolution.selected_profile is None
 
 
+@pytest.mark.parametrize(
+    ("document", "profile_id", "expected_status"),
+    [
+        (
+            "Invoice",
+            "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
+            "IDENTIFIED_SUPPORTED",
+        ),
+        (
+            "CreditNote",
+            "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
+            "IDENTIFIED_SUPPORTED",
+        ),
+        (
+            "Invoice",
+            "urn:peppol:bis:billing_with_response",
+            "IDENTIFIED_SUPPORTED",
+        ),
+        (
+            "CreditNote",
+            "urn:peppol:bis:billing_with_response",
+            "AMBIGUOUS",
+        ),
+    ],
+)
+def test_peppol_profile_identification_is_exact_by_document_type(
+    document: str,
+    profile_id: str,
+    expected_status: str,
+) -> None:
+    customization = (
+        "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
+    )
+    detection, _ = detect_invoice(_ubl(customization, profile_id, document=document))
+
+    assert detection.profile_resolution.status == expected_status
+    assert (detection.specification == "Peppol BIS Billing") == (
+        expected_status == "IDENTIFIED_SUPPORTED"
+    )
+
+
 def test_conflicting_en16931_and_peppol_identifiers_remain_ambiguous() -> None:
     ambiguous, _ = detect_invoice(
         _ubl(

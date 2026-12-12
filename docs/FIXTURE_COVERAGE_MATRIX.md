@@ -35,9 +35,14 @@ cut-off.
 | `official/nlcius/SI-UBL-2.0_BR-NL-36_warning.xml` | SI-UBL 2.0.3.14 / Invoice | Official testset; upstream digest verified | Detection, parser, XSD gate, Schematron | Official warning case; BR-NL-36 must remain a warning | Fixture redistribution terms were not established |
 | `official/nlcius/NLCIUS-CII_ok_example.xml` | NLCIUS-CII 1.0.3.14 / Invoice | Official testset; upstream digest verified | Detection, parser, XSD, Schematron, normalized model | Positive sample | Fixture redistribution terms were not established |
 | `official/nlcius/NLCIUS-CII_warning_BR-NL-36_example.xml` | NLCIUS-CII 1.0.3.14 / Invoice | Official testset; upstream digest verified | Detection, parser, Schematron | Official warning case; BR-NL-36 must remain a warning | Fixture redistribution terms were not established |
-| `official/peppol/peppol-bis-3.1.0-base-example.xml` | Peppol BIS Billing 3.1.0 / Profile 01 Invoice | Official OpenPeppol sample; upstream digest verified | Detection, parser, XSD gate, Schematron gate | Identified sample; profile validation is unsupported; missing-profile mutation is not misclassified | License/NOTICE and redistribution terms remain under review |
-| `official/peppol/peppol-bis-3.1.0-creditnote.xml` | Peppol BIS Billing 3.1.0 / Profile 01 CreditNote | Official OpenPeppol sample; upstream digest verified | Detection, parser, XSD gate, Schematron gate | Identified sample; profile validation is unsupported | License/NOTICE and redistribution terms remain under review |
-| `official/peppol/peppol-bis-3.1.0-profile02-invoice.xml` | Peppol BIS Billing 3.1.0 / Profile 02 Invoice | Official OpenPeppol sample; upstream digest verified | Detection, parser, XSD gate, Schematron gate | Identified sample; profile validation is unsupported | License/NOTICE and redistribution terms remain under review |
+| `official/peppol/peppol-bis-3.1.0-base-example.xml` | OpenPeppol release 3.1.0 sample / Profile 01 Invoice | Official OpenPeppol sample; upstream digest verified | Detection, parser, XSD gate, Schematron gate | Identified sample; current validation selects 3.0.22 until 2027-02-22; profile validation remains unsupported | BIS rules redistribution not cleared |
+| `official/peppol/peppol-bis-3.1.0-creditnote.xml` | OpenPeppol release 3.1.0 sample / Profile 01 CreditNote | Official OpenPeppol sample; upstream digest verified | Detection, parser, XSD gate, Schematron gate | Identified sample; profile validation remains unsupported | BIS rules redistribution not cleared |
+| `official/peppol/peppol-bis-3.1.0-profile02-invoice.xml` | OpenPeppol release 3.1.0 sample / Profile 02 Invoice | Official OpenPeppol sample; upstream digest verified | Detection, parser, XSD gate, Schematron gate | Identified sample; profile validation remains unsupported | BIS rules redistribution not cleared |
+| `synthetic/peppol/be-domestic-invoice-positive.xml` | Belgian domestic Peppol Profile 01 / Invoice | Locally authored synthetic | Detection, parser, code-list gate, country rules | EUR VAT total and reverse-charge note checks pass; Peppol rules remain blocked | Internal synthetic test data; not a full Peppol-conformant invoice |
+| `synthetic/peppol/be-domestic-invoice-negative.xml` | Belgian domestic Peppol Profile 01 / Invoice | Locally authored synthetic | Detection, parser, code-list gate, country rules | Negative: missing EUR VAT total and reverse-charge VAT clause | Internal synthetic test data; not a full Peppol-conformant invoice |
+| `synthetic/peppol/be-domestic-creditnote-positive.xml` | Belgian domestic Peppol Profile 01 / CreditNote | Locally authored synthetic | Detection, parser, code-list gate, country rules | EUR VAT total and reverse-charge note checks pass; Peppol rules remain blocked | Internal synthetic test data; not a full Peppol-conformant credit note |
+| `synthetic/peppol/be-domestic-creditnote-negative.xml` | Belgian domestic Peppol Profile 01 / CreditNote | Locally authored synthetic | Detection, parser, code-list gate, country rules | Negative: missing EUR VAT total and reverse-charge VAT clause | Internal synthetic test data; not a full Peppol-conformant credit note |
+| `synthetic/peppol/lu-public-procurement-invoice.xml` | Luxembourg public-procurement-context Peppol Profile 01 / Invoice | Locally authored synthetic | Detection, parser, Schematron gate, country rules | No separate national CIUS inferred; public-contract status remains outside XML validation | Internal synthetic test data; not a full Peppol-conformant invoice |
 | `official/xrechnung/xrechnung-3.0.2-ubl-invoice.xml` | XRechnung 3.0.2 / UBL Invoice with unresolved source placeholder | Untouched KoSIT sample; upstream digest verified | Detection, parser, XSD gate, Schematron gate | Ambiguous placeholder; not an identified positive XRechnung fixture | Apache-2.0 source project; preserve notices |
 | `official/xrechnung/xrechnung-3.0.2-ubl-creditnote.xml` | XRechnung 3.0.2 / UBL CreditNote with unresolved source placeholder | Untouched KoSIT sample; upstream digest verified | Detection, parser, XSD gate, Schematron gate | Ambiguous placeholder; not an identified positive XRechnung fixture | Apache-2.0 source project; preserve notices |
 | `official/xrechnung/xrechnung-3.0.2-cii-invoice.xml` | XRechnung 3.0.2 source sample / CII Invoice; profile identifier absent | Untouched KoSIT sample; upstream digest verified | Detection, parser, XSD gate, Schematron gate | Generic profile not identified; not counted as positive XRechnung validation | Apache-2.0 source project; preserve notices |
@@ -89,12 +94,11 @@ complete regression suite with `python -m pytest`.
   identifier. The four derivative fixtures replace the placeholder, and the
   positive UBL invoice derivative also adds `ActualDeliveryDate`; they are not
   counted as untouched official evidence.
-- No official negative fixture was established for FatturaPA, KSeF, or the
-  XRechnung profiles. Their negative paths use explicit mutations or synthetic
-  data. Peppol and Netherlands warning/profile negatives use the identified
-  publisher samples already present in the repository.
+- No official negative fixture was established for FatturaPA, KSeF, XRechnung,
+  or Peppol. Their negative paths use explicit mutations or synthetic data.
+  Netherlands warning/profile negatives use the identified publisher samples.
 - KSeF FA(3) code-list validation is not implemented (`NOT_RUN`). XRechnung
-  CIUS/XSD and Peppol profile stages remain blocked by Phase 34 governance;
+  CIUS/XSD and Peppol profile/code-list stages remain blocked by licensing;
   test fixture coverage does not change those runtime states.
 - Inline XML byte strings in unit tests are synthetic inputs defined at their
   call sites, not separately sourced fixtures or official evidence.

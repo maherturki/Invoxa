@@ -17,6 +17,9 @@ The validation object includes:
 - `xsd_status`
 - `en16931_status`
 - `peppol_status`
+- `peppol_validation_status`
+- `peppol_code_list_status`
+- `country_specific_status`
 - `xrechnung_status`
 - `xrechnung_extension_status`
 - `xrechnung_cvd_status`
@@ -54,9 +57,21 @@ stage until an officially sourced, licensed and pinned rules package is
 bundled. Ordinary UBL and CII documents use `NOT_APPLICABLE` for the Peppol
 stage. CII Peppol CII validation is not claimed.
 
-Peppol identification exposes `peppol_profile`, `peppol_release`, and
-`peppol_document_type`. `peppol_validation_status` remains `UNSUPPORTED`
-until redistribution-cleared official rules are bundled.
+Peppol identification exposes `peppol_profile`, `peppol_release`,
+`peppol_artifact_version`, and `peppol_document_type`. The release selector
+uses 3.0.22 until 3.1.0 becomes mandatory on 2027-02-22, then selects 3.1.0.
+The artifact-version field identifies the selected release only; the rule
+package and its code lists are not executed while redistribution clearance is
+unresolved. A generic EN 16931 pass does not make `peppol_status` successful.
+
+`country_specific_status`, `country_specific_country`, and
+`country_specific_scope` are separate from shared Peppol validation. For
+Belgian domestic BE-to-BE UBL invoices and credit notes, the country stage
+checks the documented EUR VAT-total requirement for foreign-currency invoices
+and the reverse-charge VAT-clause text requirement. Luxembourg's public-sector
+EN 16931 obligation has no additional national CIUS; whether a buyer is a
+public contracting authority cannot be inferred from UBL, so no national
+add-on is claimed.
 
 The KoSIT XRechnung 3.0.2 bundle contains UBL and CII D16B rules for Invoice
 and CreditNote, including Extension and CVD checks. INVOXA identifies and

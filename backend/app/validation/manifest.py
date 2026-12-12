@@ -2,6 +2,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path, PureWindowsPath
 from typing import Literal
 
@@ -575,3 +576,23 @@ def select_validation_release(
     ):
         return None
     return selected
+
+
+def select_peppol_release(
+    as_of: date,
+    path: Path | None = None,
+) -> dict | None:
+    candidates = []
+    for release in load_manifest(path)["blocked_releases"]:
+        if release.get("standard") != "Peppol BIS Billing 3.0":
+            continue
+        selection_date = release.get("selection_date")
+        if not isinstance(selection_date, str):
+            continue
+        try:
+            selected_from = date.fromisoformat(selection_date)
+        except ValueError:
+            continue
+        if selected_from <= as_of:
+            candidates.append((selected_from, release))
+    return max(candidates, key=lambda item: item[0])[1] if candidates else None

@@ -12,6 +12,12 @@ from app.normalization.invoice_model import (
     ProfileCandidate,
     ProfileResolutionStatus,
 )
+from app.profiles.peppol import (
+    PEPPOL_CUSTOMIZATION_ID,
+    PEPPOL_CUSTOMIZATION_PREFIX,
+    PEPPOL_PROFILE_IDS,
+    identify_peppol_profile,
+)
 from app.profiles.registry import REGISTRY, FormatRegistryEntry
 from app.profiles.resolver import resolve_profile
 
@@ -19,14 +25,6 @@ UBL_ROOTS = {"Invoice", "CreditNote"}
 CII_ROOTS = {"CrossIndustryInvoice"}
 UBL_NAMESPACE_PREFIX = "urn:oasis:names:specification:ubl:schema:xsd:"
 CII_NAMESPACE_PREFIX = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:"
-PEPPOL_CUSTOMIZATION_PREFIX = (
-    "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:"
-)
-PEPPOL_CUSTOMIZATION_ID = PEPPOL_CUSTOMIZATION_PREFIX + "3.0"
-PEPPOL_PROFILE_IDS = {
-    "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
-    "urn:peppol:bis:billing_with_response",
-}
 EN16931_CUSTOMIZATION_ID = "urn:cen.eu:en16931:2017"
 XRECHNUNG_CUSTOMIZATION_PREFIX = (
     "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_"
@@ -593,6 +591,7 @@ def _detect_ubl(
         )
     peppol_customization = customization_id == PEPPOL_CUSTOMIZATION_ID
     peppol_profile = profile_id in PEPPOL_PROFILE_IDS
+    identified_peppol = identify_peppol_profile(root, "UBL")
     recognized_other_customization = (
         customization_id
         in {
@@ -611,16 +610,7 @@ def _detect_ubl(
         )
     )
     invalid_peppol_pair = (
-        (
-            peppol_customization
-            and not (
-                peppol_profile
-                and not (
-                    root_name == "CreditNote"
-                    and profile_id == "urn:peppol:bis:billing_with_response"
-                )
-            )
-        )
+        (peppol_customization and identified_peppol is None)
         or (
             peppol_profile
             and not peppol_customization
@@ -775,11 +765,7 @@ def _detect_ubl(
             identifiers=identifiers,
             resolution_status="UNSUPPORTED_VERSION",
         )
-    if (
-        customization_id == PEPPOL_CUSTOMIZATION_ID
-        and profile_id in PEPPOL_PROFILE_IDS
-        and root_name in UBL_ROOTS
-    ):
+    if identified_peppol is not None:
         entry = _registry_entry("Peppol BIS Billing")
         return _detection(
             syntax="UBL",
@@ -787,7 +773,7 @@ def _detect_ubl(
             specification="Peppol BIS Billing",
             profile=customization_id,
             version="3.0",
-            reasons=reasons + ["Exact Peppol BIS Billing 3.0 identifier recognized"],
+            reasons=reasons + ["Exact Peppol BIS Billing identifiers recognized"],
             confidence="high",
             recognized_syntax=True,
             hybrid_pdf=hybrid_pdf,

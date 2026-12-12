@@ -1,14 +1,19 @@
-# Peppol Validation Test Report
+# Peppol Validation and Belgium/Luxembourg Test Report
 
-The current test suite verifies identification and blocker behavior:
+The test suite covers:
 
-- Profile 01 UBL Invoice: identified; validation unsupported/blocker recorded.
-- Profile 01 UBL CreditNote: identified; validation unsupported/blocker recorded.
-- Profile 02 UBL Invoice: identified; validation unsupported/blocker recorded.
-- Profile 02 UBL CreditNote: not classified.
-- Missing ProfileID: not classified.
-- Ordinary UBL: not classified.
-- CII: Peppol validation not applicable.
-- Official 3.1.0 fixture checksums: pass.
+- Exact Profile 01 and Profile 02 identifier selection.
+- UBL Invoice and CreditNote identification; Profile 02 CreditNote rejection.
+- Missing/contradictory identifiers and generic UBL non-classification.
+- Release selection at 2026-12-12, 2027-02-21, and the 2027-02-22 transition.
+- The Peppol rule and code-list stages remain `UNSUPPORTED`; no Peppol
+  artifact is executed or represented as a successful profile result.
+- Belgian domestic synthetic Invoice and CreditNote cases, each with a
+  positive and a negative VAT currency/reverse-charge clause example.
+- Luxembourg public-procurement-context synthetic Invoice; no national CIUS
+  is inferred from buyer country alone.
 
-No positive Peppol business-rule result is claimed.
+Official OpenPeppol 3.1.0 sample checksums remain pinned. They are identification
+fixtures, not conformance passes. Full Peppol rules/code-list positive and
+negative conformance cannot be claimed while artifact redistribution is
+blocked.

@@ -70,11 +70,11 @@ and artifact-level evidence are returned with the validation result.
 - CII D16B XSD from CII package commit
   `6e35e0ab8b09eb183f7d84b282e24ef95f9f5715`, tag `validation-1.3.17`,
   licensed under EUPL 1.2.
-- Peppol repository tag `3.1.0` commit
-  `35f81dfd97a01043af84e4c546686fd6ff824877` was investigated but is not
-  bundled or executed. The tag predates the latest published
-  3.0.22-hotfix release and no clear machine-readable artifact license was
-  established.
+- Peppol tag `3.0.22` (selected through 2027-02-21) and future mandatory tag
+  `3.1.0` (from 2027-02-22; commit
+  `35f81dfd97a01043af84e4c546686fd6ff824877`) are tracked in the artifact
+  manifest. Neither Peppol rules nor Peppol code lists are bundled or
+  executed because redistribution clearance was not established.
 - XRechnung 3.0.2 / KoSIT configuration `v2026-08-31`, full commit
   `b436fc4bf05ad501ab5cbb4a53fdffee3d4e18be`, release archive SHA-256
   `2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8`.

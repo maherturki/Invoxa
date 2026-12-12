@@ -1,4 +1,5 @@
 import json
+from datetime import date
 
 import pytest
 
@@ -7,6 +8,7 @@ from app.validation.manifest import (
     inspect_artifact,
     inspect_artifact_path,
     load_manifest,
+    select_peppol_release,
     select_validation_release,
     verify_artifact,
     verify_artifact_path,
@@ -20,6 +22,25 @@ def test_manifest_loads_and_contains_unique_ids(tmp_path) -> None:
     assert len(ids) == len(set(ids))
     assert "en16931-ubl-1.3.17" in ids
     assert "xrechnung-3.0.2-ubl" in ids
+
+
+def test_peppol_release_selection_respects_mandatory_transition() -> None:
+    current = select_peppol_release(date(2026, 12, 12))
+    before_transition = select_peppol_release(date(2027, 2, 21))
+    future = select_peppol_release(date(2027, 2, 22))
+
+    assert current is not None
+    assert current["specification_release"] == "3.0.22"
+    assert current["published_date"] == "2026-11-04"
+    assert current["selection_date"] == "2026-11-04"
+    assert current["effective_date"] is None
+    assert current["mandatory_from"] is None
+    assert before_transition is not None
+    assert before_transition["specification_release"] == "3.0.22"
+    assert future is not None
+    assert future["specification_release"] == "3.1.0"
+    assert future["selection_date"] == "2027-02-22"
+    assert future["mandatory_from"] == "2027-02-22"
 
 
 def test_manifest_rejects_missing_required_metadata(tmp_path) -> None:

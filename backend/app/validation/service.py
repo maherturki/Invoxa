@@ -7,6 +7,7 @@ from lxml import etree
 from saxonche import PySaxonProcessor
 
 from app.normalization.invoice_model import DetectionResult
+from app.profiles.peppol import identify_peppol_profile
 from app.validation.artifacts import (
     CII_D16B_INVOICE_XSD,
     EN16931_CII_XSLT,
@@ -27,12 +28,14 @@ from app.validation.artifacts import (
     XRECHNUNG_UBL_CREDIT_NOTE_XSD,
     XRECHNUNG_UBL_INVOICE_XSD,
 )
+from app.validation.country_rules import validate_country_specific_ubl
 from app.validation.manifest import (
     ArtifactAccess,
     ArtifactManifestError,
     inspect_artifact,
     inspect_artifact_path,
     load_manifest,
+    select_peppol_release,
     select_validation_release,
 )
 from app.validation.models import (
@@ -153,15 +156,6 @@ XRECHNUNG_EXTENSION_ID = (
 XRECHNUNG_CVD_ID = (
     XRECHNUNG_CIUS_ID + "#compliant#urn:xeinkauf.de:kosit:xrechnung:cvd_0.9"
 )
-PEPPOL_CIUS_ID = (
-    "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
-)
-PEPPOL_PROFILE_IDS = {
-    "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
-    "urn:peppol:bis:billing_with_response",
-}
-
-
 def secure_xml_root(data: bytes) -> etree._Element:
     parser = etree.XMLParser(
         resolve_entities=False,
@@ -236,20 +230,7 @@ def _direct_text(parent: etree._Element | None, name: str) -> str | None:
 
 
 def _peppol_eligible(root: etree._Element, detection: DetectionResult) -> bool:
-    if detection.syntax != "UBL":
-        return False
-    customization = _direct_text(root, "CustomizationID")
-    profile_id = _direct_text(root, "ProfileID")
-    document_type = etree.QName(root).localname
-    return (
-        customization == PEPPOL_CIUS_ID
-        and profile_id in PEPPOL_PROFILE_IDS
-        and document_type in {"Invoice", "CreditNote"}
-        and not (
-            document_type == "CreditNote"
-            and profile_id == "urn:peppol:bis:billing_with_response"
-        )
-    )
+    return identify_peppol_profile(root, detection.syntax) is not None
 
 
 def _nlcius_profile(
@@ -1200,7 +1181,6 @@ def validate_invoice(
         "en16931-cii": EN16931_CII_XSLT.version,
         "cii-d16b-xsd": "D16B",
         "ubl21": "2.1",
-        "peppol-bis-billing": "3.1.0",
         "xrechnung": "3.0.2",
         "xrechnung-kosit-config": "2026-08-31",
         "xrechnung-cen-schematron": "1.3.16",
@@ -1209,7 +1189,6 @@ def validate_invoice(
         "facturx-document-release": "UNDETERMINED_FROM_GUIDELINE_ID",
         "facturx-cii-release": "D25A-1 (current release; not enforced)",
         "facturx-status": "IDENTIFICATION_ONLY_BLOCKED_LICENSE_REVIEW",
-        "peppol-bis-billing-status": "UNSUPPORTED",
         "fatturapa-xsd": "1.2.3",
         "fatturapa-code-lists": FATTURAPA_CODE_LIST_VERSION,
         "ebinterface-6.1-xsd": "UNSUPPORTED",
@@ -1239,8 +1218,13 @@ def validate_invoice(
     peppol_profile: str | None = None
     peppol_validation_status: StageStatus = "NOT_RUN"
     peppol_release: str | None = None
+    peppol_artifact_version: str | None = None
+    peppol_code_list_status: StageStatus = "NOT_APPLICABLE"
     peppol_document_type: str | None = None
     peppol_block_reason: str | None = None
+    country_specific_status: StageStatus = "NOT_APPLICABLE"
+    country_specific_country: str | None = None
+    country_specific_scope: str | None = None
     xrechnung_status: StageStatus = "NOT_RUN"
     xrechnung_xsd_status: StageStatus = "NOT_RUN"
     xrechnung_en16931_status: StageStatus = "NOT_RUN"
@@ -1389,6 +1373,7 @@ def validate_invoice(
         findings_errors.extend(fatturapa_code_findings)
 
     peppol_eligible = _peppol_eligible(root, detection)
+    peppol_identification = identify_peppol_profile(root, detection.syntax)
     xrechnung_profile, xrechnung_document_type = _xrechnung_profile(root, detection)
     nlcius_profile, nlcius_document_type, nlcius_profile_id = _nlcius_profile(
         root,
@@ -1450,20 +1435,34 @@ def validate_invoice(
         profile_status = "UNSUPPORTED"
     elif peppol_eligible:
         profile_status = "UNSUPPORTED"
-        peppol_status = "UNSUPPORTED"
-        peppol_profile = _direct_text(root, "ProfileID")
-        peppol_validation_status = "UNSUPPORTED"
-        peppol_release = "3.1.0"
-        peppol_document_type = etree.QName(root).localname
-        peppol_block_reason = (
-            "Official Peppol 3.1.0 validation artifacts are blocked: "
-            "no clear license or NOTICE/redistribution evidence was established."
-        )
     else:
         profile_status = "NOT_APPLICABLE"
         peppol_status = "NOT_APPLICABLE"
         peppol_profile = None
         peppol_validation_status = "NOT_APPLICABLE"
+
+    country_validation = validate_country_specific_ubl(root, detection.syntax)
+    country_specific_status = country_validation.status
+    country_specific_country = country_validation.country
+    country_specific_scope = country_validation.scope
+    findings_errors.extend(country_validation.findings)
+
+    if peppol_eligible and peppol_identification is not None:
+        peppol_release_selection = select_peppol_release(timestamp.date())
+        peppol_status = "UNSUPPORTED"
+        peppol_profile = peppol_identification.profile_id
+        peppol_validation_status = "UNSUPPORTED"
+        peppol_code_list_status = "UNSUPPORTED"
+        peppol_document_type = peppol_identification.document_type
+        if peppol_release_selection is None:
+            peppol_block_reason = (
+                "No applicable Peppol BIS Billing validation release is registered "
+                "for the validation date."
+            )
+        else:
+            peppol_release = peppol_release_selection["specification_release"]
+            peppol_artifact_version = peppol_release_selection["artifact_version"]
+            peppol_block_reason = peppol_release_selection["block_reason"]
 
     if detection.syntax == "UBL":
         xrechnung_stage_active = xrechnung_profile in {
@@ -1896,6 +1895,7 @@ def validate_invoice(
         or ksef_status == "EXECUTION_ERROR"
         or manifest_status == "EXECUTION_ERROR"
         or manifest_status == "FAILED"
+        or country_specific_status == "EXECUTION_ERROR"
     ):
         overall: OverallStatus = "EXECUTION_ERROR"
     elif (
@@ -1917,6 +1917,7 @@ def validate_invoice(
         or g_account_status == "FAILED"
         or isdoc_status == "FAILED"
         or ksef_status == "FAILED"
+        or country_specific_status == "FAILED"
     ):
         overall = "FAILED"
     elif (
@@ -1951,8 +1952,13 @@ def validate_invoice(
         peppol_profile=peppol_profile,
         peppol_validation_status=peppol_validation_status,
         peppol_release=peppol_release,
+        peppol_artifact_version=peppol_artifact_version,
+        peppol_code_list_status=peppol_code_list_status,
         peppol_document_type=peppol_document_type,
         peppol_block_reason=peppol_block_reason,
+        country_specific_status=country_specific_status,
+        country_specific_country=country_specific_country,
+        country_specific_scope=country_specific_scope,
         xrechnung_status=xrechnung_status,
         xrechnung_xsd_status=xrechnung_xsd_status,
         xrechnung_en16931_status=xrechnung_en16931_status,

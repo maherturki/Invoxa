@@ -573,6 +573,76 @@
       "upstream_checksum_verified": null,
       "stages": ["detection", "parser", "schematron"],
       "expected_result": "unsupported_profile"
+    },
+    {
+      "id": "be-domestic-invoice-positive",
+      "path": "synthetic/peppol/be-domestic-invoice-positive.xml",
+      "source_id": "invoxa_synthetic",
+      "classification": "synthetic",
+      "format": "UBL",
+      "profile": "Peppol BIS Billing Profile 01; Belgium domestic",
+      "version": "Peppol 3.0",
+      "document_type": "Invoice",
+      "sha256": "5156BE156D57A2416883D0B3171F4A00419AC638248578CEAB252E0D0B02214E",
+      "upstream_checksum_verified": null,
+      "stages": ["detection", "parser", "code_list", "country_rules"],
+      "expected_result": "positive_synthetic"
+    },
+    {
+      "id": "be-domestic-invoice-negative",
+      "path": "synthetic/peppol/be-domestic-invoice-negative.xml",
+      "source_id": "invoxa_synthetic",
+      "classification": "synthetic",
+      "format": "UBL",
+      "profile": "Peppol BIS Billing Profile 01; Belgium domestic",
+      "version": "Peppol 3.0",
+      "document_type": "Invoice",
+      "sha256": "BB28D34881FCBD93C24C33C9B6A5396A4F1B1451BCDFC5C365F16F5621B9D6F0",
+      "upstream_checksum_verified": null,
+      "stages": ["detection", "parser", "code_list", "country_rules"],
+      "expected_result": "country_specific_failure"
+    },
+    {
+      "id": "be-domestic-creditnote-positive",
+      "path": "synthetic/peppol/be-domestic-creditnote-positive.xml",
+      "source_id": "invoxa_synthetic",
+      "classification": "synthetic",
+      "format": "UBL",
+      "profile": "Peppol BIS Billing Profile 01; Belgium domestic",
+      "version": "Peppol 3.0",
+      "document_type": "CreditNote",
+      "sha256": "14D27673159B38E128F8EA4D78EB6DE30294460CA9251974824C9CDC5725C855",
+      "upstream_checksum_verified": null,
+      "stages": ["detection", "parser", "code_list", "country_rules"],
+      "expected_result": "positive_synthetic"
+    },
+    {
+      "id": "be-domestic-creditnote-negative",
+      "path": "synthetic/peppol/be-domestic-creditnote-negative.xml",
+      "source_id": "invoxa_synthetic",
+      "classification": "synthetic",
+      "format": "UBL",
+      "profile": "Peppol BIS Billing Profile 01; Belgium domestic",
+      "version": "Peppol 3.0",
+      "document_type": "CreditNote",
+      "sha256": "3EB159E64FBD3C0BB536E7EE2FC04EA27B30B0630B65553B9DBCE885D1B42126",
+      "upstream_checksum_verified": null,
+      "stages": ["detection", "parser", "code_list", "country_rules"],
+      "expected_result": "country_specific_failure"
+    },
+    {
+      "id": "lu-public-procurement-invoice",
+      "path": "synthetic/peppol/lu-public-procurement-invoice.xml",
+      "source_id": "invoxa_synthetic",
+      "classification": "synthetic",
+      "format": "UBL",
+      "profile": "Peppol BIS Billing Profile 01; Luxembourg public procurement context",
+      "version": "Peppol 3.0",
+      "document_type": "Invoice",
+      "sha256": "58C0365CD4FD84182D752690C3627B0D7E95E37C9F68F6652AA80DBE28025473",
+      "upstream_checksum_verified": null,
+      "stages": ["detection", "parser", "schematron", "country_rules"],
+      "expected_result": "identified_validation_unsupported"
     }
   ]
 }

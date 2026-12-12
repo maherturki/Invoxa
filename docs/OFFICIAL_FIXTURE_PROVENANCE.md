@@ -39,9 +39,10 @@ national business-rule result.
 ## Research limitations
 
 - The three Peppol 3.1.0 examples are byte-for-byte copies from the official
-  OpenPeppol release tag and commit recorded in the fixture manifest. The
-  repository did not provide a clear redistribution license or NOTICE; they
-  remain sample evidence and do not enable Peppol profile validation.
+  OpenPeppol release tag and commit recorded in the fixture manifest. Their
+  source package does not provide redistribution clearance; they remain sample
+  evidence and do not enable Peppol profile validation. Belgian and Luxembourg
+  country-rule fixtures are synthetic and are not Peppol conformance samples.
 - The original KoSIT fixtures under `xrechnung/` are checksum-pinned samples.
   Their UBL files retain the source customization placeholder and are
   ambiguous; the CII sample does not identify a profile. They are not positive

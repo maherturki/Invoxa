@@ -225,8 +225,13 @@ interface RawValidationResult {
   peppol_profile?: string | null;
   peppol_validation_status: ValidationResult["peppolValidationStatus"];
   peppol_release?: string | null;
+  peppol_artifact_version?: string | null;
+  peppol_code_list_status: ValidationResult["peppolCodeListStatus"];
   peppol_document_type?: string | null;
   peppol_block_reason?: string | null;
+  country_specific_status: ValidationResult["countrySpecificStatus"];
+  country_specific_country?: string | null;
+  country_specific_scope?: string | null;
   si_ubl_status: ValidationResult["siUblStatus"];
   si_ubl_version?: string | null;
   nlcius_status: ValidationResult["nlciusStatus"];
@@ -710,8 +715,13 @@ function normalizeValidation(
     peppolProfile: raw.peppol_profile || undefined,
     peppolValidationStatus: raw.peppol_validation_status,
     peppolRelease: raw.peppol_release || undefined,
+    peppolArtifactVersion: raw.peppol_artifact_version || undefined,
+    peppolCodeListStatus: raw.peppol_code_list_status,
     peppolDocumentType: raw.peppol_document_type || undefined,
     peppolBlockReason: raw.peppol_block_reason || undefined,
+    countrySpecificStatus: raw.country_specific_status,
+    countrySpecificCountry: raw.country_specific_country || undefined,
+    countrySpecificScope: raw.country_specific_scope || undefined,
     siUblStatus: raw.si_ubl_status,
     siUblVersion: raw.si_ubl_version || undefined,
     nlciusStatus: raw.nlcius_status,

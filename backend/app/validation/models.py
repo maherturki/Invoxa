@@ -39,8 +39,13 @@ class ValidationResult(BaseModel):
     peppol_profile: str | None = None
     peppol_validation_status: StageStatus = "NOT_RUN"
     peppol_release: str | None = None
+    peppol_artifact_version: str | None = None
+    peppol_code_list_status: StageStatus = "NOT_RUN"
     peppol_document_type: str | None = None
     peppol_block_reason: str | None = None
+    country_specific_status: StageStatus = "NOT_RUN"
+    country_specific_country: str | None = None
+    country_specific_scope: str | None = None
     si_ubl_status: StageStatus = "NOT_RUN"
     si_ubl_version: str | None = None
     nlcius_status: StageStatus = "NOT_RUN"

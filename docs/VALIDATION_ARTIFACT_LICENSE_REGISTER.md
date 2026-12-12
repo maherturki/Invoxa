@@ -38,8 +38,12 @@ versions, packages, fixtures, or commercial deployment arrangements.
 - KoSIT XRechnung 3.0.2 UBL/CII XSDs: KoSIT/OASIS/UNECE/CEN package-level
   redistribution and commercial-use evidence is unresolved. The XSDs remain
   blocked even though their files and hashes are present.
-- Peppol BIS 3.1.0: no clear machine-readable rules-package license or NOTICE
-  was established; it is recorded as a blocked release and no rules execute.
+- Peppol BIS Billing 3.0.22 (current selection) and 3.1.0 (mandatory from
+  2027-02-22): OpenPeppol's BIS copyright statement prohibits modification,
+  redistribution, sale, or repackaging without prior consent. No separate,
+  redistribution-cleared license/NOTICE for the machine-readable rules
+  package was established. Both releases and Peppol code-list validation are
+  blocked; no official Peppol rules execute.
 - Factur-X/ZUGFeRD 1.10 / ZUGFeRD 2.6: the official release disclaimer and
   terms do not establish redistribution permission for the profile validator
   package; no profile XSD/Schematron is enabled.

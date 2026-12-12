@@ -204,7 +204,6 @@ REGISTRY: tuple[FormatRegistryEntry, ...] = (
 )
 
 PLANNED_COUNTRY_FORMATS = (
-    ("Belgium", "Peppol BIS Billing 3.0"),
     ("Netherlands", "NLCIUS", "SI-UBL"),
     ("Romania", "RO e-Factura", "RO_CIUS"),
     ("Denmark", "OIOUBL"),
@@ -213,7 +212,6 @@ PLANNED_COUNTRY_FORMATS = (
     ("Sweden", "Peppol BIS", "Svefaktura"),
     ("Portugal", "CIUS-PT"),
     ("Croatia", "HR CIUS", "eRačun"),
-    ("Luxembourg", "Peppol BIS Billing 3.0"),
     ("Ireland", "Peppol BIS Billing 3.0"),
     ("Greece", "Peppol BIS Billing 3.0"),
     ("Bulgaria", "Peppol BIS Billing 3.0"),

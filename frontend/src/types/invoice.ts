@@ -259,8 +259,13 @@ export interface ValidationResult {
   peppolProfile?: string;
   peppolValidationStatus: ValidationStageStatus;
   peppolRelease?: string;
+  peppolArtifactVersion?: string;
+  peppolCodeListStatus: ValidationStageStatus;
   peppolDocumentType?: string;
   peppolBlockReason?: string;
+  countrySpecificStatus: ValidationStageStatus;
+  countrySpecificCountry?: string;
+  countrySpecificScope?: string;
   siUblStatus: ValidationStageStatus;
   siUblVersion?: string;
   nlciusStatus: ValidationStageStatus;

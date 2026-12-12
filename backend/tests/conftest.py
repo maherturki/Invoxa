@@ -27,6 +27,7 @@ ALLOWED_STAGES = {
     "xsd",
     "schematron",
     "code_list",
+    "country_rules",
     "normalized_model",
     "pdf",
 }
@@ -40,6 +41,7 @@ ALLOWED_EXPECTED_RESULTS = {
     "positive_synthetic_derivative",
     "malformed",
     "unsupported_profile",
+    "country_specific_failure",
 }
 
 

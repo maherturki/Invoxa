@@ -207,17 +207,40 @@
       "verification_date": "2026-12-10"
     },
     {
-      "id": "peppol-bis-3.1.0",
+      "id": "peppol-bis-3.0.22",
       "standard": "Peppol BIS Billing 3.0",
-      "specification_release": "3.1.0",
-      "source_tag": "3.1.0",
-      "source_commit": "35f81dfd97a01043af84e4c546686fd6ff824877",
+      "specification_release": "3.0.22",
+      "artifact_version": "3.0.22",
+      "source_tag": "3.0.22",
+      "source_commit": "38d693d71d28d813781323a6ca97324edcc4d239",
+      "published_date": "2026-11-04",
+      "selection_date": "2026-11-04",
+      "effective_date": null,
+      "mandatory_from": null,
       "status": "LICENSE_REVIEW_REQUIRED",
       "license_status": "LICENSE_REVIEW_REQUIRED",
       "commercial_use_status": "UNKNOWN",
       "redistribution_status": "LICENSE_REVIEW_REQUIRED",
-      "block_reason": "No clear license or NOTICE file was established for the repository/build package.",
-      "verification_date": "2026-12-10"
+      "block_reason": "No license-cleared redistribution package for the official validation rules is registered. OpenPeppol's BIS copyright statement says the specification may not be modified, redistributed, sold or repackaged without prior consent.",
+      "verification_date": "2026-12-12"
+    },
+    {
+      "id": "peppol-bis-3.1.0",
+      "standard": "Peppol BIS Billing 3.0",
+      "specification_release": "3.1.0",
+      "artifact_version": "3.1.0",
+      "source_tag": "3.1.0",
+      "source_commit": "35f81dfd97a01043af84e4c546686fd6ff824877",
+      "published_date": "2026-12-02",
+      "selection_date": "2027-02-22",
+      "effective_date": "2027-02-22",
+      "mandatory_from": "2027-02-22",
+      "status": "LICENSE_REVIEW_REQUIRED",
+      "license_status": "LICENSE_REVIEW_REQUIRED",
+      "commercial_use_status": "UNKNOWN",
+      "redistribution_status": "LICENSE_REVIEW_REQUIRED",
+      "block_reason": "No license-cleared redistribution package for the official validation rules is registered. OpenPeppol's BIS copyright statement says the specification may not be modified, redistributed, sold or repackaged without prior consent.",
+      "verification_date": "2026-12-12"
     }
   ],
   "artifacts": [

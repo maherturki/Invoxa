@@ -108,7 +108,10 @@ def test_official_peppol_ubl_fixture_is_exact_but_profile_validation_is_unsuppor
     assert result.profile_status == "UNSUPPORTED"
     assert result.peppol_profile == "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0"
     assert result.peppol_validation_status == "UNSUPPORTED"
-    assert result.peppol_release == "3.1.0"
+    assert result.peppol_release == "3.0.22"
+    assert result.peppol_artifact_version == "3.0.22"
+    assert result.peppol_code_list_status == "UNSUPPORTED"
+    assert not any(key.startswith("peppol-") for key in result.executed_artifacts)
     assert result.peppol_document_type == "Invoice"
     assert "license" in (result.peppol_block_reason or "").lower()
 
@@ -134,6 +137,75 @@ def test_official_peppol_creditnote_is_unsupported_but_identified() -> None:
     assert detection.specification == "Peppol BIS Billing"
     assert result.peppol_status == "UNSUPPORTED"
     assert result.peppol_document_type == "CreditNote"
+
+
+@pytest.mark.business_rules
+@pytest.mark.parametrize(
+    ("document_type", "expected_status", "fixture"),
+    [
+        (
+            "Invoice",
+            "PASSED",
+            "synthetic/peppol/be-domestic-invoice-positive.xml",
+        ),
+        (
+            "Invoice",
+            "FAILED",
+            "synthetic/peppol/be-domestic-invoice-negative.xml",
+        ),
+        (
+            "CreditNote",
+            "PASSED",
+            "synthetic/peppol/be-domestic-creditnote-positive.xml",
+        ),
+        (
+            "CreditNote",
+            "FAILED",
+            "synthetic/peppol/be-domestic-creditnote-negative.xml",
+        ),
+    ],
+)
+def test_belgian_domestic_invoice_and_creditnote_rules(
+    document_type: str,
+    expected_status: str,
+    fixture: str,
+) -> None:
+    data = _synthetic_fixture(fixture)
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.profile_resolution.document_type == document_type
+    assert result.country_specific_status == expected_status
+    assert result.country_specific_country == "Belgium"
+    assert result.peppol_status == "UNSUPPORTED"
+    assert result.peppol_code_list_status == "UNSUPPORTED"
+    if expected_status == "FAILED":
+        assert {
+            finding.rule_id for finding in result.errors
+        } >= {
+            "BE-DOMESTIC-VAT-CURRENCY",
+            "BE-DOMESTIC-REVERSE-CHARGE-NOTE",
+        }
+        assert result.overall_status == "FAILED"
+
+
+@pytest.mark.business_rules
+def test_luxembourg_public_sector_invoice_has_no_unverified_national_rules() -> None:
+    data = _synthetic_fixture(
+        "synthetic/peppol/lu-public-procurement-invoice.xml"
+    )
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.specification == "Peppol BIS Billing"
+    assert result.country_specific_status == "NOT_APPLICABLE"
+    assert result.country_specific_country == "Luxembourg"
+    assert "not identifiable from UBL alone" in (
+        result.country_specific_scope or ""
+    )
+    assert result.peppol_status == "UNSUPPORTED"
+    assert result.peppol_validation_status == "UNSUPPORTED"
+    assert result.profile_status == "UNSUPPORTED"
 
 
 @pytest.mark.detection

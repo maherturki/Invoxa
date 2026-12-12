@@ -1,7 +1,7 @@
 # European E-Invoicing Coverage Audit
 
-**Evidence date:** 2026-12-10  
-**Audit scope:** repository snapshot on branch `main`; read-only audit.  
+**Evidence date:** 2026-12-12
+**Audit scope:** Phase 40 repository updates; existing implementation status is preserved.
 **Related reports:** [Existing formats inventory](EXISTING_FORMATS_AND_PROFILES_INVENTORY.md), [Missing coverage and gaps](MISSING_COUNTRY_COVERAGE_AND_GAPS.md), [Implementation roadmap](POST_AUDIT_IMPLEMENTATION_ROADMAP.md), [Official sources](OFFICIAL_EINVOICING_SOURCES.md).
 
 ## Executive summary
@@ -18,6 +18,8 @@ The strongest current implementations are:
 - Generic UBL/CII: parsing/PDF; CII D16B XSD and EN rules are available. OASIS UBL XSD is blocked at runtime pending package-level redistribution and commercial-use clearance. EN 16931 Schematron runs only when a profile identifier or supported profile establishes applicability.
 - Factur-X/ZUGFeRD: exact profile/attachment identification and CII parsing only; profile validation, PDF/A-3 and PDF embedding generation are unsupported.
 - Peppol BIS 3.0: exact Profile 01/02 identification and generic UBL parsing; UBL XSD is blocked by OASIS clearance and Peppol-specific release validation is blocked by licensing/package provenance.
+- Belgium: domestic BE-to-BE VAT-currency and reverse-charge-clause checks are implemented for UBL Invoice/CreditNote; no separate CIUS is claimed.
+- Luxembourg: no extra national CIUS is claimed; public-contract status cannot be derived from invoice XML and remains out-of-band.
 - Facturae: namespace/root identification only; no parser or validation.
 
 No country row below should be read as a legal-compliance claim. A parser or PDF is independent of regulatory acceptance.
@@ -69,7 +71,7 @@ Status values are the exact values requested.
 | Poland | Peppol BIS 3.0 | UBL 2.1 | 3.0 | Yes | CreditNote | Yes | Yes | UBL XSD | Generic only | No Polish PEF/KSeF national stage | No | Yes | Checksums and generic tests | IDENTIFICATION ONLY |
 | Romania | RO_CIUS UBL | RO_CIUS 1.0.1 | 1.0.1 UNVERIFIED | No | No | No | No | No | No | No | No | Generic UBL if parsed | None | NOT IMPLEMENTED |
 | Romania | UBL 2.1 | EN 16931/generic | 2.1 | Yes generic | Yes generic | Yes | Yes | Yes | Yes generic | No RO_CIUS | No | Yes | Generic tests | IMPLEMENTED WITH LIMITATIONS |
-| Belgium | Peppol BIS Billing 3.0 | Peppol Billing 3.0 CIUS | 3.0/3.1.0 | Yes | Yes | Yes | Yes generic | UBL XSD | Generic only | No additional Belgian rules | No | Yes | Official fixture checksums | IDENTIFICATION ONLY |
+| Belgium | Peppol BIS Billing 3.0 | Peppol Billing 3.0 CIUS | 3.0.22 -> 3.1.0 on 2027-02-22 | Yes | Yes | Yes | Yes generic | Generic XSD stage | Generic EN only | Belgian domestic VAT-currency and reverse-charge text checks | Peppol code lists blocked | Yes | 4 synthetic country-rule fixtures | IMPLEMENTED WITH LIMITATIONS |
 | Croatia | HR/CIUS/eRačun | Croatian CIUS | UNVERIFIED | No | No | No | No | No | No | No | No | Generic UBL/CII only | None | UNVERIFIED |
 | Greece | Peppol BIS/EN16931 | Peppol BIS 3.0 | 3.0 | Yes generic | CreditNote generic | Yes | Yes generic UBL/CII | UBL/CII generic | Generic only | No myDATA/KED payload rules | No | Yes generic | Generic tests | IDENTIFICATION ONLY |
 | Latvia | eAddress/Peppol | Peppol BIS 3.0 | 3.0 | Yes generic | Yes generic | Yes | Yes generic UBL | UBL XSD | Generic only | No Latvian national profile stage | No | Yes | Generic tests | IDENTIFICATION ONLY |
@@ -78,7 +80,7 @@ Status values are the exact values requested.
 | Spain | UBL/CII/EN16931 | Generic or public-sector profile | 2.1/D16B | Yes generic | Yes generic | Yes | Yes | Yes | Yes generic | No Crea y Crece/VeriFactu/SII stage | No | Yes | Generic tests | IMPLEMENTED WITH LIMITATIONS |
 | Slovenia | e-SLOG 2.0 | e-SLOG national extension | 2.0 UNVERIFIED | No | No | No | No | No | No | No | No | Generic UBL/CII only | None | NOT IMPLEMENTED |
 | Bulgaria | EN16931/UBL/CII | Generic core standard | 2.1/D16B | Yes generic | Yes generic | Yes | Yes | Yes | Yes generic | No national CIUS (officially no separate CIUS) | No | Yes | Generic tests | IMPLEMENTED WITH LIMITATIONS |
-| Luxembourg | Peppol BIS Billing | Peppol 3.0 CIUS | 3.0/3.1.0 | Yes generic | Yes generic | Yes | Yes | UBL XSD | Generic only | No separate national stage | No | Yes | Generic tests | IDENTIFICATION ONLY |
+| Luxembourg | Peppol BIS Billing | Peppol 3.0 CIUS | 3.0.22 -> 3.1.0 on 2027-02-22 | Yes generic | Profile 01 only | Yes | Yes | Generic XSD stage | Generic EN only | No separate national CIUS; public-contract applicability is out-of-band | Peppol code lists blocked | Yes | Synthetic public-procurement-context fixture | IDENTIFICATION ONLY |
 | Ireland | Peppol BIS Billing | Peppol 3.0 CIUS | 3.0/3.1.0 | Yes generic | Yes generic | Yes | Yes | UBL XSD | Generic only | No Irish national profile stage | No | Yes | Generic tests | IDENTIFICATION ONLY |
 
 ## Overall findings
