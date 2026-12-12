@@ -10,8 +10,8 @@ from app.formats.base import (
     xml_value,
 )
 from app.normalization.invoice_model import (
-    DocumentReference,
     DeliveryDetails,
+    DocumentReference,
     InvoiceLine,
     InvoiceModel,
     MonetaryTotals,

@@ -19,7 +19,6 @@ from app.normalization.invoice_model import (
     UnmappedField,
 )
 
-
 _KNOWN_ELEMENTS = {
     "Facturae", "FileHeader", "SchemaVersion", "Modality", "InvoiceIssuerType",
     "Batch", "BatchIdentifier", "InvoicesCount", "InvoicesAmount", "InvoicesCurrency",
