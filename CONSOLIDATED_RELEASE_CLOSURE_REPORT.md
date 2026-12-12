@@ -180,14 +180,14 @@ Frontend:
 
 ## 12. Git closure
 
-The final changes are to be committed locally as independent closure packages:
+Final closure commits created locally:
 
-1. Tooling/import closure.
-2. PDF rendering matrix closure.
-3. Deployment/capability documentation closure.
+1. `99fdc40` — `fix(tooling): resolve lint and Vitest config findings`
+2. `a6f9b09` — `test(pdf): add cross-format rendering matrix coverage`
+3. `ac751e1` — `docs(release): document closure status and one-worker deployment`
 
-Each commit must use author and committer **Maher Turki
-<maherturki25@gmail.com>**, with no Copilot co-author trailer.
+All closure commits use author and committer **Maher Turki
+<maherturki25@gmail.com>** and contain no Copilot co-author trailer.
 
 ## 13. Remaining release risks
 
