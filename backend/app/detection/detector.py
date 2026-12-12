@@ -149,6 +149,14 @@ def _text(parent: etree._Element | None, name: str) -> str | None:
     return value or None
 
 
+def _ubl_party_country(root: etree._Element, party_name: str) -> str | None:
+    party = _direct_child(root, party_name)
+    party = _direct_child(party, "Party")
+    address = _direct_child(party, "PostalAddress")
+    country = _direct_child(address, "Country")
+    return _text(country, "IdentificationCode")
+
+
 def _detection(
     *,
     syntax: str,
@@ -767,13 +775,27 @@ def _detect_ubl(
         )
     if identified_peppol is not None:
         entry = _registry_entry("Peppol BIS Billing")
+        seller_country = _ubl_party_country(root, "AccountingSupplierParty")
+        buyer_country = _ubl_party_country(root, "AccountingCustomerParty")
+        country = (
+            "Greece"
+            if seller_country == "GR" or buyer_country == "GR"
+            else None
+        )
         return _detection(
             syntax="UBL",
+            country=country,
             format_name="Peppol BIS Billing",
             specification="Peppol BIS Billing",
             profile=customization_id,
             version="3.0",
-            reasons=reasons + ["Exact Peppol BIS Billing identifiers recognized"],
+            reasons=reasons
+            + ["Exact Peppol BIS Billing identifiers recognized"]
+            + (
+                ["Greek parties are covered by the confirmed Peppol BIS profile"]
+                if country == "Greece"
+                else []
+            ),
             confidence="high",
             recognized_syntax=True,
             hybrid_pdf=hybrid_pdf,
@@ -1167,6 +1189,15 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
         detection = _detect_cii(root, hybrid_pdf=hybrid_pdf, reasons=reasons)
     elif root_name == "Invoice" and namespace == ESLOG_NAMESPACE:
         entry = _registry_entry("e-SLOG")
+        invoic = _direct_child(root, "M_INVOIC")
+        bgm = _direct_child(invoic, "S_BGM")
+        document_name = _direct_child(bgm, "C_C002")
+        document_type_code = _text(document_name, "D_1001")
+        document_type = {
+            "380": "Invoice",
+            "381": "CreditNote",
+        }.get(document_type_code or "")
+        supported_document = document_type is not None
         detection = _detection(
             country="Slovenia",
             syntax="e-SLOG",
@@ -1174,16 +1205,38 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
             specification="e-SLOG",
             profile=namespace,
             version="2.0",
-            reasons=reasons + ["Exact e-SLOG 2.0 root and namespace recognized"],
+            reasons=reasons
+            + ["Exact e-SLOG 2.0 root and namespace recognized"]
+            + (
+                [f"e-SLOG document type code {document_type_code} recognized"]
+                if supported_document
+                else [
+                    "e-SLOG document type code is missing or not a verified "
+                    "Invoice/CreditNote code"
+                ]
+            ),
             confidence="high",
             recognized_syntax=True,
             hybrid_pdf=False,
-            parser_adapter=entry.parser_adapter,
-            capability_status="PARTIALLY_SUPPORTED",
+            parser_adapter=entry.parser_adapter if supported_document else None,
+            capability_status=(
+                "PARTIALLY_SUPPORTED" if supported_document else "NOT_SUPPORTED"
+            ),
             identified_specification=True,
             identified_profile=True,
-            document_type="Invoice",
-            identifiers={"root_element": root_name, "root_namespace": namespace},
+            document_type=document_type,
+            identifiers={
+                "root_element": root_name,
+                "root_namespace": namespace,
+                **(
+                    {"document_type_code": document_type_code}
+                    if document_type_code
+                    else {}
+                ),
+            },
+            resolution_status=(
+                None if supported_document else "IDENTIFIED_NOT_IMPLEMENTED"
+            ),
         )
     elif root_name == "Invoice" and namespace == ISDOC_NAMESPACE:
         entry = _registry_entry("ISDOC")

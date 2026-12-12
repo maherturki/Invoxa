@@ -11,6 +11,7 @@ from pypdf import PdfReader
 
 from app.detection.detector import detect_invoice, parse_xml_secure
 from app.formats.cii import parse_cii
+from app.formats.eslog import parse_eslog
 from app.formats.facturae import parse_facturae
 from app.formats.fatturapa import parse_fatturapa
 from app.formats.ubl import parse_ubl
@@ -52,6 +53,20 @@ def test_facturae_parsed_model_renders_html() -> None:
     assert invoice.invoice_number == "F 42"
     assert "F 42" in html
     assert "Facture" in html
+
+
+def test_official_eslog_invoice_renders_html() -> None:
+    source = read_fixture(
+        "official/eslog/e-SLOG-2.0-August-2020-invoice.xml",
+        require_official=True,
+    )
+    detection, xml = detect_invoice(source)
+    invoice = parse_eslog(parse_xml_secure(xml))
+    html = render_invoice_html(invoice, "en")
+
+    assert detection.syntax == "e-SLOG"
+    assert invoice.invoice_number == "TOSL110"
+    assert "TOSL110" in html
 
 
 def sample_invoice() -> InvoiceModel:

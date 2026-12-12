@@ -12,6 +12,7 @@ from app.validation.artifacts import (
     CII_D16B_INVOICE_XSD,
     EN16931_CII_XSLT,
     EN16931_UBL_XSLT,
+    ESLOG_20_INVOICE_XSD,
     ISDOC_INVOICE_602_XSD,
     ISDOC_INVOICE_DSIG_602_XSD,
     KSEF_FA3_1_0E_XSD,
@@ -429,6 +430,224 @@ def _validate_ksef_xsd(
                 source_artifact_version=KSEF_FA3_1_0E_XSD.version,
             )
         ]
+
+
+def _validate_eslog_xsd(
+    root: etree._Element,
+) -> tuple[StageStatus, list[ValidationFinding]]:
+    access = inspect_artifact("eslog-2.0-invoice-xsd")
+    if not access.available:
+        return _artifact_failure_status(access), [
+            _artifact_failure_finding(
+                access,
+                ESLOG_20_INVOICE_XSD.name,
+                ESLOG_20_INVOICE_XSD.version,
+                "XSD",
+            )
+        ]
+
+    try:
+        parser = etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            huge_tree=False,
+            recover=False,
+        )
+        schema_doc = etree.parse(str(ESLOG_20_INVOICE_XSD.path), parser)
+        schema = etree.XMLSchema(schema_doc)
+    except (OSError, etree.XMLSchemaParseError) as exc:
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id="ESLOG-XSD-LOAD",
+                severity="error",
+                message=f"e-SLOG 2.0 XSD could not be loaded: {exc}.",
+                source_artifact=ESLOG_20_INVOICE_XSD.name,
+                source_artifact_version=ESLOG_20_INVOICE_XSD.version,
+            )
+        ]
+
+    if schema.validate(root):
+        return "PASSED", []
+    return "FAILED", [
+        ValidationFinding(
+            rule_id="ESLOG-XSD",
+            severity="error",
+            message=error.message,
+            location=error.path,
+            source_artifact=ESLOG_20_INVOICE_XSD.name,
+            source_artifact_version=ESLOG_20_INVOICE_XSD.version,
+        )
+        for error in schema.error_log
+    ]
+
+
+def _validate_eslog_business_rules(
+    root: etree._Element,
+) -> tuple[StageStatus, list[ValidationFinding]]:
+    findings: list[ValidationFinding] = []
+    invoic = next(
+        (
+            node
+            for node in root
+            if isinstance(node.tag, str) and etree.QName(node).localname == "M_INVOIC"
+        ),
+        None,
+    )
+
+    def report(rule_id: str, message: str, node: etree._Element | None) -> None:
+        findings.append(
+            ValidationFinding(
+                rule_id=rule_id,
+                severity="error",
+                message=message,
+                location=(
+                    node.getroottree().getpath(node)
+                    if node is not None
+                    else "/Invoice/M_INVOIC"
+                ),
+                source_artifact="e-SLOG 2.0 Electronic Invoice documentation",
+                source_artifact_version="August 2020",
+            )
+        )
+
+    if invoic is None:
+        report("ESLOG-BR-M_INVOIC", "M_INVOIC is required.", root)
+        return "FAILED", findings
+
+    def direct(parent: etree._Element | None, name: str) -> etree._Element | None:
+        if parent is None:
+            return None
+        return next(
+            (
+                node
+                for node in parent
+                if isinstance(node.tag, str)
+                and etree.QName(node).localname == name
+            ),
+            None,
+        )
+
+    def text(parent: etree._Element | None, name: str) -> str | None:
+        node = direct(parent, name)
+        if node is None or node.text is None or not node.text.strip():
+            return None
+        return node.text.strip()
+
+    unh = direct(invoic, "S_UNH")
+    message_identifier = direct(unh, "C_S009")
+    message_type = text(message_identifier, "D_0065")
+    if message_type != "INVOIC":
+        report(
+            "ESLOG-BR-INVOIC",
+            "S_UNH/C_S009/D_0065 must identify INVOIC.",
+            message_identifier,
+        )
+    if text(message_identifier, "D_0052") != "D":
+        report(
+            "ESLOG-BR-MESSAGE-VERSION",
+            "The e-SLOG 2.0 message version indicator must be D.",
+            message_identifier,
+        )
+    if text(message_identifier, "D_0054") != "01B":
+        report(
+            "ESLOG-BR-MESSAGE-RELEASE",
+            "The e-SLOG 2.0 release indicator must be 01B.",
+            message_identifier,
+        )
+    if text(message_identifier, "D_0051") != "UN":
+        report(
+            "ESLOG-BR-MESSAGE-AGENCY",
+            "The e-SLOG 2.0 controlling agency must be UN.",
+            message_identifier,
+        )
+
+    bgm = direct(invoic, "S_BGM")
+    document_code = text(direct(bgm, "C_C002"), "D_1001")
+    if document_code not in {"380", "381"}:
+        report(
+            "ESLOG-BR-DOCUMENT-TYPE",
+            "D_1001 must be 380 (Invoice) or 381 (CreditNote).",
+            direct(direct(bgm, "C_C002"), "D_1001"),
+        )
+
+    issue_dates = []
+    for dtm in (
+        node
+        for node in invoic
+        if isinstance(node.tag, str) and etree.QName(node).localname == "S_DTM"
+    ):
+        if text(direct(dtm, "C_C507"), "D_2005") == "137":
+            issue_dates.append(dtm)
+    if not issue_dates:
+        report(
+            "ESLOG-BR-ISSUE-DATE",
+            "An issue date qualifier 137 is required.",
+            invoic,
+        )
+
+    party_roles = {
+        text(direct(group, "S_NAD"), "D_3035")
+        for group in invoic
+        if isinstance(group.tag, str)
+        and etree.QName(group).localname == "G_SG2"
+    }
+    for required_role in ("SE", "BY"):
+        if required_role not in party_roles:
+            report(
+                "ESLOG-BR-PARTY",
+                f"An e-SLOG party with role {required_role} is required.",
+                invoic,
+            )
+
+    return ("FAILED" if findings else "PASSED"), findings
+
+
+def _validate_eslog_code_lists(
+    root: etree._Element,
+) -> tuple[StageStatus, list[ValidationFinding]]:
+    findings: list[ValidationFinding] = []
+    checked = 0
+    vat_categories = {"S", "Z", "E", "AE", "K", "G", "O", "L", "M"}
+
+    def report(rule_id: str, message: str, node: etree._Element) -> None:
+        findings.append(
+            ValidationFinding(
+                rule_id=rule_id,
+                severity="error",
+                message=message,
+                location=node.getroottree().getpath(node),
+                source_artifact="e-SLOG 2.0 code lists",
+                source_artifact_version="August 2020",
+            )
+        )
+
+    for node in root.iter():
+        if not isinstance(node.tag, str) or node.text is None:
+            continue
+        name = etree.QName(node).localname
+        value = node.text.strip()
+        if name == "D_1001":
+            checked += 1
+            if value not in {"380", "381"}:
+                report(
+                    "ESLOG-CODE-DOCUMENT-TYPE",
+                    f"Unrecognized e-SLOG document type code: {value!r}.",
+                    node,
+                )
+        elif name == "D_5305":
+            checked += 1
+            if value not in vat_categories:
+                report(
+                    "ESLOG-CODE-VAT-CATEGORY",
+                    f"Unrecognized e-SLOG VAT category code: {value!r}.",
+                    node,
+                )
+
+    return (
+        "FAILED" if findings else "PASSED" if checked else "NOT_RUN",
+        findings,
+    )
 
 
 def _validate_ksef_code_lists(
@@ -1254,6 +1473,8 @@ def validate_invoice(
     eslog_status: StageStatus = "NOT_RUN"
     eslog_version: str | None = None
     eslog_xsd_status: StageStatus = "NOT_RUN"
+    eslog_business_rule_status: StageStatus = "NOT_RUN"
+    eslog_code_list_status: StageStatus = "NOT_RUN"
     eslog_signature_status: StageStatus = "NOT_RUN"
     eslog_block_reason: str | None = None
     rocius_status: StageStatus = "NOT_RUN"
@@ -1746,20 +1967,42 @@ def validate_invoice(
         else:
             profile_status = "NOT_APPLICABLE"
     elif detection.syntax == "e-SLOG":
-        eslog_status = "PASSED"
         eslog_version = "2.0"
-        eslog_xsd_status = "UNSUPPORTED"
-        eslog_signature_status = "NOT_RUN"
-        eslog_block_reason = (
-            "e-SLOG 2.0 XSD and envelope validation are blocked because no "
-            "redistribution-cleared artifact package was registered."
+        eslog_xsd_status, eslog_xsd_findings = _validate_eslog_xsd(root)
+        eslog_business_rule_status, eslog_business_findings = (
+            _validate_eslog_business_rules(root)
         )
-        xsd_status = "UNSUPPORTED"
+        eslog_code_list_status, eslog_code_findings = _validate_eslog_code_lists(
+            root
+        )
+        eslog_signature_status = "NOT_RUN"
+        eslog_status = _combine_stage_statuses(
+            eslog_xsd_status,
+            eslog_business_rule_status,
+            eslog_code_list_status,
+        )
+        eslog_block_reason = (
+            "The official e-SLOG package publishes no Schematron; semantic "
+            "business checks are implemented separately. Cryptographic signature "
+            "verification is not implemented."
+        )
+        xsd_status = eslog_xsd_status
         en_status = "NOT_APPLICABLE"
-        code_status = "NOT_APPLICABLE"
+        code_status = eslog_code_list_status
         en_findings = []
-        profile_status = "UNSUPPORTED"
+        profile_status = eslog_status
         peppol_status = "NOT_APPLICABLE"
+        for finding in (
+            eslog_xsd_findings
+            + eslog_business_findings
+            + eslog_code_findings
+        ):
+            if finding.severity == "error":
+                findings_errors.append(finding)
+            elif finding.severity == "warning":
+                findings_warnings.append(finding)
+            else:
+                findings_info.append(finding)
     elif detection.syntax == "ISDOC":
         isdoc_status = "NOT_RUN"
         isdoc_version = detection.version
@@ -1888,7 +2131,7 @@ def validate_invoice(
             findings_info.append(finding)
 
     if eslog_status == "PASSED":
-        overall: OverallStatus = "PARTIALLY_VALIDATED"
+        overall: OverallStatus = "PASSED"
     elif isdoc_status == "PASSED":
         overall: OverallStatus = "PASSED"
     elif ksef_status == "PASSED":
@@ -1908,6 +2151,7 @@ def validate_invoice(
         or g_account_status == "EXECUTION_ERROR"
         or isdoc_status == "EXECUTION_ERROR"
         or ksef_status == "EXECUTION_ERROR"
+        or eslog_status == "EXECUTION_ERROR"
         or manifest_status == "EXECUTION_ERROR"
         or manifest_status == "FAILED"
         or country_specific_status == "EXECUTION_ERROR"
@@ -1932,6 +2176,7 @@ def validate_invoice(
         or g_account_status == "FAILED"
         or isdoc_status == "FAILED"
         or ksef_status == "FAILED"
+        or eslog_status == "FAILED"
         or country_specific_status == "FAILED"
     ):
         overall = "FAILED"
@@ -2003,6 +2248,8 @@ def validate_invoice(
         eslog_status=eslog_status,
         eslog_version=eslog_version,
         eslog_xsd_status=eslog_xsd_status,
+        eslog_business_rule_status=eslog_business_rule_status,
+        eslog_code_list_status=eslog_code_list_status,
         eslog_signature_status=eslog_signature_status,
         eslog_block_reason=eslog_block_reason,
         rocius_status=rocius_status,

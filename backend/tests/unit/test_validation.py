@@ -1046,17 +1046,105 @@ def test_rocius_synthetic_invoice_is_identified_but_national_rules_are_blocked()
 
 
 @pytest.mark.xsd
-def test_eslog_synthetic_invoice_is_parsed_but_xsd_is_blocked() -> None:
-    data = _synthetic_fixture("synthetic/eslog/e-SLOG-2.0-synthetic-invoice.xml")
+@pytest.mark.business_rules
+@pytest.mark.code_list
+def test_official_eslog_invoice_passes_all_implemented_stages() -> None:
+    data = _official_fixture("eslog/e-SLOG-2.0-August-2020-invoice.xml")
     detection, xml = detect_invoice(data)
     result = validate_invoice(xml, detection)
 
     assert detection.country == "Slovenia"
     assert detection.syntax == "e-SLOG"
+    assert detection.profile_resolution.document_type == "Invoice"
     assert result.eslog_status == "PASSED"
     assert result.eslog_version == "2.0"
-    assert result.eslog_xsd_status == "UNSUPPORTED"
-    assert result.overall_status == "PARTIALLY_VALIDATED"
+    assert result.eslog_xsd_status == "PASSED"
+    assert result.eslog_business_rule_status == "PASSED"
+    assert result.eslog_code_list_status == "PASSED"
+    assert result.xsd_status == "PASSED"
+    assert result.code_list_status == "PASSED"
+    assert result.profile_status == "PASSED"
+    assert result.overall_status == "PASSED"
+    assert result.artifact_states["eslog-2.0-invoice-xsd"] == "AVAILABLE"
+
+
+@pytest.mark.xsd
+@pytest.mark.business_rules
+@pytest.mark.code_list
+def test_official_eslog_credit_note_mutation_passes_all_implemented_stages() -> None:
+    data = _official_fixture(
+        "eslog/e-SLOG-2.0-August-2020-invoice.xml"
+    ).replace(b"<D_1001>380</D_1001>", b"<D_1001>381</D_1001>", 1)
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.profile_resolution.document_type == "CreditNote"
+    assert result.eslog_status == "PASSED"
+    assert result.eslog_xsd_status == "PASSED"
+    assert result.eslog_business_rule_status == "PASSED"
+    assert result.eslog_code_list_status == "PASSED"
+
+
+@pytest.mark.xsd
+def test_eslog_invalid_xsd_fails_xsd_stage() -> None:
+    data = _official_fixture(
+        "eslog/e-SLOG-2.0-August-2020-invoice.xml"
+    ).replace(b"<D_0062>TOSL110</D_0062>", b"", 1)
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert result.eslog_xsd_status == "FAILED"
+    assert result.overall_status == "FAILED"
+
+
+@pytest.mark.business_rules
+def test_eslog_missing_issue_date_fails_business_rules() -> None:
+    data = _official_fixture(
+        "eslog/e-SLOG-2.0-August-2020-invoice.xml"
+    ).replace(b"<D_2005>137</D_2005>", b"<D_2005>999</D_2005>", 1)
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert result.eslog_xsd_status == "PASSED"
+    assert result.eslog_business_rule_status == "FAILED"
+    assert result.overall_status == "FAILED"
+
+
+@pytest.mark.code_list
+def test_eslog_invalid_vat_category_fails_code_list_stage() -> None:
+    data = _official_fixture(
+        "eslog/e-SLOG-2.0-August-2020-invoice.xml"
+    ).replace(b"<D_5305>S</D_5305>", b"<D_5305>XX</D_5305>", 1)
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert result.eslog_xsd_status == "PASSED"
+    assert result.eslog_code_list_status == "FAILED"
+    assert result.overall_status == "FAILED"
+
+
+@pytest.mark.schematron
+def test_greek_peppol_profile_reports_separate_country_validation() -> None:
+    data = _official_fixture(
+        "peppol/peppol-bis-3.1.0-base-example.xml"
+    ).replace(
+        b"<cbc:IdentificationCode>GB</cbc:IdentificationCode>",
+        b"<cbc:IdentificationCode>GR</cbc:IdentificationCode>",
+        1,
+    ).replace(
+        b"<cbc:IdentificationCode>SE</cbc:IdentificationCode>",
+        b"<cbc:IdentificationCode>GR</cbc:IdentificationCode>",
+        1,
+    )
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert detection.country == "Greece"
+    assert detection.specification == "Peppol BIS Billing"
+    assert result.peppol_status == "UNSUPPORTED"
+    assert result.country_specific_status == "PASSED"
+    assert result.country_specific_country == "Greece"
+    assert "myDATA" in (result.country_specific_scope or "")
 
 
 @pytest.mark.xsd

@@ -27,6 +27,7 @@ ALLOWED_STAGES = {
     "xsd",
     "schematron",
     "code_list",
+    "business_rules",
     "country_rules",
     "normalized_model",
     "pdf",

@@ -10,6 +10,12 @@ The EN 16931 UBL and CII fixtures originate from the
 ConnectingEurope/eInvoicing-EN16931 repository and are subject to EUPL 1.2.
 Repository: <https://github.com/ConnectingEurope/eInvoicing-EN16931>.
 
+The e-SLOG 2.0 invoice fixture originates unchanged from the official
+August 2020 English package published by the Slovenian National eBusiness
+Centre. The GZS published-use terms allow free use for electronic commerce;
+schema editing is prohibited. The fixture is retained as an official example,
+not as a claim of legal acceptance by every receiving system.
+
 The FatturaPA XML files originate from the Agenzia delle Entrate public
 FatturaPA examples page:
 <https://www.fatturapa.gov.it/it/norme-e-regole/documentazione-fattura-elettronica/formato-fatturapa/>.

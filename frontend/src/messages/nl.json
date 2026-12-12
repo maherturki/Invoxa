@@ -233,6 +233,8 @@
     "eslog": "e-SLOG",
     "eslogVersion": "e-SLOG-versie",
     "eslogXsd": "e-SLOG-XSD",
+    "eslogBusinessRules": "e-SLOG-bedrijfsregels",
+    "eslogCodeLists": "e-SLOG-codelijsten",
     "eslogSignature": "e-SLOG-handtekening",
     "eslogBlockReason": "Reden voor e-SLOG-blokkering",
     "ksef": "KSeF",

@@ -83,6 +83,43 @@ def validate_country_specific_ubl(
     seller_country = _party_country(root, "AccountingSupplierParty")
     buyer_country = _party_country(root, "AccountingCustomerParty")
     customization_id = _direct_text(root, "CustomizationID")
+    profile_id = _direct_text(root, "ProfileID")
+    document_type = etree.QName(root).localname
+    if (
+        seller_country == "GR" or buyer_country == "GR"
+    ) and customization_id == (
+        "urn:cen.eu:en16931:2017#compliant#"
+        "urn:fdc:peppol.eu:2017:poacc:billing:3.0"
+    ) and (
+        profile_id == "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0"
+        or (
+            profile_id == "urn:peppol:bis:billing_with_response"
+            and document_type == "Invoice"
+        )
+    ):
+        return CountryValidation(
+            status="PASSED",
+            country="Greece",
+            scope=(
+                "Greece has no separately established invoice CIUS in this "
+                "implementation. The confirmed Greek invoice exchange format is "
+                "Peppol BIS Billing 3.0 / EN 16931; myDATA is a separate tax "
+                "reporting integration and is not treated as an invoice format."
+            ),
+            findings=[],
+        )
+
+    if seller_country == "GR" or buyer_country == "GR":
+        return CountryValidation(
+            status="NOT_APPLICABLE",
+            country="Greece",
+            scope=(
+                "A Greek party was identified, but the document is not an "
+                "confirmed Greek Peppol BIS Billing 3.0 invoice profile."
+            ),
+            findings=[],
+        )
+
     if (
         seller_country == "RO"
         or buyer_country == "RO"

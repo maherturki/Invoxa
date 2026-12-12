@@ -303,6 +303,8 @@ export interface ValidationResult {
   eslogStatus: ValidationStageStatus;
   eslogVersion?: string;
   eslogXsdStatus: ValidationStageStatus;
+  eslogBusinessRuleStatus: ValidationStageStatus;
+  eslogCodeListStatus: ValidationStageStatus;
   eslogSignatureStatus: ValidationStageStatus;
   eslogBlockReason?: string;
   rociusStatus: ValidationStageStatus;

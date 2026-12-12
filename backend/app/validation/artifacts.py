@@ -92,6 +92,26 @@ NLCIUS_3_ROOT = ARTIFACT_ROOT / "nlcius" / "2026-11-27"
 
 ISDOC_602_ROOT = ARTIFACT_ROOT / "isdoc" / "6.0.2"
 
+ESLOG_20_ROOT = ARTIFACT_ROOT / "eslog" / "2.0"
+
+ESLOG_20_INVOICE_XSD = ValidationArtifact(
+    name="e-SLOG 2.0 invoice XSD",
+    version="August 2020",
+    license_name="GZS published-use terms",
+    source_url="https://epos.si/assets/docs/e-SLOG-2.0-08-2020-EN.zip",
+    sha256="CC6CD50A390E0F5DB72F42A532E2FC6947D7346C52F71C54BE86DB0C0F9C9FCE",
+    path=ESLOG_20_ROOT / "xsd" / "eSLOG20_INVOIC_v200.xsd",
+)
+
+ESLOG_20_XMLDSIG_XSD = ValidationArtifact(
+    name="e-SLOG 2.0 XML Signature XSD",
+    version="August 2020",
+    license_name="W3C XML Signature schema notice",
+    source_url="https://epos.si/assets/docs/e-SLOG-2.0-08-2020-EN.zip",
+    sha256="95662DAEF3F30B699409017FAC9E210E8F8870E9268DE7496FED3D0D75AB058F",
+    path=ESLOG_20_ROOT / "xsd" / "xmldsig-core-schema.xsd",
+)
+
 ISDOC_INVOICE_602_XSD = ValidationArtifact(
     name="ISDOC invoice 6.0.2 XSD",
     version="6.0.2",

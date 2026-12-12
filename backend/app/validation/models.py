@@ -96,6 +96,8 @@ class ValidationResult(BaseModel):
     eslog_status: StageStatus = "NOT_RUN"
     eslog_version: str | None = None
     eslog_xsd_status: StageStatus = "NOT_RUN"
+    eslog_business_rule_status: StageStatus = "NOT_RUN"
+    eslog_code_list_status: StageStatus = "NOT_RUN"
     eslog_signature_status: StageStatus = "NOT_RUN"
     eslog_block_reason: str | None = None
     rocius_status: StageStatus = "NOT_RUN"

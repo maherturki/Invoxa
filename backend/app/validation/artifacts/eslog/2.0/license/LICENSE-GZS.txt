@@ -1,0 +1,16 @@
+e-SLOG 2.0 published-use terms
+
+The e-SLOG trademark is owned by the Chamber of Commerce and Industry of
+Slovenia. The e-SLOG 2.0 Electronic Invoice documentation is published by the
+Slovenian National eBusiness Centre.
+
+Users are permitted to use all published materials for electronic commerce.
+Their use is free of charge. Editing the contents of the schemas is not
+permitted.
+
+The Chamber of Commerce and Industry of Slovenia and the partners who
+participated in the ROSE project do not assume direct or indirect liability for
+damage caused by use of the e-SLOG 2.0 standard.
+
+Source: https://www.epos.si/eslog
+Documentation release: August 2020

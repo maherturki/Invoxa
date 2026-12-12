@@ -11,6 +11,16 @@
       "usage_status": "Use and redistribution subject to EUPL-1.2",
       "provenance_status": "SOURCE_ATTRIBUTION_VERIFIED"
     },
+    "eslog": {
+      "publisher": "Chamber of Commerce and Industry of Slovenia / Slovenian National eBusiness Centre",
+      "source_url": "https://epos.si/assets/docs/e-SLOG-2.0-08-2020-EN.zip",
+      "release": "e-SLOG 2.0 August 2020",
+      "source_revision": "e-SLOG-2.0-08-2020-EN.zip",
+      "retrieved_at": "2026-12-12",
+      "license_status": "GZS published-use terms; use free of charge, schema edits prohibited",
+      "usage_status": "Official sample retained unchanged; redistribution is permitted only under the published-use terms",
+      "provenance_status": "SOURCE_AND_UPSTREAM_CHECKSUM_VERIFIED"
+    },
     "fatturapa": {
       "publisher": "Agenzia delle Entrate",
       "source_url": "https://www.fatturapa.gov.it/it/norme-e-regole/documentazione-fattura-elettronica/formato-fatturapa/",
@@ -73,6 +83,20 @@
     }
   },
   "fixtures": [
+    {
+      "id": "eslog-2.0-official-invoice",
+      "path": "official/eslog/e-SLOG-2.0-August-2020-invoice.xml",
+      "source_id": "eslog",
+      "classification": "official_sample_verified",
+      "format": "e-SLOG",
+      "profile": "urn:eslog:2.00",
+      "version": "2.0 / August 2020",
+      "document_type": "Invoice",
+      "sha256": "CD909162E84FDD584E4A9BEB6ED83BF3FB64C864944D77D3E51D2D1EDECD6EE0",
+      "upstream_checksum_verified": true,
+      "stages": ["detection", "parser", "xsd", "business_rules", "code_list", "normalized_model", "pdf"],
+      "expected_result": "positive"
+    },
     {
       "id": "en16931-cii-example",
       "path": "official/cii/en16931-cii-example1.xml",

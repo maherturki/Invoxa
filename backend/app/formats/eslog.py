@@ -1,6 +1,7 @@
 from lxml import etree
 
 from app.formats.base import (
+    append_unmapped,
     child,
     children,
     decimal_or_none,
@@ -14,6 +15,7 @@ from app.normalization.invoice_model import (
     Party,
     Payment,
     TaxBreakdown,
+    UnmappedField,
 )
 
 
@@ -66,8 +68,13 @@ def _dtm_value(root: etree._Element, code: str) -> str | None:
 
 def parse_eslog(root: etree._Element) -> InvoiceModel:
     invoic = child(root, "M_INVOIC")
+    if invoic is None:
+        raise ValueError("The e-SLOG M_INVOIC container is missing.")
     document_name = child(child(invoic, "S_BGM"), "C_C002")
     source_type_code = text_child(document_name, "D_1001")
+    if source_type_code not in {"380", "381"}:
+        raise ValueError("The e-SLOG document type is not Invoice or CreditNote.")
+    document_type = "credit_note" if source_type_code == "381" else "invoice"
     invoice_number = text_child(
         child(child(invoic, "S_BGM"), "C_C106"),
         "D_1004",
@@ -153,10 +160,48 @@ def parse_eslog(root: etree._Element) -> InvoiceModel:
         elif qualifier == "9":
             payable = amount
 
+    unmapped: list[UnmappedField] = []
+    append_unmapped(
+        unmapped,
+        invoic,
+        (
+            "S_PAI",
+            "S_ALI",
+            "S_FTX",
+            "G_SG1",
+            "G_SG6",
+            "G_SG8",
+            "G_SG9",
+            "G_SG12",
+            "G_SG14",
+            "G_SG16",
+            "G_SG24",
+            "S_UNS",
+            "S_CNT",
+            "G_SG52",
+            "G_SG53",
+            "S_UNT",
+        ),
+    )
+    for dtm in children(invoic, "S_DTM"):
+        qualifier = text_child(child(dtm, "C_C507"), "D_2005")
+        if qualifier not in {"13", "137"}:
+            unmapped.append(
+                UnmappedField(
+                    label="S_DTM",
+                    value=etree.tostring(dtm, encoding="unicode", with_tail=False),
+                    source_path=dtm.getroottree().getpath(dtm),
+                    context={
+                        "parent": "M_INVOIC",
+                        "namespace": etree.QName(dtm).namespace or "",
+                    },
+                )
+            )
+
     return InvoiceModel(
-        document_title="Invoice",
+        document_title="Credit note" if document_type == "credit_note" else "Invoice",
         invoice_number=invoice_number,
-        invoice_type="invoice",
+        invoice_type=document_type,
         document_type=untdid_document_type(source_type_code),
         source_document_type_code=source_type_code,
         issue_date=issue_date,
@@ -173,4 +218,5 @@ def parse_eslog(root: etree._Element) -> InvoiceModel:
             amount_due=payable or gross,
         ),
         payment=Payment(),
+        unmapped_fields=unmapped,
     )

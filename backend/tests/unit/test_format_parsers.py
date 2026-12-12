@@ -8,10 +8,10 @@ from pypdf import PdfWriter
 from pypdf.generic import ArrayObject, NameObject
 
 from app.detection.detector import detect_invoice, parse_xml_secure
-from app.formats.facturae import parse_facturae
 from app.formats.cii import parse_cii
 from app.formats.ebinterface import parse_ebinterface
 from app.formats.eslog import parse_eslog
+from app.formats.facturae import parse_facturae
 from app.formats.fatturapa import parse_fatturapa
 from app.formats.isdoc import parse_isdoc
 from app.formats.ksef import parse_ksef
@@ -803,11 +803,29 @@ def test_eslog_20_synthetic_invoice_is_detected_and_parsed() -> None:
     assert invoice.invoice_number == "ESLOG-SYNTH-1"
     assert invoice.seller.name == "Testni dobavitelj d.o.o."
     assert invoice.buyer.name == "Testni kupec d.o.o."
-    assert len(invoice.lines) == 1
-    assert invoice.lines[0].description == "Testni artikel"
-    assert invoice.totals.amount_due == Decimal("250.00")
     assert invoice.source_document_type_code == "380"
     assert invoice.document_type == "invoice"
+
+
+@pytest.mark.normalized_model
+def test_official_eslog_credit_note_is_detected_and_preserves_unknown_fields() -> None:
+    fixture = read_fixture(
+        "official/eslog/e-SLOG-2.0-August-2020-invoice.xml",
+        require_official=True,
+    ).replace(b"<D_1001>380</D_1001>", b"<D_1001>381</D_1001>", 1)
+    detection, xml = detect_invoice(fixture)
+    invoice = parse_eslog(parse_xml_secure(xml))
+
+    assert detection.profile_resolution.document_type == "CreditNote"
+    assert invoice.document_type == "credit_note"
+    assert invoice.invoice_type == "credit_note"
+    assert invoice.invoice_number == "TOSL110"
+    assert invoice.unmapped_fields
+    assert any(field.label == "S_FTX" for field in invoice.unmapped_fields)
+    assert len(invoice.lines) == 3
+    assert invoice.lines[0].description == "Printing paper"
+    assert invoice.totals.amount_due == Decimal("2337.50")
+    assert invoice.source_document_type_code == "381"
 
 
 @pytest.mark.normalized_model

@@ -269,6 +269,8 @@ interface RawValidationResult {
   eslog_status: ValidationResult["eslogStatus"];
   eslog_version?: string | null;
   eslog_xsd_status: ValidationResult["eslogXsdStatus"];
+  eslog_business_rule_status: ValidationResult["eslogBusinessRuleStatus"];
+  eslog_code_list_status: ValidationResult["eslogCodeListStatus"];
   eslog_signature_status: ValidationResult["eslogSignatureStatus"];
   eslog_block_reason?: string | null;
   rocius_status: ValidationResult["rociusStatus"];
@@ -759,6 +761,8 @@ function normalizeValidation(
     eslogStatus: raw.eslog_status,
     eslogVersion: raw.eslog_version || undefined,
     eslogXsdStatus: raw.eslog_xsd_status,
+    eslogBusinessRuleStatus: raw.eslog_business_rule_status,
+    eslogCodeListStatus: raw.eslog_code_list_status,
     eslogSignatureStatus: raw.eslog_signature_status,
     eslogBlockReason: raw.eslog_block_reason || undefined,
     rociusStatus: raw.rocius_status,

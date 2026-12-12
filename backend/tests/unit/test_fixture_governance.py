@@ -41,7 +41,7 @@ def test_fixture_manifest_covers_every_asset_and_classifies_provenance() -> None
     counts = Counter(item["classification"] for item in manifest["fixtures"])
 
     assert counts == {
-        "official_sample_verified": 15,
+        "official_sample_verified": 16,
         "official_authority_sample": 4,
         "modified_derivative": 4,
         "synthetic": 17,

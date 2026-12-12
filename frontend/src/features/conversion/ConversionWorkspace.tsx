@@ -467,6 +467,8 @@ export function ConversionWorkspace() {
                   [validation("eslog"), result.validation.eslogStatus],
                   [validation("eslogVersion"), result.validation.eslogVersion || "NOT_APPLICABLE"],
                   [validation("eslogXsd"), result.validation.eslogXsdStatus],
+                  [validation("eslogBusinessRules"), result.validation.eslogBusinessRuleStatus],
+                  [validation("eslogCodeLists"), result.validation.eslogCodeListStatus],
                   [validation("eslogSignature"), result.validation.eslogSignatureStatus],
                   [validation("eslogBlockReason"), result.validation.eslogBlockReason || "NOT_APPLICABLE"],
                   [validation("ksef"), result.validation.ksefStatus],
