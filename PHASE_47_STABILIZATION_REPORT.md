@@ -137,13 +137,13 @@ Exact commands and results:
 
 ## G. Git history
 
-1. `2099b36da26749f40c2810c3c0ddbb165d956a12`
+1. `2099b3646bcaebc298e21b8c0a7b9e1cde7949b6`
    - Message: `feat(stabilization): harden capability and session lifecycle`
    - Author: Maher Turki <maherturki25@gmail.com>
    - Committer: Maher Turki <maherturki25@gmail.com>
    - Files: backend capability/status, session lifecycle, KSeF code-list handling, and focused backend tests.
 
-2. `32ec7c2f3b0bf9279e7f5edc9f9eb93a7d39f8af`
+2. `32ec7c2597a03ec61bcfdeee16b039baab2ea851`
    - Message: `test(stabilization): add browser workflow and phase report`
    - Author: Maher Turki <maherturki25@gmail.com>
    - Committer: Maher Turki <maherturki25@gmail.com>
