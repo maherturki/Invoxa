@@ -79,6 +79,53 @@ UNTDID_DOCUMENT_TYPES = {
     "389": "SelfBilled",
 }
 
+EUROPEAN_PARTY_COUNTRY_NAMES = {
+    "AT": "Austria",
+    "BE": "Belgium",
+    "BG": "Bulgaria",
+    "HR": "Croatia",
+    "CY": "Cyprus",
+    "CZ": "Czech Republic",
+    "DK": "Denmark",
+    "EE": "Estonia",
+    "FI": "Finland",
+    "FR": "France",
+    "DE": "Germany",
+    "GR": "Greece",
+    "HU": "Hungary",
+    "IE": "Ireland",
+    "IT": "Italy",
+    "LV": "Latvia",
+    "LT": "Lithuania",
+    "LU": "Luxembourg",
+    "MT": "Malta",
+    "NL": "Netherlands",
+    "PL": "Poland",
+    "PT": "Portugal",
+    "RO": "Romania",
+    "SK": "Slovakia",
+    "SI": "Slovenia",
+    "ES": "Spain",
+    "SE": "Sweden",
+    "NO": "Norway",
+    "CH": "Switzerland",
+    "IS": "Iceland",
+    "LI": "Liechtenstein",
+    "GB": "United Kingdom",
+    "TR": "Turkey",
+    "RS": "Serbia",
+    "MK": "North Macedonia",
+    "BA": "Bosnia and Herzegovina",
+    "ME": "Montenegro",
+    "AL": "Albania",
+    "XK": "Kosovo",
+    "MD": "Moldova",
+    "UA": "Ukraine",
+    "GE": "Georgia",
+    "AM": "Armenia",
+    "AZ": "Azerbaijan",
+}
+
 
 @dataclass(frozen=True)
 class _PdfExtraction:
@@ -784,7 +831,7 @@ def _detect_ubl(
         and customization_id in {NLCIUS_CIUS_ID, NLCIUS_GACCOUNT_ID}
         and root_name in UBL_ROOTS
     ):
-        entry = _registry_entry("UBL XML")
+        entry = _registry_entry("NLCIUS/SI-UBL")
         is_gaccount = customization_id == NLCIUS_GACCOUNT_ID
         return _detection(
             country="Netherlands",
@@ -833,15 +880,8 @@ def _detect_ubl(
         entry = _registry_entry("Peppol BIS Billing")
         seller_country = _ubl_party_country(root, "AccountingSupplierParty")
         buyer_country = _ubl_party_country(root, "AccountingCustomerParty")
-        country_by_code = {
-            "GR": "Greece",
-            "LV": "Latvia",
-            "SK": "Slovakia",
-            "IE": "Ireland",
-            "BG": "Bulgaria",
-        }
         party_country = seller_country or buyer_country
-        country = country_by_code.get(party_country or "")
+        country = EUROPEAN_PARTY_COUNTRY_NAMES.get(party_country or "")
         return _detection(
             syntax="UBL",
             country=country,
@@ -944,9 +984,8 @@ def _detect_ubl(
             "IE": "Ireland",
             "BG": "Bulgaria",
         }
-        country = country_by_code.get(party_country or "")
         return _detection(
-            country=country,
+            country=country_by_code.get(party_country or ""),
             syntax="UBL",
             format_name="EN 16931 UBL",
             specification="EN 16931",
@@ -1006,7 +1045,7 @@ def _detect_cii(
         identifiers["document_type_code"] = cii_type_code
     facturx_profile = FACTURX_PROFILES.get(guideline_id or "")
     if guideline_id in {NLCIUS_CIUS_ID, NLCIUS_GACCOUNT_ID}:
-        entry = _registry_entry("UN/CEFACT CII")
+        entry = _registry_entry("NLCIUS-CII")
         is_gaccount = guideline_id == NLCIUS_GACCOUNT_ID
         return _detection(
             country="Netherlands",
@@ -1116,9 +1155,8 @@ def _detect_cii(
             "IE": "Ireland",
             "BG": "Bulgaria",
         }
-        country = country_by_code.get(party_country or "")
         return _detection(
-            country=country,
+            country=country_by_code.get(party_country or ""),
             syntax="UN/CEFACT CII",
             format_name="EN 16931 CII",
             specification="EN 16931",

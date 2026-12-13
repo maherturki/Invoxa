@@ -61,6 +61,55 @@ def test_generic_ubl_and_cii_do_not_imply_a_country() -> None:
 @pytest.mark.parametrize(
     ("country_code", "country"),
     [
+        ("AT", "Austria"),
+        ("BE", "Belgium"),
+        ("BG", "Bulgaria"),
+        ("HR", "Croatia"),
+        ("CY", "Cyprus"),
+        ("CZ", "Czech Republic"),
+        ("DK", "Denmark"),
+        ("EE", "Estonia"),
+        ("FI", "Finland"),
+        ("FR", "France"),
+        ("DE", "Germany"),
+        ("GR", "Greece"),
+        ("HU", "Hungary"),
+        ("IE", "Ireland"),
+        ("IT", "Italy"),
+        ("LV", "Latvia"),
+        ("LT", "Lithuania"),
+        ("LU", "Luxembourg"),
+        ("MT", "Malta"),
+        ("NL", "Netherlands"),
+        ("PL", "Poland"),
+        ("PT", "Portugal"),
+        ("RO", "Romania"),
+        ("SK", "Slovakia"),
+        ("SI", "Slovenia"),
+        ("ES", "Spain"),
+        ("SE", "Sweden"),
+    ],
+)
+def test_all_eu_member_states_resolve_from_ubl_party_country(
+    country_code: str,
+    country: str,
+) -> None:
+    data = f"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>
+ <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
+ <cac:AccountingSupplierParty><cac:Party><cac:PostalAddress><cac:Country><cbc:IdentificationCode>{country_code}</cbc:IdentificationCode></cac:Country></cac:PostalAddress></cac:Party></cac:AccountingSupplierParty>
+</Invoice>""".encode()
+    detection, _ = detect_invoice(data)
+
+    assert detection.country == country
+    assert detection.specification == "Peppol BIS Billing"
+
+
+@pytest.mark.parametrize(
+    ("country_code", "country"),
+    [
         ("LV", "Latvia"),
         ("SK", "Slovakia"),
         ("IE", "Ireland"),
