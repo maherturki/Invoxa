@@ -46,8 +46,10 @@
 ## Operational limitations
 
 - Session storage is process-local.
-- Deployment with multiple application workers requires shared session routing
-  or shared storage.
+- Run one application worker per container. Multi-worker deployment is
+  unsupported unless external session affinity routes requests to their
+  creating process and temporary-directory cleanup is isolated per worker; no
+  cross-process session store is implemented.
 - CORS origins must be configured for the production frontend/backend hosts.
 - The frontend status section is an operational display, not a legal compliance
   verdict.

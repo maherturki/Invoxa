@@ -76,9 +76,9 @@ The image installs Playwright Chromium's Linux system dependencies and local
 Noto fonts, runs as a non-root user, and uses `/tmp` for expiring session work.
 Do not mount persistent invoice storage. Production deployments must terminate
 TLS at a trusted proxy, restrict network exposure, and apply appropriate
-request rate and body-size limits. Keep one application worker per container
-unless session routing and temporary-directory isolation are configured for
-multiple workers.
+request rate and body-size limits. Keep one application worker per container:
+conversion sessions are process-local. Multiple workers require session
+affinity to the creating process and isolated temporary-directory cleanup.
 
 Settings may be supplied as environment variables (see
 `backend/.env.example`): upload limit, session TTL, temporary root, PDF page

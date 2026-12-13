@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import shutil
 import tempfile
 import threading
@@ -9,6 +10,8 @@ from pathlib import Path
 
 from app.normalization.invoice_model import DetectionResult, InvoiceModel
 from app.validation.models import ValidationResult
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -37,6 +40,20 @@ class SessionStore:
         self.sessions: dict[str, ConversionSession] = {}
         self.lock = threading.Lock()
         self.cleanup_orphans()
+
+    @staticmethod
+    def _remove_directory(directory: Path) -> bool:
+        try:
+            shutil.rmtree(directory)
+        except FileNotFoundError:
+            return True
+        except OSError as exc:
+            logger.warning(
+                "Could not remove temporary conversion data (%s).",
+                exc.__class__.__name__,
+            )
+            return False
+        return True
 
     def create(
         self,
@@ -81,37 +98,31 @@ class SessionStore:
             session = self.sessions.get(session_id)
             if session and session.expires_at <= now:
                 self.sessions.pop(session_id, None)
-                try:
-                    shutil.rmtree(session.directory)
-                except (FileNotFoundError, OSError):
-                    pass
-                return None
-            return session
+            else:
+                return session
+        if not self._remove_directory(session.directory):
+            raise OSError("Expired conversion session data could not be removed.")
+        return None
 
     def delete(self, session_id: str) -> bool:
         with self.lock:
             session = self.sessions.pop(session_id, None)
         if not session:
             return False
-        try:
-            shutil.rmtree(session.directory)
-        except (FileNotFoundError, OSError):
-            pass
+        if not self._remove_directory(session.directory):
+            raise OSError("Conversion session data could not be removed.")
         return True
 
     def cleanup_expired(self) -> int:
-        expired: list[str] = []
+        expired: list[ConversionSession] = []
         now = time.time()
         with self.lock:
-            for session_id, session in self.sessions.items():
+            for session_id, session in list(self.sessions.items()):
                 if session.expires_at <= now:
-                    expired.append(session_id)
-            for session_id in expired:
-                session = self.sessions.pop(session_id)
-                try:
-                    shutil.rmtree(session.directory)
-                except (FileNotFoundError, OSError):
-                    pass
+                    expired.append(session)
+                    self.sessions.pop(session_id)
+        for session in expired:
+            self._remove_directory(session.directory)
         return len(expired)
 
     def cleanup_orphans(self) -> int:
@@ -124,10 +135,13 @@ class SessionStore:
                 expired = directory.stat().st_mtime + self.ttl_seconds <= now
             except FileNotFoundError:
                 continue
+            except OSError as exc:
+                logger.warning(
+                    "Could not inspect temporary conversion data (%s).",
+                    exc.__class__.__name__,
+                )
+                continue
             if expired:
-                try:
-                    shutil.rmtree(directory)
+                if self._remove_directory(directory):
                     removed += 1
-                except (FileNotFoundError, OSError):
-                    continue
         return removed
