@@ -32,7 +32,7 @@ alongside legacy compatibility values used by existing persisted responses.
 
 ## Executive verdict
 
-**RELEASE READY WITH DOCUMENTED LIMITATIONS**
+**CONDITIONAL GO — LIMITED PRODUCTION RELEASE**
 
 The implemented detection, parsing, normalization, ordinary-PDF rendering, session,
 security, PDF/A-3 attachment, and validation-status workflows are regression-tested.
@@ -172,10 +172,14 @@ remote change or commit amendment occurred.
 
 ## H. Release verdict
 
-**RELEASE READY WITH DOCUMENTED LIMITATIONS**
+**CONDITIONAL GO — LIMITED PRODUCTION RELEASE**
 
-This verdict covers ordinary electronic-invoice detection, parsing, normalized
-rendering, PDF preview/download, explicit stage reporting and the tested profiles.
-It does not certify complete European national compliance. Certification or
-authority acceptance must require additional official package, signature, fixture
-and independent-validator evidence.
+Ordinary invoice detection, parsing, normalized rendering, PDF preview/download,
+temporary-session cleanup and explicit validation-stage reporting are operational.
+This release is not a national e-invoice compliance or authority-acceptance claim.
+Production launch should be limited to ordinary PDF conversion and the capability
+states documented in this report until official redistributable packages and
+fixtures are available for the applicable national profiles.
+
+Final pre-production audit details and exact deployment prerequisites are recorded
+in `INVOXA_PRE_PRODUCTION_RELEASE_AUDIT.md`.
