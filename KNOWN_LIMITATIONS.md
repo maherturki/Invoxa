@@ -7,6 +7,8 @@
 
 - Peppol 3.1.0 validation is unsupported.
 - Factur-X/ZUGFeRD profile validation and Factur-X/ZUGFeRD conformance are unsupported.
+- Hybrid inspection checks attachment extraction and selected metadata/relationship
+  consistency; it does not execute the Factur-X/ZUGFeRD profile XSD or Schematron.
 - PDF/A-3 generation adds PDF/A identification, an ICC output intent and embedded
   source XML; independent PDF/A conformance is reported only when VeraPDF is configured.
 - Factur-X 1.10/ZUGFeRD 2.6 profile validation is blocked until an independently
@@ -42,6 +44,9 @@
   UBL/CII schemas, validator rules and KPD code-list evidence were not established.
 - Peppol 3.1.0 profile rules are blocked until license/redistribution and an
   official artifact package are established.
+- Passing implemented stages do not override an unavailable mandatory stage.
+  The API reports partial or unsupported validation instead of a fully validated
+  result when required checks were not run.
 
 ## Operational limitations
 
@@ -53,6 +58,10 @@
 - CORS origins must be configured for the production frontend/backend hosts.
 - The frontend status section is an operational display, not a legal compliance
   verdict.
+- API outcomes distinguish `valid`, `valid_with_warnings`,
+  `partially_validated`, `validation_unsupported`, `validation_failed`,
+  `unsupported_format`, and `parsing_failed`; profile-specific versions and
+  individual stage results remain authoritative for determining what ran.
 
 ## Source preservation
 

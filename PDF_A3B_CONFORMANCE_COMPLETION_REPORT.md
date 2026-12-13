@@ -1,5 +1,7 @@
 # INVOXA - PDF/A-3B Conformance Completion Report
 
+**Evidence date:** 2026-12-13
+
 ## Independent result
 
 INVOXA has independently produced and validated a real PDF/A-3B artifact with
@@ -12,7 +14,7 @@ veraPDF 1.30.4.
 - Result: `PASSED`
 - Compliance: `isCompliant="true"`
 - Failed rules/checks: `0 / 0`
-- PDF SHA-256: `02e8c5995c3a0433a6a784bd57b5a1f3b374e28a3c5b707cf1fa56ddcdafee02`
+- PDF SHA-256: `ee2183e762cd970b91878b91d4b84398669cacc92e3125a6565c03bfd1778592`
 - XML source SHA-256: `507a03e3c45761c435cf81e4a32097bedb3cb9b724572a9989028a4dfc2c7b51`
 - Extracted XML SHA-256: `507a03e3c45761c435cf81e4a32097bedb3cb9b724572a9989028a4dfc2c7b51`
 - XML integrity: exact match
@@ -105,11 +107,11 @@ All 11 candidates were generated with Chromium, wrapped as PDF/A-3B, and
 independently validated by veraPDF 1.30.4 using the `PDF/A-3b validation
 profile`; every run returned exit code 0 and `isCompliant=true`. The runner also
 checks the expected PDF/A-3B profile, document type, pagination requirements,
-and extracted XML byte integrity. PDF binaries are generated locally and
-ignored by Git; veraPDF XML reports, per-case JSON summaries, and the complete
-matrix summary are committed in `backend\tests\artifacts\verapdf\`. Rerun from
-the repository root with
-`backend\.venv\Scripts\python.exe backend\scripts\verify_pdfa3_matrix.py`.
+and extracted XML byte integrity. Generated PDF binaries are generally ignored
+by Git; the UBL candidate, veraPDF XML reports, per-case JSON summaries, and
+complete matrix summary are committed in `backend\tests\artifacts\verapdf\`.
+Rerun from the repository root with
+`python backend\scripts\verify_pdfa3_matrix.py`.
 
 These results verify the generated PDF/A-3B containers and attachment integrity;
 they do not establish profile-specific invoice conformance or Factur-X/ZUGFeRD
@@ -117,20 +119,13 @@ hybrid conformance. Do not infer those claims from a PDF/A pass.
 
 ## Test results
 
-- Backend suite: `265 passed`
-- Focused PDF/A/API suite: `17 passed`
-- Independent PDF/A-3B matrix: `11/11 passed` with veraPDF 1.30.4
-- Backend Ruff: `All checks passed`
-- Frontend Vitest: `22 passed`
-- Frontend ESLint: passed
+- Backend suite: `271 passed` (one non-failing Starlette/httpx deprecation warning)
+- Backend Ruff: passed
+- Frontend Vitest: `24 passed`
+- Frontend ESLint and TypeScript: passed
 - Frontend production build: passed
-- Playwright: `1 passed`
-
-## Git
-
-Existing dirty work was preserved. The existing local changes and this completion
-work will be committed locally with author `Maher Turki <maherturki25@gmail.com>`
-and no Copilot co-author trailer.
+- Playwright upload-to-PDF workflow: `1 passed`
+- Independent PDF/A-3B matrix: `11/11 passed` with veraPDF 1.30.4
 
 ## Remaining limitations
 
