@@ -1,0 +1,19 @@
+{
+  "case": "facturae-invoice",
+  "pdfa_profile_requested": "PDF/A-3B",
+  "verapdf_profile": "PDF/A-3b validation profile",
+  "verapdf_exit_code": 0,
+  "is_compliant": true,
+  "expected_profile_reported": true,
+  "document_type": "invoice",
+  "presentation_language": "en",
+  "page_count": 1,
+  "page_requirement_met": true,
+  "text_content_verified": true,
+  "pdf_sha256": "06f931248b3003f40cb928039f9a8340dbdfa052aab96de312c761a8ca56da95",
+  "source_xml_sha256": "4b3b9fb4a491fe03ecbf18efe5f87753a1eeec8764766c2f93f5787e972c11e5",
+  "extracted_xml_sha256": "4b3b9fb4a491fe03ecbf18efe5f87753a1eeec8764766c2f93f5787e972c11e5",
+  "xml_integrity": true,
+  "pdf_path": "backend\\tests\\artifacts\\verapdf\\facturae-invoice-pdfa3.pdf",
+  "verapdf_report_path": "backend\\tests\\artifacts\\verapdf\\facturae-invoice-verapdf.xml"
+}

@@ -1,0 +1,19 @@
+{
+  "case": "isdoc-invoice",
+  "pdfa_profile_requested": "PDF/A-3B",
+  "verapdf_profile": "PDF/A-3b validation profile",
+  "verapdf_exit_code": 0,
+  "is_compliant": true,
+  "expected_profile_reported": true,
+  "document_type": "invoice",
+  "presentation_language": "en",
+  "page_count": 2,
+  "page_requirement_met": true,
+  "text_content_verified": true,
+  "pdf_sha256": "5969ec4719aa9d959326e6861152059f55ef2b9f1873cb29e6febf0fa333b5b0",
+  "source_xml_sha256": "3a0996a412a140bb96c6b7cc76233e7eea314e9122e62f448983f264c97dbc76",
+  "extracted_xml_sha256": "3a0996a412a140bb96c6b7cc76233e7eea314e9122e62f448983f264c97dbc76",
+  "xml_integrity": true,
+  "pdf_path": "backend\\tests\\artifacts\\verapdf\\isdoc-invoice-pdfa3.pdf",
+  "verapdf_report_path": "backend\\tests\\artifacts\\verapdf\\isdoc-invoice-verapdf.xml"
+}

@@ -1,0 +1,19 @@
+{
+  "case": "credit-note",
+  "pdfa_profile_requested": "PDF/A-3B",
+  "verapdf_profile": "PDF/A-3b validation profile",
+  "verapdf_exit_code": 0,
+  "is_compliant": true,
+  "expected_profile_reported": true,
+  "document_type": "credit_note",
+  "presentation_language": "en",
+  "page_count": 3,
+  "page_requirement_met": true,
+  "text_content_verified": true,
+  "pdf_sha256": "385d2a653d96217acfcc993cf40e2642a426270280b517a637df96421d72c5e3",
+  "source_xml_sha256": "fa2930deaacc3d4cb9f5ba9226d8bc736826a0934fce7639970af5a5ac927d01",
+  "extracted_xml_sha256": "fa2930deaacc3d4cb9f5ba9226d8bc736826a0934fce7639970af5a5ac927d01",
+  "xml_integrity": true,
+  "pdf_path": "backend\\tests\\artifacts\\verapdf\\credit-note-pdfa3.pdf",
+  "verapdf_report_path": "backend\\tests\\artifacts\\verapdf\\credit-note-verapdf.xml"
+}

@@ -57,10 +57,10 @@ checksum mismatches cause explicit PDF/A-3 generation failure.
 
 ## XML attachment
 
-The original session XML bytes are embedded without reconstruction from the
-normalized invoice model. Verification independently extracted
-`ubl-invoice.xml`, confirmed the embedded and source SHA-256 values match, and
-confirmed the file is attached through catalog `/AF` with
+The original source XML bytes are embedded without reconstruction from the
+normalized invoice model. For every matrix case, verification independently
+extracted the attachment and confirmed its SHA-256 matches the source XML.
+The UBL candidate additionally confirms the file is attached through catalog `/AF` with
 `/AFRelationship /Alternative` and MIME `/Subtype /text/xml`.
 
 `/F`, `/UF`, `/EF`, `/EmbeddedFiles`, `/Desc`, `/Subtype` and the embedded
@@ -87,27 +87,39 @@ The initial independent run found and INVOXA corrected:
 
 ## Generated PDF test matrix
 
-| Case | Ordinary PDF | PDF/A-3B candidate | Independent XML/hash | veraPDF |
-|---|---:|---:|---:|---:|
-| UBL invoice | Covered | Real verified run | Passed | Passed |
-| CII invoice | Covered | Unit/fixture capable | Implementation attachment path shared | Not separately passed independently |
-| FatturaPA | Covered | Implementation attachment path shared | Implementation attachment path shared | Not separately passed independently |
-| KSeF | Covered | Implementation attachment path shared | Implementation attachment path shared | Not separately passed independently |
-| ISDOC | Covered | Implementation attachment path shared | Implementation attachment path shared | Not separately passed independently |
-| e-SLOG | Covered | Implementation attachment path shared | Implementation attachment path shared | Not separately passed independently |
-| Facturae | Covered | Implementation attachment path shared | Implementation attachment path shared | Not separately passed independently |
-| Credit notes | Covered | Implementation attachment path shared | Implementation attachment path shared | Not separately passed independently |
-| Multi-page invoices | Covered | Candidate generation uses Chromium output | XML hash path shared | Not separately passed independently |
-| Unicode/multilingual | Covered | Candidate generation uses Chromium output | XML hash path shared | Not separately passed independently |
-| 80 large invoice lines | Covered | Candidate generation uses Chromium output | XML hash path shared | Not separately passed independently |
+| Case | Source / rendering | Pages | veraPDF PDF/A-3B | XML bytes |
+|---|---|---:|---:|---:|
+| UBL invoice | Official fixture | 4 | Passed | Exact SHA-256 match |
+| CII invoice | Official fixture | 3 | Passed | Exact SHA-256 match |
+| FatturaPA invoice | Official fixture | 2 | Passed | Exact SHA-256 match |
+| KSeF FA(3) invoice | Official fixture | 2 | Passed | Exact SHA-256 match |
+| ISDOC invoice | Synthetic fixture | 2 | Passed | Exact SHA-256 match |
+| e-SLOG invoice | Official fixture | 1 | Passed | Exact SHA-256 match |
+| Facturae invoice | Parser-supported synthetic fixture | 1 | Passed | Exact SHA-256 match |
+| Credit note | Official Peppol UBL fixture | 3 | Passed | Exact SHA-256 match |
+| Multi-page invoice | Generated 45-line invoice | 4 | Passed | Exact SHA-256 match |
+| Unicode/multilingual | Generated French-language rendering with European Unicode | 1 | Passed | Exact SHA-256 match |
+| Large invoice | Generated 80-line invoice | 4 | Passed | Exact SHA-256 match |
 
-The matrix currently has one completed, independent container verification.
-Unverified candidates must not be presented as PDF/A-3B conformant.
+All 11 candidates were generated with Chromium, wrapped as PDF/A-3B, and
+independently validated by veraPDF 1.30.4 using the `PDF/A-3b validation
+profile`; every run returned exit code 0 and `isCompliant=true`. The runner also
+checks the expected PDF/A-3B profile, document type, pagination requirements,
+and extracted XML byte integrity. PDF binaries are generated locally and
+ignored by Git; veraPDF XML reports, per-case JSON summaries, and the complete
+matrix summary are committed in `backend\tests\artifacts\verapdf\`. Rerun from
+the repository root with
+`backend\.venv\Scripts\python.exe backend\scripts\verify_pdfa3_matrix.py`.
+
+These results verify the generated PDF/A-3B containers and attachment integrity;
+they do not establish profile-specific invoice conformance or Factur-X/ZUGFeRD
+hybrid conformance. Do not infer those claims from a PDF/A pass.
 
 ## Test results
 
 - Backend suite: `265 passed`
 - Focused PDF/A/API suite: `17 passed`
+- Independent PDF/A-3B matrix: `11/11 passed` with veraPDF 1.30.4
 - Backend Ruff: `All checks passed`
 - Frontend Vitest: `22 passed`
 - Frontend ESLint: passed
@@ -122,8 +134,8 @@ and no Copilot co-author trailer.
 
 ## Remaining limitations
 
-- No independent PDF/A pass is claimed for formats beyond the verified UBL
-  fixture; each PDF/A candidate still requires per-format independent validation.
+- The matrix covers the listed invoice formats and rendering edge cases, not
+  every national profile or all possible source documents.
 - National/hybrid profile validation and factur-X/ZUGFeRD profile acceptance
   remain separate, unsupported claims.
 - `VERAPDF_EXECUTABLE` must be configured for runtime independent validation.

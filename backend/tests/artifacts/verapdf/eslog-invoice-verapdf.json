@@ -1,0 +1,19 @@
+{
+  "case": "eslog-invoice",
+  "pdfa_profile_requested": "PDF/A-3B",
+  "verapdf_profile": "PDF/A-3b validation profile",
+  "verapdf_exit_code": 0,
+  "is_compliant": true,
+  "expected_profile_reported": true,
+  "document_type": "invoice",
+  "presentation_language": "en",
+  "page_count": 1,
+  "page_requirement_met": true,
+  "text_content_verified": true,
+  "pdf_sha256": "2d7aab12e133ab2d6130d4638f3074370e4aff346846c026b39c2ad73150d89a",
+  "source_xml_sha256": "cd909162e84fdd584e4a9beb6ed83bf3fb64c864944d77d3e51d2d1edecd6ee0",
+  "extracted_xml_sha256": "cd909162e84fdd584e4a9beb6ed83bf3fb64c864944d77d3e51d2d1edecd6ee0",
+  "xml_integrity": true,
+  "pdf_path": "backend\\tests\\artifacts\\verapdf\\eslog-invoice-pdfa3.pdf",
+  "verapdf_report_path": "backend\\tests\\artifacts\\verapdf\\eslog-invoice-verapdf.xml"
+}

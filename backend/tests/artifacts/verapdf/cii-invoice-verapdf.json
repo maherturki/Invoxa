@@ -1,0 +1,19 @@
+{
+  "case": "cii-invoice",
+  "pdfa_profile_requested": "PDF/A-3B",
+  "verapdf_profile": "PDF/A-3b validation profile",
+  "verapdf_exit_code": 0,
+  "is_compliant": true,
+  "expected_profile_reported": true,
+  "document_type": "invoice",
+  "presentation_language": "en",
+  "page_count": 3,
+  "page_requirement_met": true,
+  "text_content_verified": true,
+  "pdf_sha256": "6f0dad12ab676901076e09e9b943ef53dd66b63b1f152b8868e4eac759ef55a6",
+  "source_xml_sha256": "2ce8286333f4c2019166c505642963e1222f54c18558ae4210fd41fd5d526b2f",
+  "extracted_xml_sha256": "2ce8286333f4c2019166c505642963e1222f54c18558ae4210fd41fd5d526b2f",
+  "xml_integrity": true,
+  "pdf_path": "backend\\tests\\artifacts\\verapdf\\cii-invoice-pdfa3.pdf",
+  "verapdf_report_path": "backend\\tests\\artifacts\\verapdf\\cii-invoice-verapdf.xml"
+}

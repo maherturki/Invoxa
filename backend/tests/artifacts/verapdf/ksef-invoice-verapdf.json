@@ -1,0 +1,19 @@
+{
+  "case": "ksef-invoice",
+  "pdfa_profile_requested": "PDF/A-3B",
+  "verapdf_profile": "PDF/A-3b validation profile",
+  "verapdf_exit_code": 0,
+  "is_compliant": true,
+  "expected_profile_reported": true,
+  "document_type": "invoice",
+  "presentation_language": "en",
+  "page_count": 2,
+  "page_requirement_met": true,
+  "text_content_verified": true,
+  "pdf_sha256": "f13a3845b58969bbcde6f0ea0b1953e17cfa077dd972845d849da4d73871d2c4",
+  "source_xml_sha256": "5fec107e5415c91b357c89a523ec433e75a4d55dfb872b383b5964c7d8896d20",
+  "extracted_xml_sha256": "5fec107e5415c91b357c89a523ec433e75a4d55dfb872b383b5964c7d8896d20",
+  "xml_integrity": true,
+  "pdf_path": "backend\\tests\\artifacts\\verapdf\\ksef-invoice-pdfa3.pdf",
+  "verapdf_report_path": "backend\\tests\\artifacts\\verapdf\\ksef-invoice-verapdf.xml"
+}

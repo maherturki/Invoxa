@@ -1,0 +1,19 @@
+{
+  "case": "unicode-multilingual",
+  "pdfa_profile_requested": "PDF/A-3B",
+  "verapdf_profile": "PDF/A-3b validation profile",
+  "verapdf_exit_code": 0,
+  "is_compliant": true,
+  "expected_profile_reported": true,
+  "document_type": "invoice",
+  "presentation_language": "fr",
+  "page_count": 1,
+  "page_requirement_met": true,
+  "text_content_verified": true,
+  "pdf_sha256": "394d1ab3bab26022a90dc7b68d26d14b0dfc2cf9f3489d38c2b42b19316e4d1d",
+  "source_xml_sha256": "aaf5e7efcbbf06b10d20f8e72084a139036836e7f29ede0d483288128af248b0",
+  "extracted_xml_sha256": "aaf5e7efcbbf06b10d20f8e72084a139036836e7f29ede0d483288128af248b0",
+  "xml_integrity": true,
+  "pdf_path": "backend\\tests\\artifacts\\verapdf\\unicode-multilingual-pdfa3.pdf",
+  "verapdf_report_path": "backend\\tests\\artifacts\\verapdf\\unicode-multilingual-verapdf.xml"
+}
