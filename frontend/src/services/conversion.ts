@@ -233,6 +233,8 @@ interface RawValidationResult {
   syntax_status: ValidationResult["syntaxStatus"];
   xsd_status: ValidationResult["xsdStatus"];
   en16931_status: ValidationResult["en16931Status"];
+  cross_field_status: ValidationResult["crossFieldStatus"];
+  monetary_consistency_status: ValidationResult["monetaryConsistencyStatus"];
   peppol_status: ValidationResult["peppolStatus"];
   peppol_profile?: string | null;
   peppol_validation_status: ValidationResult["peppolValidationStatus"];
@@ -725,6 +727,8 @@ function normalizeValidation(
     syntaxStatus: raw.syntax_status,
     xsdStatus: raw.xsd_status,
     en16931Status: raw.en16931_status,
+    crossFieldStatus: raw.cross_field_status,
+    monetaryConsistencyStatus: raw.monetary_consistency_status,
     peppolStatus: raw.peppol_status,
     peppolProfile: raw.peppol_profile || undefined,
     peppolValidationStatus: raw.peppol_validation_status,

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Literal
 
@@ -148,6 +149,161 @@ FATTURAPA_TRANSMISSION_CODES = {"FPA12", "FPR12"}
 
 NLCIUS_CIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
 NLCIUS_GACCOUNT_ID = NLCIUS_CIUS_ID + "#conformant#urn:fdc:nen.nl:gaccount:v1.0"
+
+
+def _local_elements(root: etree._Element, name: str) -> list[etree._Element]:
+    return [
+        node
+        for node in root.iter()
+        if isinstance(node.tag, str) and etree.QName(node).localname == name
+    ]
+
+
+def _decimal_text(node: etree._Element | None) -> Decimal | None:
+    if node is None or node.text is None:
+        return None
+    try:
+        return Decimal(node.text.strip())
+    except (InvalidOperation, AttributeError):
+        return None
+
+
+def _validate_monetary_consistency(
+    root: etree._Element,
+    syntax: str,
+) -> tuple[StageStatus, StageStatus, list[ValidationFinding]]:
+    findings: list[ValidationFinding] = []
+    monetary_applicable = False
+    if syntax == "UBL":
+        line_names = {"InvoiceLine", "CreditNoteLine"}
+        line_amount_name = "LineExtensionAmount"
+        total_names = {
+            "line": "LineExtensionAmount",
+            "allowance": "AllowanceTotalAmount",
+            "charge": "ChargeTotalAmount",
+            "prepaid": "PrepaidAmount",
+            "payable": "PayableAmount",
+            "tax": "TaxAmount",
+        }
+    elif syntax == "UN/CEFACT CII":
+        line_names = {"Line"}
+        line_amount_name = "LineTotalAmount"
+        total_names = {
+            "line": "LineTotalAmount",
+            "allowance": "AllowanceTotalAmount",
+            "charge": "ChargeTotalAmount",
+            "prepaid": "PrepaidAmount",
+            "payable": "DuePayableAmount",
+            "tax": "TaxTotalAmount",
+        }
+    else:
+        return "NOT_APPLICABLE", "NOT_APPLICABLE", findings
+
+    def find_descendant(name: str) -> etree._Element | None:
+        nodes = _local_elements(root, name)
+        return nodes[0] if nodes else None
+
+    if syntax == "UBL":
+        line_nodes = [
+            node
+            for node in root.iter()
+            if isinstance(node.tag, str)
+            and etree.QName(node).localname in line_names
+        ]
+        line_amount_nodes = [
+            node
+            for line in line_nodes
+            for node in line.iter()
+            if isinstance(node.tag, str)
+            and etree.QName(node).localname == line_amount_name
+        ]
+    else:
+        line_nodes = [
+            node
+            for node in root.iter()
+            if isinstance(node.tag, str)
+            and etree.QName(node).localname == "IncludedSupplyChainTradeLineItem"
+        ]
+        line_amount_nodes = [
+            node
+            for node in root.iter()
+            if isinstance(node.tag, str)
+            and etree.QName(node).localname == "LineTotalAmount"
+        ]
+
+    parsed_line_amounts = [
+        amount
+        for node in line_amount_nodes
+        if (amount := _decimal_text(node)) is not None
+    ]
+    if line_nodes and parsed_line_amounts:
+        monetary_applicable = True
+        line_sum = sum(parsed_line_amounts, Decimal("0"))
+        for total_name in ("LineExtensionAmount",):
+            if syntax == "UN/CEFACT CII":
+                continue
+            totals = [
+                node
+                for node in root.iter()
+                if isinstance(node.tag, str)
+                and etree.QName(node).localname == total_name
+                and node.getparent() is not None
+                and etree.QName(node.getparent()).localname == "LegalMonetaryTotal"
+            ]
+            if totals:
+                documented = _decimal_text(totals[0])
+                if documented is not None and documented != line_sum:
+                    findings.append(
+                        ValidationFinding(
+                            rule_id="INVOXA-MON-001",
+                            severity="error",
+                            message=(
+                                f"Invoice line amounts sum to {line_sum}, but "
+                                f"LegalMonetaryTotal/LineExtensionAmount is {documented}."
+                            ),
+                            location=totals[0].getroottree().getpath(totals[0]),
+                            source_artifact="INVOXA cross-field consistency",
+                            source_artifact_version="1",
+                        )
+                    )
+
+    payable = find_descendant(total_names["payable"])
+    payable_amount = _decimal_text(payable)
+    if payable_amount is not None:
+        monetary_applicable = True
+        tax_nodes = _local_elements(root, total_names["tax"])
+        tax_amount = sum(
+            (
+                amount
+                for node in tax_nodes
+                if (amount := _decimal_text(node)) is not None
+            ),
+            Decimal("0"),
+        )
+        line_total = _decimal_text(find_descendant(total_names["line"]))
+        allowance = _decimal_text(find_descendant(total_names["allowance"])) or Decimal("0")
+        charge = _decimal_text(find_descendant(total_names["charge"])) or Decimal("0")
+        prepaid = _decimal_text(find_descendant(total_names["prepaid"])) or Decimal("0")
+        if line_total is not None:
+            expected = line_total - allowance + charge + tax_amount - prepaid
+            if abs(expected - payable_amount) > Decimal("0.01"):
+                findings.append(
+                    ValidationFinding(
+                        rule_id="INVOXA-MON-002",
+                        severity="error",
+                        message=(
+                            f"Payable amount {payable_amount} does not reconcile to "
+                            f"{expected} (line total - allowances + charges + tax "
+                            "- prepaid)."
+                        ),
+                        location=payable.getroottree().getpath(payable),
+                        source_artifact="INVOXA cross-field consistency",
+                        source_artifact_version="1",
+                    )
+                )
+
+    cross_status = "FAILED" if findings else ("PASSED" if monetary_applicable else "NOT_APPLICABLE")
+    return cross_status, cross_status, findings
 
 
 def _manifest_integrity_status() -> tuple[
@@ -1562,6 +1718,8 @@ def validate_invoice(
     ksef_business_rule_status: StageStatus = "NOT_RUN"
     ksef_code_list_status: StageStatus = "NOT_RUN"
     ksef_block_reason: str | None = None
+    cross_field_status: StageStatus = "NOT_RUN"
+    monetary_consistency_status: StageStatus = "NOT_RUN"
     si_ubl_status: StageStatus = "NOT_RUN"
     si_ubl_version: str | None = None
     nlcius_status: StageStatus = "NOT_RUN"
@@ -1651,6 +1809,17 @@ def validate_invoice(
             nlcius_version=None,
             nlcius_document_type=None,
             g_account_status="NOT_RUN",
+        )
+
+    if detection.syntax in {"UBL", "UN/CEFACT CII"}:
+        cross_field_status, monetary_consistency_status, monetary_findings = (
+            _validate_monetary_consistency(root, detection.syntax)
+        )
+        findings_errors.extend(
+            finding for finding in monetary_findings if finding.severity == "error"
+        )
+        findings_warnings.extend(
+            finding for finding in monetary_findings if finding.severity == "warning"
         )
 
     if detection.syntax == "FatturaPA":
@@ -2224,6 +2393,8 @@ def validate_invoice(
     elif (
         en_status == "FAILED"
         or xsd_status == "FAILED"
+        or cross_field_status == "FAILED"
+        or monetary_consistency_status == "FAILED"
         or (detection.syntax == "FatturaPA" and fatturapa_code_list_status == "FAILED")
         or peppol_status == "FAILED"
         or xrechnung_status == "FAILED"
@@ -2269,6 +2440,8 @@ def validate_invoice(
         syntax_status=syntax_status,
         xsd_status=xsd_status,
         en16931_status=en_status,
+        cross_field_status=cross_field_status,
+        monetary_consistency_status=monetary_consistency_status,
         peppol_status=peppol_status,
         peppol_profile=peppol_profile,
         peppol_validation_status=peppol_validation_status,

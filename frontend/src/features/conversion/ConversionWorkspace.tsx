@@ -434,6 +434,8 @@ export function ConversionWorkspace() {
                   [validation("syntax"), result.validation.syntaxStatus],
                   [validation("xsd"), result.validation.xsdStatus],
                   [validation("en16931"), result.validation.en16931Status],
+                  ["Cross-field consistency", result.validation.crossFieldStatus],
+                  ["Monetary consistency", result.validation.monetaryConsistencyStatus],
                   [validation("peppol"), result.validation.peppolStatus],
                   [validation("peppolValidation"), result.validation.peppolValidationStatus],
                   [validation("peppolCodeLists"), result.validation.peppolCodeListStatus],

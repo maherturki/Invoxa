@@ -264,6 +264,8 @@ export interface ValidationResult {
   syntaxStatus: ValidationStageStatus;
   xsdStatus: ValidationStageStatus;
   en16931Status: ValidationStageStatus;
+  crossFieldStatus: ValidationStageStatus;
+  monetaryConsistencyStatus: ValidationStageStatus;
   peppolStatus: ValidationStageStatus;
   peppolProfile?: string;
   peppolValidationStatus: ValidationStageStatus;

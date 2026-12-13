@@ -54,6 +54,10 @@
 
 ## Consolidated release status
 
+- **Cross-field/monetary consistency:** UBL and CII invoices now execute an
+  independent local reconciliation stage. It reports `INVOXA-MON-001` and
+  `INVOXA-MON-002` findings but is not EN 16931 or national conformance.
+
 - **UBL 2.1/CII D16B and EN 16931:** parsing and selected pinned XSD/Schematron stages are implemented; generic syntax passing is not national conformance.
 - **Peppol BIS Billing:** exact profile detection and normalized parsing are implemented; runtime Peppol validation remains unsupported.
 - **XRechnung:** UBL/CII identification and parsing are implemented; available KOSIT/CIUS runtime combinations remain partial or blocked as shown in stage results.

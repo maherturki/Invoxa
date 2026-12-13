@@ -2,6 +2,9 @@
 
 ## Profile and validation limitations
 
+- UBL and CII now execute independent line-total and payable-total consistency
+  checks; passing these checks is not EN 16931 or national conformance.
+
 - Peppol 3.1.0 validation is unsupported.
 - Factur-X/ZUGFeRD profile validation and Factur-X/ZUGFeRD conformance are unsupported.
 - PDF/A-3 generation adds PDF/A identification, an ICC output intent and embedded

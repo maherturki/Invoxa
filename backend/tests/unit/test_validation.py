@@ -77,6 +77,54 @@ def test_generic_ubl_does_not_execute_en16931_rules() -> None:
     assert result.profile_status == "NOT_APPLICABLE"
 
 
+def test_ubl_monetary_consistency_reports_line_total_mismatch() -> None:
+    data = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:CustomizationID>urn:cen.eu:en16931:2017</cbc:CustomizationID>
+ <cac:LegalMonetaryTotal>
+   <cbc:LineExtensionAmount>999.00</cbc:LineExtensionAmount>
+   <cbc:TaxExclusiveAmount>999.00</cbc:TaxExclusiveAmount>
+   <cbc:TaxInclusiveAmount>999.00</cbc:TaxInclusiveAmount>
+   <cbc:PayableAmount>999.00</cbc:PayableAmount>
+ </cac:LegalMonetaryTotal>
+ <cac:InvoiceLine>
+   <cbc:LineExtensionAmount>100.00</cbc:LineExtensionAmount>
+ </cac:InvoiceLine>
+</Invoice>"""
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert result.cross_field_status == "FAILED"
+    assert result.monetary_consistency_status == "FAILED"
+    assert result.overall_status == "FAILED"
+    assert any(finding.rule_id == "INVOXA-MON-001" for finding in result.errors)
+
+
+def test_ubl_monetary_consistency_passes_reconciled_totals() -> None:
+    data = b"""<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+ <cbc:CustomizationID>urn:cen.eu:en16931:2017</cbc:CustomizationID>
+ <cac:TaxTotal><cbc:TaxAmount>20.00</cbc:TaxAmount></cac:TaxTotal>
+ <cac:LegalMonetaryTotal>
+   <cbc:LineExtensionAmount>100.00</cbc:LineExtensionAmount>
+   <cbc:TaxExclusiveAmount>100.00</cbc:TaxExclusiveAmount>
+   <cbc:TaxInclusiveAmount>120.00</cbc:TaxInclusiveAmount>
+   <cbc:PayableAmount>120.00</cbc:PayableAmount>
+ </cac:LegalMonetaryTotal>
+ <cac:InvoiceLine>
+   <cbc:LineExtensionAmount>100.00</cbc:LineExtensionAmount>
+ </cac:InvoiceLine>
+</Invoice>"""
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert result.cross_field_status == "PASSED"
+    assert result.monetary_consistency_status == "PASSED"
+    assert not any(finding.rule_id == "INVOXA-MON-001" for finding in result.errors)
+
+
 @pytest.mark.detection
 @pytest.mark.parametrize("document_type", ["Invoice", "CreditNote"])
 def test_exact_rocius_1_0_1_ubl_invoice_and_creditnote_are_identified(

@@ -35,6 +35,8 @@ class ValidationResult(BaseModel):
     syntax_status: StageStatus
     xsd_status: StageStatus
     en16931_status: StageStatus
+    cross_field_status: StageStatus = "NOT_RUN"
+    monetary_consistency_status: StageStatus = "NOT_RUN"
     peppol_status: StageStatus = "NOT_RUN"
     peppol_profile: str | None = None
     peppol_validation_status: StageStatus = "NOT_RUN"
