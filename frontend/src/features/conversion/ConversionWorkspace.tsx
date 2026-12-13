@@ -30,6 +30,9 @@ export function ConversionWorkspace() {
   const progress: number | null = null;
   const [result, setResult] = useState<ConversionResult | null>(null);
   const [pdfLanguage, setPdfLanguage] = useState<PdfLanguage>("en");
+  const [pdfOutputFormat, setPdfOutputFormat] = useState<
+    "ordinary" | "pdfa3"
+  >("ordinary");
   const [pdfResult, setPdfResult] = useState<PdfResult | null>(null);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
@@ -147,7 +150,11 @@ export function ConversionWorkspace() {
     setDownloaded(false);
     setPdfLoading(true);
     try {
-      const next = await generatePdfForSession(result.sessionId, pdfLanguage);
+      const next = await generatePdfForSession(
+        result.sessionId,
+        pdfLanguage,
+        pdfOutputFormat,
+      );
       setPdfResult(next);
       setStage("pdf");
     } catch (caught) {
@@ -596,6 +603,23 @@ export function ConversionWorkspace() {
                 </option>
               ))}
             </select>
+            <label
+              className="mt-4 block text-sm font-medium text-[#26332F]"
+              htmlFor="pdf-output-format"
+            >
+              PDF output
+            </label>
+            <select
+              id="pdf-output-format"
+              value={pdfOutputFormat}
+              onChange={(event) =>
+                setPdfOutputFormat(event.target.value as "ordinary" | "pdfa3")
+              }
+              className="mt-2 w-full max-w-xs rounded-lg border border-[#CBD5D0] bg-white px-3 py-3 text-sm"
+            >
+              <option value="ordinary">Ordinary readable PDF</option>
+              <option value="pdfa3">PDF/A-3B with embedded source XML</option>
+            </select>
             <div className="mt-5 flex flex-wrap gap-3">
               <Button onClick={generatePdf} disabled={pdfLoading}>
                 <CheckCircle2 className="size-4" />
@@ -609,8 +633,22 @@ export function ConversionWorkspace() {
       {stage === "pdf" && (
         <>
           <p className="mb-3 text-sm font-semibold text-[#65736D]">
-            Generated output: ordinary readable PDF (not claimed as PDF/A-3)
+            {pdfResult?.outputType === "pdfa3-with-embedded-xml"
+              ? pdfResult.pdfa3Verification === "PASSED"
+                ? "Generated output: independently verified PDF/A-3B with embedded XML"
+                : `Generated PDF/A-3 candidate with embedded XML — verification ${pdfResult.pdfa3Verification || "NOT_RUN"} (not claimed conformant)`
+              : "Generated output: ordinary readable PDF (not claimed as PDF/A-3)"}
           </p>
+          {pdfResult?.outputType === "pdfa3-with-embedded-xml" &&
+            pdfResult.pdfa3Verification !== "PASSED" &&
+            pdfResult.pdfa3Reason && (
+              <p
+                role="alert"
+                className="mb-3 rounded-lg border border-[#E6B8B8] bg-[#FFF2F2] px-4 py-3 text-sm text-[#A52A2A]"
+              >
+                Verification error: {pdfResult.pdfa3Reason}
+              </p>
+            )}
           <PdfViewer
             blob={pdfResult?.blob || null}
             fileName={pdfResult?.fileName || ""}

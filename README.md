@@ -96,7 +96,10 @@ implemented where documented; Peppol, Factur-X/ZUGFeRD, FatturaPA national XSD,
 XRechnung CIUS bundles, and ebInterface national validation remain unsupported
 or identification/partial parsing. Ordinary PDF generation renders normalized
 invoice data through a controlled Jinja2 template and Playwright's Chromium.
-PDF/A-3 generation and conformance verification are not ordinary-PDF features.
+Ordinary PDF remains distinct from PDF/A-3 output. PDF/A-3 output embeds the
+original XML and includes PDF/A metadata, an output intent and associated-file
+metadata. Independent VeraPDF verification is supported when explicitly
+configured and is never inferred from ordinary rendering.
 INVOXA does not modify the source invoice or establish legal/compliance
 conformance.
 

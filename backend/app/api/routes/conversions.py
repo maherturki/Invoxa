@@ -21,6 +21,7 @@ from app.formats.isdoc import parse_isdoc
 from app.formats.ksef import parse_ksef
 from app.formats.ubl import parse_ubl
 from app.normalization.invoice_model import InvoiceModel, ValidationFinding
+from app.pdfa3 import PdfA3GenerationError, generate_pdfa3, verify_pdfa3
 from app.rendering.pdf_generator import PdfRenderError, generate_pdf
 from app.storage.sessions import SessionStore
 from app.validation.service import validate_invoice
@@ -153,6 +154,7 @@ async def create_conversion(file: UploadFile = File(...)):  # noqa: B008
             outcome_status,
             [item.model_dump() for item in findings],
             validation,
+            source_xml=xml_data,
         )
         return ConversionResponse(
             session_id=session.id,
@@ -290,16 +292,28 @@ async def generate_conversion_pdf(session_id: str, request: PdfRequest):
         raise HTTPException(
             status_code=422, detail="Unsupported PDF presentation language."
         )
-    if request.output_format == "pdfa3":
-        raise HTTPException(
-            status_code=501,
-            detail=(
-                "PDF/A-3 generation is not implemented. Only ordinary readable "
-                "PDF generation is supported."
-            ),
-        )
     try:
-        pdf = await generate_pdf(session.invoice, request.language)
+        ordinary_pdf = await generate_pdf(session.invoice, request.language)
+        if request.output_format == "pdfa3":
+            if session.source_xml is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="PDF/A-3 generation requires an XML invoice source.",
+                )
+            pdf = generate_pdfa3(
+                ordinary_pdf,
+                session.source_xml,
+                session.source_xml_filename or "invoice.xml",
+            )
+        else:
+            pdf = ordinary_pdf
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"PDF/A-3 generation requires a valid XML source: {exc}",
+        ) from exc
+    except PdfA3GenerationError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
     except PdfRenderError as exc:
         status_code = 504 if exc.timed_out else 503
         raise HTTPException(
@@ -313,6 +327,18 @@ async def generate_conversion_pdf(session_id: str, request: PdfRequest):
     base_name = PurePath(session.filename).name.rsplit(".", 1)[0] or "invoice"
     safe_base_name = re.sub(r"[^A-Za-z0-9._-]", "_", base_name)[:80] or "invoice"
     download_name = f"{safe_base_name}-{request.language}.pdf"
+    pdf_type = (
+        "pdfa3-with-embedded-xml"
+        if request.output_format == "pdfa3"
+        else "ordinary-readable-pdf"
+    )
+    verification_status = "NOT_RUN"
+    verification_profile = None
+    verification_reason = None
+    if request.output_format == "pdfa3":
+        verification_status, verification_reason, verification_profile = (
+            verify_pdfa3(pdf)
+        )
     return Response(
         content=pdf,
         media_type="application/pdf",
@@ -320,7 +346,18 @@ async def generate_conversion_pdf(session_id: str, request: PdfRequest):
             **no_store_headers(),
             "Content-Disposition": f'attachment; filename="{download_name}"',
             "X-Invoxa-Session": session.id,
-            "X-Invoxa-PDF-Type": "ordinary-readable-pdf",
+            "X-Invoxa-PDF-Type": pdf_type,
+            "X-Invoxa-PDFA3-Verification": verification_status,
+            **(
+                {"X-Invoxa-PDFA3-Profile": verification_profile}
+                if verification_profile
+                else {}
+            ),
+            **(
+                {"X-Invoxa-PDFA3-Reason": verification_reason[:200]}
+                if verification_reason
+                else {}
+            ),
         },
     )
 

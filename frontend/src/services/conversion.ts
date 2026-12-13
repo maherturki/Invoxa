@@ -45,7 +45,10 @@ export interface PdfResult {
   blob: Blob;
   fileName: string;
   demo: false;
-  outputType?: "ordinary-readable-pdf" | "pdfa3-verified";
+  outputType?: "ordinary-readable-pdf" | "pdfa3-with-embedded-xml";
+  pdfa3Verification?: string;
+  pdfa3Profile?: string;
+  pdfa3Reason?: string;
 }
 
 interface RawParty {
@@ -914,13 +917,14 @@ export async function requestConversion(
 export async function generatePdf(
   sessionId: string,
   language: string,
+  outputFormat: "ordinary" | "pdfa3" = "ordinary",
 ): Promise<PdfResult> {
   const response = await fetch(
     `${API_BASE_URL}/api/conversions/${encodeURIComponent(sessionId)}/pdf`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ language }),
+      body: JSON.stringify({ language, output_format: outputFormat }),
     },
   );
   if (!response.ok) throw await readError(response);
@@ -931,7 +935,16 @@ export async function generatePdf(
     blob: await response.blob(),
     fileName,
     demo: false,
-    outputType: "ordinary-readable-pdf",
+    outputType:
+      response.headers.get("X-Invoxa-PDF-Type") === "pdfa3-with-embedded-xml"
+        ? "pdfa3-with-embedded-xml"
+        : "ordinary-readable-pdf",
+    pdfa3Verification:
+      response.headers.get("X-Invoxa-PDFA3-Verification") || "NOT_RUN",
+    pdfa3Profile:
+      response.headers.get("X-Invoxa-PDFA3-Profile") || undefined,
+    pdfa3Reason:
+      response.headers.get("X-Invoxa-PDFA3-Reason") || undefined,
   };
 }
 

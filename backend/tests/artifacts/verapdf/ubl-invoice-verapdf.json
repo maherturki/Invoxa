@@ -1,0 +1,13 @@
+{
+  "verapdf_version": "1.30.4",
+  "profile_requested": "PDF/A-3B",
+  "flavour": "3b",
+  "exit_code": 0,
+  "is_compliant": true,
+  "profile_name": "PDF/A-3b validation profile",
+  "pdf_sha256": "02e8c5995c3a0433a6a784bd57b5a1f3b374e28a3c5b707cf1fa56ddcdafee02",
+  "xml_sha256_original": "507a03e3c45761c435cf81e4a32097bedb3cb9b724572a9989028a4dfc2c7b51",
+  "xml_sha256_extracted": "507a03e3c45761c435cf81e4a32097bedb3cb9b724572a9989028a4dfc2c7b51",
+  "xml_integrity": true,
+  "report_path": "D:\\Invoxa\\backend\\tests\\artifacts\\verapdf\\ubl-invoice-verapdf.xml"
+}

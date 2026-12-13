@@ -3,7 +3,9 @@
 ## Profile and validation limitations
 
 - Peppol 3.1.0 validation is unsupported.
-- Factur-X/ZUGFeRD profile validation and PDF/A-3 conformance are unsupported.
+- Factur-X/ZUGFeRD profile validation and Factur-X/ZUGFeRD conformance are unsupported.
+- PDF/A-3 generation adds PDF/A identification, an ICC output intent and embedded
+  source XML; independent PDF/A conformance is reported only when VeraPDF is configured.
 - Factur-X 1.10/ZUGFeRD 2.6 profile validation is blocked until an independently
   redistribution-cleared official package is established.
 - XRechnung CII CreditNote, CVD and unsupported Extension combinations are
@@ -52,7 +54,7 @@ capture them. It is not a byte-for-byte XML round-trip model.
 
 ## Compliance limitations
 
-A generated PDF is not proof of standards conformance, PDF/A-3 conformance,
+A generated PDF is not proof of standards conformance, independent PDF/A-3 conformance,
 national acceptance, or legal validity.
 
 ## European coverage limitations

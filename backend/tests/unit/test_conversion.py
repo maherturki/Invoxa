@@ -351,9 +351,7 @@ def test_noncanonical_facturx_attachment_parses_and_renders_pdf() -> None:
         )
 
 
-def test_pdfa3_generation_is_explicitly_blocked_but_ordinary_pdf_remains_available() -> (
-    None
-):
+def test_pdfa3_generation_and_ordinary_pdf_are_available() -> None:
     with TestClient(app) as client:
         response = client.post(
             "/api/conversions",
@@ -369,12 +367,15 @@ def test_pdfa3_generation_is_explicitly_blocked_but_ordinary_pdf_remains_availab
         assert ordinary.status_code == 200
         assert ordinary.headers["X-Invoxa-PDF-Type"] == "ordinary-readable-pdf"
 
-        blocked = client.post(
+        pdfa3 = client.post(
             f"/api/conversions/{session_id}/pdf",
             json={"language": "en", "output_format": "pdfa3"},
         )
-        assert blocked.status_code == 501
-        assert "PDF/A-3 generation is not implemented" in blocked.json()["detail"]
+        assert pdfa3.status_code == 200
+        assert pdfa3.headers["X-Invoxa-PDF-Type"] == "pdfa3-with-embedded-xml"
+        assert pdfa3.headers["X-Invoxa-PDFA3-Verification"] == "UNSUPPORTED"
+        reader = PdfReader(BytesIO(pdfa3.content))
+        assert len(reader.attachments) == 1
 
         assert client.delete(f"/api/conversions/{session_id}").status_code == 204
 

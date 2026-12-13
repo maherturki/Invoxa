@@ -1,3 +1,4 @@
+import hashlib
 import shutil
 import tempfile
 import threading
@@ -22,6 +23,9 @@ class ConversionSession:
     validation_status: str
     findings: list[dict] = field(default_factory=list)
     validation: ValidationResult | None = None
+    source_xml: bytes | None = None
+    source_xml_sha256: str | None = None
+    source_xml_filename: str | None = None
 
 
 class SessionStore:
@@ -43,10 +47,13 @@ class SessionStore:
         validation_status: str,
         findings: list[dict],
         validation: ValidationResult | None = None,
+        source_xml: bytes | None = None,
     ) -> ConversionSession:
         session_id = uuid.uuid4().hex
         directory = Path(tempfile.mkdtemp(prefix=f"{session_id}-", dir=self.root))
         now = time.time()
+        if source_xml is None:
+            source_xml = original_data if original_data.lstrip().startswith(b"<") else None
         session = ConversionSession(
             id=session_id,
             directory=directory,
@@ -58,6 +65,11 @@ class SessionStore:
             validation_status=validation_status,
             findings=findings,
             validation=validation,
+            source_xml=source_xml,
+            source_xml_sha256=(
+                hashlib.sha256(source_xml).hexdigest() if source_xml is not None else None
+            ),
+            source_xml_filename=f"{Path(filename).stem[:80] or 'invoice'}.xml",
         )
         with self.lock:
             self.sessions[session_id] = session

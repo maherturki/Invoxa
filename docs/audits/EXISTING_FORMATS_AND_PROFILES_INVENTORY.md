@@ -46,6 +46,6 @@ This inventory is based on runtime code, tests and artifact manifests. It includ
 
 - `PLANNED_COUNTRY_FORMATS` in the profile registry is planning metadata, not implemented support.
 - Generic UBL `CustomizationID = urn:cen.eu:en16931:2017` is detected as EN 16931 before a country-specific profile can be distinguished.
-- Factur-X and ZUGFeRD share CII namespaces and guideline IDs; no PDF/A-3 conformance or embedded-PDF generation is implemented.
+- Factur-X and ZUGFeRD share CII namespaces and guideline IDs; PDF/A-3B container metadata and source XML embedding are implemented, while profile conformance and independent hybrid validation remain unsupported.
 - The CII NLCIUS implementation uses CII syntax but some XSLT/release expectations remain distinct from UBL.
 - FatturaPA and KSeF are correctly dispatched as separate syntaxes rather than generic UBL/CII.

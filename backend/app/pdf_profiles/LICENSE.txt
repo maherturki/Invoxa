@@ -1,0 +1,15 @@
+The bundled sRGB_v4_ICC_preference_displayclass.icc profile is
+Copyright International Color Consortium (ICC).
+
+Terms of use:
+"To anyone who acknowledges that the file ... is provided 'AS IS' WITH NO
+EXPRESS OR IMPLIED WARRANTY, permission to use, copy and distribute this file
+for any purpose is hereby granted without fee, provided that the file is not
+changed including the ICC copyright notice tag, and that the name of ICC shall
+not be used in advertising or publicity pertaining to distribution of the
+software without specific, written prior permission. ICC makes no
+representations about the suitability of this software for any purpose."
+
+Source: https://www.color.org/srgbprofiles.html
+Profile file: sRGB_v4_ICC_preference_displayclass.icc
+SHA-256: F54B145A18E4B12112750E672F1C79CAC9347DC8403DA3955E7F74A352816A21

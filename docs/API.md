@@ -99,7 +99,6 @@ Generic CII parsing is not profile validation.
 Detection responses separately expose `pdf_received`, `hybrid_pdf` (an
 embedded file was found), `embedded_xml_detected` (an XML-named or XML-MIME
 attachment was found), `embedded_xml_extracted`, `identified_profile` and
-`successfully_parsed`. `pdfa3_status` is `UNSUPPORTED` for PDF input because
-the runtime has no PDF/A-3 validator; embedded XML is not evidence of
-PDF/A-3 conformance. Profile validation status is `NOT_RUN` when parsing did
+`successfully_parsed`. `pdfa3_status` is `UNSUPPORTED` for PDF input until an independent validator
+is configured; embedded XML is not evidence of PDF/A-3 conformance. Profile validation status is `NOT_RUN` when parsing did
 not reach validation.

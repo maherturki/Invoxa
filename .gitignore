@@ -19,3 +19,6 @@ out/
 dist/
 coverage/
 tmp/
+.tools/
+frontend/test-results/
+backend/tests/artifacts/**/*.pdf
