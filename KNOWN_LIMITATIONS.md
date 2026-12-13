@@ -32,10 +32,12 @@
   redistributable XSD/fixture/license evidence was not established.
 - Sweden uses Peppol BIS as the current applicable implementation; Svefaktura
   1.0 remains legacy/documented only and is not a separate runtime format.
-- ISDOC 6.0.2 parsing and XSD validation are implemented; Schematron execution,
+- ISDOC 6.0.2 parsing and verified XSD validation are implemented. The pinned
+  Schematron declares `queryBinding="xslt2"` and is not executed by the runtime;
   cryptographic signature verification and ISDOC.PDF extraction are unsupported.
-- Slovenia e-SLOG 2.0 parsing is implemented, but its invoice/envelope XSD,
-  signature verification and national validation remain blocked by artifact license evidence.
+- Slovenia e-SLOG 2.0 parsing, verified invoice XSD, and independent
+  business-rule/code-list subsets execute. The official package publishes no
+  Schematron; cryptographic signature verification is not implemented.
 - Croatia Fiscalization 2.0/eRačun remains blocked because exact 2026
   UBL/CII schemas, validator rules and KPD code-list evidence were not established.
 - Peppol 3.1.0 profile rules are blocked until license/redistribution and an
