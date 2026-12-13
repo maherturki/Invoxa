@@ -57,7 +57,13 @@ OIOUBL_PROFILE_PREFIXES = (
 )
 EHF_PROFILE_MARKERS = ("urn:fdc:difi.no:", ":ehf:")
 CIUS_PT_PROFILE_MARKERS = ("cius-pt", "ciuspt")
-HR_CIUS_PROFILE_MARKERS = ("hrcius", "hr-cius", "e-racun", "eracun")
+HR_CIUS_PROFILE_MARKERS = (
+    "urn:hr:cius",
+    "hrcius",
+    "hr-cius",
+    "e-racun",
+    "eracun",
+)
 NLCIUS_CIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
 NLCIUS_BASE_PREFIX = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:"
 NLCIUS_GACCOUNT_ID = (
