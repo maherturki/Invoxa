@@ -6,7 +6,7 @@
 
 | Format/profile | Country scope | Syntax/underlying standard | Document types | Current INVOXA stage | Official source |
 |---|---|---|---|---|---|
-| EN 16931 | EU/EEA | Semantic model with UBL 2.1 and CII D16B bindings | Invoice/CreditNote depending syntax | UBL/CII XSD and Schematron 1.3.17 implemented | [EC artifact registry](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467108974/Registry+of+supporting+artefacts+to+implement+EN16931) |
+| EN 16931 | EU/EEA | Semantic model with UBL 2.1 and CII D16B bindings | Invoice/CreditNote depending syntax | EN 1.3.17 XSLT executes for UBL/CII; CII D16B XSD executes; UBL 2.1 XSD is license-gated | [EC artifact registry](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467108974/Registry+of+supporting+artefacts+to+implement+EN16931) |
 | OASIS UBL 2.1 | EU/EEA and national profiles | UBL syntax | Invoice/CreditNote | Parsing implemented; bundled XSD execution is license-gated | [OASIS UBL](https://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.html) |
 | UN/CEFACT CII D16B | EU/EEA | CII D16B syntax | Invoice; credit-note support not comprehensively confirmed | Parsing and D16B XSD/EN 1.3.17 implemented | [UNECE](https://unece.org/trade/uncefact) |
 | Peppol BIS Billing 3.0 | Cross-border; many European public/private sectors | UBL 2.1 CIUS | Invoice and CreditNote | Exact identification implemented; validation unsupported | [OpenPeppol](https://docs.peppol.eu/poacc/billing/3.0/) |
