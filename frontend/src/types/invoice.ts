@@ -3,7 +3,11 @@ export type CapabilityStatus =
   | "PARSING_SUPPORTED"
   | "PARSING_AND_PDF_TESTED"
   | "PARTIALLY_SUPPORTED"
-  | "NOT_SUPPORTED";
+  | "NOT_SUPPORTED"
+  | "supported"
+  | "partially_supported"
+  | "detected_unsupported"
+  | "unknown";
 
 export type ValidationLevel =
   | "NOT_VALIDATED"

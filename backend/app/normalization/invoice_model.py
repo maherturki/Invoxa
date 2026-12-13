@@ -23,6 +23,10 @@ CapabilityStatus = Literal[
     "PARSING_AND_PDF_TESTED",
     "PARTIALLY_SUPPORTED",
     "NOT_SUPPORTED",
+    "supported",
+    "partially_supported",
+    "detected_unsupported",
+    "unknown",
 ]
 ValidationLevel = Literal[
     "NOT_VALIDATED",

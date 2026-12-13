@@ -16,6 +16,7 @@ from app.formats.ebinterface import parse_ebinterface
 from app.formats.eslog import parse_eslog
 from app.formats.facturae import parse_facturae
 from app.formats.fatturapa import parse_fatturapa
+from app.formats.finvoice import parse_finvoice
 from app.formats.isdoc import parse_isdoc
 from app.formats.ksef import parse_ksef
 from app.formats.ubl import parse_ubl
@@ -36,6 +37,7 @@ PARSER_ADAPTERS: dict[str, InvoiceParser] = {
     "eslog": parse_eslog,
     "isdoc": parse_isdoc,
     "ebinterface": parse_ebinterface,
+    "finvoice": parse_finvoice,
 }
 store = SessionStore(
     root=settings.temp_root or None,

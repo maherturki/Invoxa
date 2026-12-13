@@ -14,6 +14,7 @@ from app.formats.cii import parse_cii
 from app.formats.eslog import parse_eslog
 from app.formats.facturae import parse_facturae
 from app.formats.fatturapa import parse_fatturapa
+from app.formats.finvoice import parse_finvoice
 from app.formats.isdoc import parse_isdoc
 from app.formats.ksef import parse_ksef
 from app.formats.ubl import parse_ubl
@@ -31,6 +32,7 @@ from app.rendering.pdf_generator import (
     LABELS,
     ChromiumPdfRenderer,
     PdfRenderError,
+    generate_pdf,
     render_invoice_html,
 )
 
@@ -55,6 +57,54 @@ def test_facturae_parsed_model_renders_html() -> None:
     assert invoice.invoice_number == "F 42"
     assert "F 42" in html
     assert "Facture" in html
+
+
+def test_finvoice_invoice_renders_real_pdf_html() -> None:
+    source = """<Finvoice xmlns="urn:finvoice">
+      <InvoiceDetails><InvoiceNumber>FI-PDF-001</InvoiceNumber><InvoiceDate>2026-12-10</InvoiceDate><InvoiceDueDate>2027-01-10</InvoiceDueDate><InvoiceCurrencyCode>EUR</InvoiceCurrencyCode></InvoiceDetails>
+      <SellerPartyDetails><SellerOrganisationName>Seller Finland</SellerOrganisationName></SellerPartyDetails>
+      <BuyerPartyDetails><BuyerOrganisationName>Buyer Finland</BuyerOrganisationName></BuyerPartyDetails>
+      <InvoiceRow><RowIdentifier>1</RowIdentifier><ArticleName>Suomalainen palvelu — café</ArticleName><InvoicedQuantity>2</InvoicedQuantity><UnitCode>kpl</UnitCode><UnitPriceAmount>12.3400</UnitPriceAmount><RowVatExcludedAmount>24.6800</RowVatExcludedAmount><RowVatRatePercent>24</RowVatRatePercent></InvoiceRow>
+      <InvoiceTotals><InvoiceTotalVatExcludedAmount>24.6800</InvoiceTotalVatExcludedAmount><InvoiceTotalVatAmount>5.9232</InvoiceTotalVatAmount><InvoiceTotalVatIncludedAmount>30.6032</InvoiceTotalVatIncludedAmount></InvoiceTotals>
+    </Finvoice>""".encode("utf-8")
+    detection, xml = detect_invoice(source)
+    invoice = parse_finvoice(parse_xml_secure(xml))
+    html = render_invoice_html(invoice, "en")
+    assert detection.format == "Finvoice"
+    assert "FI-PDF-001" in html
+    assert "Suomalainen palvelu" in html
+    assert "30.6032 EUR" in html
+
+
+def test_finvoice_invoice_production_pdf_is_nonempty() -> None:
+    invoice = InvoiceModel(
+        invoice_number="FI-PDF-002",
+        document_type="invoice",
+        currency="EUR",
+        seller=Party(name="Seller Finland"),
+        buyer=Party(name="Buyer Finland"),
+        lines=[
+            InvoiceLine(
+                position="1",
+                description="Café and unicode",
+                quantity="2",
+                unit="kpl",
+                unit_price=Decimal("12.3400"),
+                net_amount=Decimal("24.6800"),
+            )
+        ],
+        totals=MonetaryTotals(
+            net_amount=Decimal("24.6800"),
+            tax_amount=Decimal("5.9232"),
+            gross_amount=Decimal("30.6032"),
+            amount_due=Decimal("30.6032"),
+        ),
+    )
+    pdf_bytes = asyncio.run(generate_pdf(invoice, "en"))
+    assert pdf_bytes.startswith(b"%PDF-")
+    assert len(pdf_bytes) > 1000
+    reader = PdfReader(BytesIO(pdf_bytes))
+    assert len(reader.pages) >= 1
 
 
 def test_official_eslog_invoice_renders_html() -> None:

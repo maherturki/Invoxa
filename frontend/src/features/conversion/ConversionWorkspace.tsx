@@ -182,6 +182,10 @@ export function ConversionWorkspace() {
         PARSING_AND_PDF_TESTED: validation("parseSupported"),
         PARTIALLY_SUPPORTED: validation("partiallySupported"),
         NOT_SUPPORTED: validation("unsupportedCapability"),
+        supported: validation("parseSupported"),
+        partially_supported: validation("partiallySupported"),
+        detected_unsupported: validation("unsupportedCapability"),
+        unknown: validation("detectedOnly"),
       }[result.detection.capabilityStatus]
     : "";
   const validationLabel = result

@@ -13,6 +13,7 @@ from app.formats.ebinterface import parse_ebinterface
 from app.formats.eslog import parse_eslog
 from app.formats.facturae import parse_facturae
 from app.formats.fatturapa import parse_fatturapa
+from app.formats.finvoice import parse_finvoice
 from app.formats.isdoc import parse_isdoc
 from app.formats.ksef import parse_ksef
 from app.formats.ubl import parse_ubl
@@ -109,6 +110,73 @@ EBINTERFACE_INVOICE = """<Invoice xmlns="http://www.ebinterface.at/schema/6p1/" 
  <TotalGrossAmount>29.6160</TotalGrossAmount><PrepaidAmount>0.00</PrepaidAmount><PayableAmount>29.6160</PayableAmount>
  <AdditionalInformation><Information>Original extra content</Information></AdditionalInformation>
 </Invoice>""".encode("utf-8")
+
+
+@pytest.mark.detection
+@pytest.mark.parametrize(
+    ("customization_id", "country", "format_name", "specification"),
+    [
+        ("urn:www.nesubl.eu:profiles:profile5:ver2.0", "Denmark", "OIOUBL", "OIOUBL"),
+        ("urn:fdc:difi.no:2017:ehf:billing:3.0", "Norway", "EHF", "EHF / Peppol BIS"),
+        ("urn:cen.eu:en16931:2017#compliant#urn:cius-pt", "Portugal", "CIUS-PT", "CIUS-PT"),
+        ("urn:cen.eu:en16931:2017#compliant#urn:hr:cius", "Croatia", "HR CIUS / eRačun", "Croatian CIUS"),
+        ("urn:sfti:documents:BasicInvoice:1:0", "Sweden", "Svefaktura", "Svefaktura"),
+    ],
+)
+def test_exact_ubl_national_profiles_are_detected_with_partial_support(
+    customization_id: str,
+    country: str,
+    format_name: str,
+    specification: str,
+) -> None:
+    source = (
+        '<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" '
+        'xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">'
+        f"<cbc:CustomizationID>{customization_id}</cbc:CustomizationID>"
+        "<cbc:ID>NAT-001</cbc:ID>"
+        "</Invoice>"
+    ).encode("utf-8")
+    detection, _ = detect_invoice(source)
+    assert detection.country == country
+    assert detection.format == format_name
+    assert detection.specification == specification
+    assert detection.parser_adapter == "ubl"
+    assert detection.capability_status == "partially_supported"
+
+
+@pytest.mark.detection
+def test_teappsxml_root_is_detected_separately() -> None:
+    source = b"<TEAPPSXML><InvoiceDetails><InvoiceNumber>T-1</InvoiceNumber></InvoiceDetails></TEAPPSXML>"
+    detection, _ = detect_invoice(source)
+    assert detection.format == "TEAPPSXML"
+    assert detection.country == "Finland"
+    assert detection.parser_adapter == "finvoice"
+    assert detection.capability_status == "partially_supported"
+
+
+@pytest.mark.normalized_model
+def test_finvoice_parser_normalizes_and_preserves_source() -> None:
+    source = """<Finvoice xmlns="urn:finvoice">
+      <MessageDetails><MessageIdentifier>INV-FIN-1</MessageIdentifier></MessageDetails>
+      <SellerPartyDetails><SellerOrganisationName>Seller Finland</SellerOrganisationName>
+        <SellerPostalAddressDetails><SellerStreetName>Helsinki Street</SellerStreetName><SellerTownName>Helsinki</SellerTownName><CountryCode>FI</CountryCode></SellerPostalAddressDetails>
+      </SellerPartyDetails>
+      <BuyerPartyDetails><BuyerOrganisationName>Buyer Finland</BuyerOrganisationName></BuyerPartyDetails>
+      <InvoiceDetails><InvoiceNumber>INV-FIN-1</InvoiceNumber><InvoiceDate>2026-12-10</InvoiceDate><InvoiceDueDate>2027-01-10</InvoiceDueDate><InvoiceCurrencyCode>EUR</InvoiceCurrencyCode></InvoiceDetails>
+      <InvoiceRow><RowIdentifier>1</RowIdentifier><ArticleName>Café service</ArticleName><InvoicedQuantity>2</InvoicedQuantity><UnitCode>kpl</UnitCode><UnitPriceAmount>12.3400</UnitPriceAmount><RowVatExcludedAmount>24.6800</RowVatExcludedAmount><RowVatRatePercent>24</RowVatRatePercent></InvoiceRow>
+      <InvoiceTotals><InvoiceTotalVatExcludedAmount>24.6800</InvoiceTotalVatExcludedAmount><InvoiceTotalVatAmount>5.9232</InvoiceTotalVatAmount><InvoiceTotalVatIncludedAmount>30.6032</InvoiceTotalVatIncludedAmount></InvoiceTotals>
+      <PaymentDetails><PaymentAccountIdentifier>FI123</PaymentAccountIdentifier><PaymentReferenceIdentifier>PAY-FIN</PaymentReferenceIdentifier></PaymentDetails>
+    </Finvoice>""".encode("utf-8")
+    detection, xml = detect_invoice(source)
+    invoice = parse_finvoice(parse_xml_secure(xml))
+    assert detection.format == "Finvoice"
+    assert detection.capability_status == "partially_supported"
+    assert invoice.invoice_number == "INV-FIN-1"
+    assert invoice.seller.name == "Seller Finland"
+    assert invoice.lines[0].description == "Café service"
+    assert invoice.lines[0].unit_price == Decimal("12.3400")
+    assert invoice.totals.gross_amount == Decimal("30.6032")
+    assert invoice.payment.iban == "FI123"
 
 
 @pytest.mark.detection

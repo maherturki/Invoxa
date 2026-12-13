@@ -47,6 +47,17 @@ FACTURAE_NAMESPACE_PREFIX = "http://www.facturae.es/Facturae/"
 ISDOC_NAMESPACE = "http://isdoc.cz/namespace/2013"
 ESLOG_NAMESPACE = "urn:eslog:2.00"
 KSEF_FA3_NAMESPACE = "http://crd.gov.pl/wzor/2025/06/25/13775/"
+FINVOICE_ROOT_NAMES = {"Finvoice", "TEAPPSXML"}
+SVEFAKTURA_PROFILE_PREFIXES = (
+    "urn:sfti:",
+)
+OIOUBL_PROFILE_PREFIXES = (
+    "urn:www.nesubl.eu:",
+    "urn:oioubl:",
+)
+EHF_PROFILE_MARKERS = ("urn:fdc:difi.no:", ":ehf:")
+CIUS_PT_PROFILE_MARKERS = ("cius-pt", "ciuspt")
+HR_CIUS_PROFILE_MARKERS = ("hrcius", "hr-cius", "e-racun", "eracun")
 NLCIUS_CIUS_ID = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0"
 NLCIUS_BASE_PREFIX = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:"
 NLCIUS_GACCOUNT_ID = (
@@ -673,6 +684,46 @@ def _detect_ubl(
         identifiers["customization_id"] = customization_id
     if profile_id:
         identifiers["profile_id"] = profile_id
+
+    national_profile: tuple[str, str, str, str | None, str | None] | None = None
+    combined_profile = ((customization_id or "") + " " + (profile_id or "")).casefold()
+    if any(marker in combined_profile for marker in OIOUBL_PROFILE_PREFIXES):
+        national_profile = ("Denmark", "OIOUBL", "OIOUBL", "2.1", "ubl")
+    elif any(marker in combined_profile for marker in EHF_PROFILE_MARKERS):
+        national_profile = ("Norway", "EHF", "EHF / Peppol BIS", "3.0", "ubl")
+    elif any(marker in combined_profile for marker in CIUS_PT_PROFILE_MARKERS):
+        national_profile = ("Portugal", "CIUS-PT", "CIUS-PT", None, "ubl")
+    elif any(marker in combined_profile for marker in HR_CIUS_PROFILE_MARKERS):
+        national_profile = ("Croatia", "HR CIUS / eRačun", "Croatian CIUS", None, "ubl")
+    elif any(marker in combined_profile for marker in SVEFAKTURA_PROFILE_PREFIXES):
+        national_profile = ("Sweden", "Svefaktura", "Svefaktura", "1.0", "ubl")
+
+    if national_profile is not None:
+        country, format_name, specification, version, parser_adapter = national_profile
+        entry = next(
+            (item for item in REGISTRY if item.format_name == format_name),
+            None,
+        )
+        return _detection(
+            country=country,
+            syntax="UBL",
+            format_name=format_name,
+            specification=specification,
+            profile=customization_id or profile_id,
+            version=version,
+            reasons=reasons + [f"Exact {format_name} profile evidence recognized"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=hybrid_pdf,
+            parser_adapter=parser_adapter,
+            capability_status=(
+                entry.capability_status if entry is not None else "PARTIALLY_SUPPORTED"
+            ),
+            identified_specification=True,
+            identified_profile=True,
+            document_type=root_name,
+            identifiers=identifiers,
+        )
     if (
         customization_id
         and customization_id.startswith(PEPPOL_CUSTOMIZATION_PREFIX)
@@ -1509,6 +1560,63 @@ def detect_invoice(data: bytes) -> tuple[DetectionResult, bytes]:
                 **({"document_type_code": type_code} if type_code else {}),
             },
             resolution_status=None if known_profile else "UNSUPPORTED_VERSION",
+        )
+    elif (
+        root_name in UBL_ROOTS
+        and (
+            "sfti" in namespace.casefold()
+            or "svefaktura" in namespace.casefold()
+            or "urn:sfti:" in namespace.casefold()
+        )
+    ):
+        entry = _registry_entry("Svefaktura")
+        detection = _detection(
+            country="Sweden",
+            syntax="Svefaktura XML",
+            format_name="Svefaktura",
+            specification="Svefaktura",
+            profile="urn:sfti:documents:BasicInvoice",
+            version="1.0",
+            reasons=reasons + ["Svefaktura/SFTI namespace recognized"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=False,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            identified_specification=True,
+            identified_profile=True,
+            document_type=root_name,
+            identifiers={
+                "root_element": root_name,
+                "root_namespace": namespace,
+            },
+        )
+    elif root_name in FINVOICE_ROOT_NAMES:
+        finvoice_profile = "TEAPPSXML" if root_name == "TEAPPSXML" else "Finvoice"
+        entry = _registry_entry(finvoice_profile)
+        version_node = _direct_child(root, "MessageDetails")
+        version = _text(version_node, "MessageIdentifier") or entry.version
+        detection = _detection(
+            country="Finland",
+            syntax="Finvoice XML" if finvoice_profile == "Finvoice" else "TEAPPSXML",
+            format_name=finvoice_profile,
+            specification=finvoice_profile,
+            profile=root_name,
+            version=version,
+            reasons=reasons + [f"Exact {finvoice_profile} root element recognized"],
+            confidence="high",
+            recognized_syntax=True,
+            hybrid_pdf=False,
+            parser_adapter=entry.parser_adapter,
+            capability_status=entry.capability_status,
+            identified_specification=True,
+            identified_profile=True,
+            document_type="Invoice",
+            identifiers={
+                "root_element": root_name,
+                "root_namespace": namespace,
+                "format_profile": finvoice_profile,
+            },
         )
     elif root_name == "Invoice" and namespace.startswith(EBINTERFACE_NAMESPACE_PREFIX):
         entry = _registry_entry("ebInterface")
