@@ -70,6 +70,80 @@ const unsupportedResponse = {
   validation: null,
 };
 
+const validationStageFields = [
+  "syntax_status",
+  "xsd_status",
+  "en16931_status",
+  "cross_field_status",
+  "monetary_consistency_status",
+  "hybrid_consistency_status",
+  "peppol_status",
+  "peppol_validation_status",
+  "peppol_code_list_status",
+  "country_specific_status",
+  "si_ubl_status",
+  "nlcius_status",
+  "g_account_status",
+  "xrechnung_status",
+  "xrechnung_xsd_status",
+  "xrechnung_en16931_status",
+  "xrechnung_cius_status",
+  "xrechnung_extension_status",
+  "xrechnung_cvd_status",
+  "facturx_status",
+  "facturx_validation_status",
+  "zugferd_status",
+  "pdfa3_status",
+  "fatturapa_status",
+  "fatturapa_business_rule_status",
+  "fatturapa_code_list_status",
+  "ebinterface_status",
+  "facturae_status",
+  "facturae_validation_status",
+  "facturae_xsd_status",
+  "facturae_business_rule_status",
+  "facturae_code_list_status",
+  "facturae_signature_status",
+  "isdoc_status",
+  "isdoc_signature_status",
+  "eslog_status",
+  "eslog_xsd_status",
+  "eslog_business_rule_status",
+  "eslog_code_list_status",
+  "eslog_signature_status",
+  "rocius_status",
+  "ksef_status",
+  "ksef_schema_status",
+  "ksef_business_rule_status",
+  "ksef_code_list_status",
+  "manifest_status",
+  "code_list_status",
+  "profile_status",
+];
+
+function rawValidationResult(
+  hybridConsistencyStatus: string,
+  overallStatus = "PARTIALLY_VALIDATED",
+) {
+  return {
+    overall_status: overallStatus,
+    ...Object.fromEntries(
+      validationStageFields.map((field) => [field, "NOT_RUN"]),
+    ),
+    hybrid_consistency_status: hybridConsistencyStatus,
+    validation_engine: "SaxonCHE 13.1.1",
+    executed_artifacts: {},
+    artifact_states: {},
+    artifact_block_reasons: {},
+    artifact_checksums: {},
+    artifact_versions: {},
+    validation_timestamp: "2026-03-01T00:00:00Z",
+    errors: [],
+    warnings: [],
+    informational: [],
+  };
+}
+
 describe("requestConversion", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -96,6 +170,63 @@ describe("requestConversion", () => {
     expect(result.detection.pdfa3Status).toBe("UNSUPPORTED");
     expect(result.detection.successfullyParsed).toBe(false);
     expect(result.detection.processing).toBe("failed");
+  });
+
+  it("preserves partial outcome and hybrid stage status from the API", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ...unsupportedResponse,
+          detection: {
+            ...unsupportedResponse.detection,
+            recognized_syntax: true,
+            successfully_parsed: true,
+            parser_adapter: "cii",
+          },
+          validation_status: "partially_validated",
+          validation: rawValidationResult("UNSUPPORTED"),
+        }),
+      }),
+    );
+
+    const result = await requestConversion(
+      new File(["invoice"], "invoice.xml", { type: "application/xml" }),
+    );
+
+    expect(result.validationStatus).toBe("partially_validated");
+    expect(result.validation?.overallStatus).toBe("PARTIALLY_VALIDATED");
+    expect(result.validation?.hybridConsistencyStatus).toBe("UNSUPPORTED");
+    expect(result.detection.processing).toBe("warning");
+  });
+
+  it("accepts a parsed response when profile validation is unsupported", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ...unsupportedResponse,
+          detection: {
+            ...unsupportedResponse.detection,
+            recognized_syntax: true,
+            successfully_parsed: true,
+            parser_adapter: "cii",
+          },
+          validation_status: "validation_unsupported",
+          validation: rawValidationResult("UNSUPPORTED", "UNSUPPORTED"),
+        }),
+      }),
+    );
+
+    const result = await requestConversion(
+      new File(["invoice"], "invoice.xml", { type: "application/xml" }),
+    );
+
+    expect(result.validationStatus).toBe("validation_unsupported");
+    expect(result.validation?.overallStatus).toBe("UNSUPPORTED");
+    expect(result.detection.processing).toBe("warning");
   });
 
   it("normalizes ambiguous profile candidates without choosing one", async () => {

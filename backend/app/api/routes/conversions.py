@@ -1,4 +1,3 @@
-import json
 import re
 from datetime import datetime, timezone
 from pathlib import PurePath
@@ -24,6 +23,7 @@ from app.normalization.invoice_model import InvoiceModel, ValidationFinding
 from app.pdfa3 import PdfA3GenerationError, generate_pdfa3, verify_pdfa3
 from app.rendering.pdf_generator import PdfRenderError, generate_pdf
 from app.storage.sessions import SessionStore
+from app.validation.models import ValidationResult
 from app.validation.service import validate_invoice
 
 router = APIRouter(prefix="/api/conversions", tags=["conversions"])
@@ -136,8 +136,12 @@ async def create_conversion(file: UploadFile = File(...)):  # noqa: B008
             outcome_status = "validation_failed"
         elif validation.overall_status in {"UNSUPPORTED", "EXECUTION_ERROR"}:
             outcome_status = "validation_unsupported"
-        else:
+        elif validation.overall_status == "PARTIALLY_VALIDATED":
+            outcome_status = "partially_validated"
+        elif validation.warnings:
             outcome_status = "valid_with_warnings"
+        else:
+            outcome_status = "valid"
         findings = [
             ValidationFinding(
                 stage="unsupported",
@@ -220,57 +224,17 @@ async def get_conversion_validation(session_id: str):
             status_code=404, detail="Conversion session not found or expired."
         )
     if session.validation is None:
+        validation = ValidationResult(
+            overall_status="UNSUPPORTED",
+            syntax_status="NOT_RUN",
+            xsd_status="NOT_RUN",
+            en16931_status="NOT_RUN",
+            code_list_status="NOT_RUN",
+            profile_status="UNSUPPORTED",
+            validation_timestamp=datetime.now(timezone.utc),
+        )
         return Response(
-            content=json.dumps(
-                {
-                    "overall_status": "UNSUPPORTED",
-                    "syntax_status": "NOT_RUN",
-                    "xsd_status": "NOT_RUN",
-                    "en16931_status": "NOT_RUN",
-                    "peppol_status": "NOT_RUN",
-                    "peppol_profile": None,
-                    "peppol_validation_status": "NOT_RUN",
-                    "peppol_release": None,
-                    "peppol_artifact_version": None,
-                    "peppol_code_list_status": "NOT_RUN",
-                    "peppol_document_type": None,
-                    "peppol_block_reason": None,
-                    "country_specific_status": "NOT_RUN",
-                    "country_specific_country": None,
-                    "country_specific_scope": None,
-                    "xrechnung_status": "NOT_RUN",
-                    "xrechnung_xsd_status": "NOT_RUN",
-                    "xrechnung_en16931_status": "NOT_RUN",
-                    "xrechnung_cius_status": "NOT_RUN",
-                    "xrechnung_extension_status": "NOT_RUN",
-                    "xrechnung_cvd_status": "NOT_RUN",
-                    "xrechnung_block_reason": None,
-                    "facturx_status": "NOT_RUN",
-                    "facturx_profile": None,
-                    "facturx_validation_status": "NOT_RUN",
-                    "zugferd_status": "NOT_RUN",
-                    "pdfa3_status": "NOT_RUN",
-                    "fatturapa_status": "NOT_RUN",
-                    "fatturapa_profile": None,
-                    "ebinterface_status": "NOT_RUN",
-                    "ebinterface_version": None,
-                    "validation_engine": "SaxonCHE 13.1.1",
-                    "manifest_status": "NOT_RUN",
-                    "executed_artifacts": {},
-                    "artifact_states": {},
-                    "artifact_block_reasons": {},
-                    "artifact_checksums": {},
-                    "code_list_status": "NOT_RUN",
-                    "profile_status": "UNSUPPORTED",
-                    "detected_syntax": None,
-                    "detected_profile": None,
-                    "artifact_versions": {},
-                    "validation_timestamp": datetime.now(timezone.utc).isoformat(),
-                    "errors": [],
-                    "warnings": [],
-                    "informational": [],
-                }
-            ),
+            content=validation.model_dump_json(),
             media_type="application/json",
             headers=no_store_headers(),
         )

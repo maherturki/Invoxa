@@ -243,6 +243,7 @@ class InvoiceModel(BaseModel):
 ValidationStatus = Literal[
     "valid",
     "valid_with_warnings",
+    "partially_validated",
     "validation_unsupported",
     "validation_failed",
     "unsupported_format",

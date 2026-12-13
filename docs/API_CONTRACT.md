@@ -51,6 +51,12 @@ validation. Findings explicitly report when official validation was not run.
 The legacy `validation_status` field remains for compatibility and is not a
 compliance verdict.
 
+`validation_status` distinguishes `valid`, `valid_with_warnings`,
+`partially_validated`, `validation_unsupported`, `validation_failed`,
+`unsupported_format`, and `parsing_failed`. `valid` is reserved for a passed
+result with applicable mandatory checks completed; partial or unavailable
+checks must not be represented as fully validated.
+
 `validation_capability` reports whether a runtime validation stage is
 implemented. It is independent of parsing and starts as `NOT_IMPLEMENTED`.
 
@@ -60,6 +66,9 @@ For successful UBL/CII parsing, conversion responses include:
 - `validation.syntax_status`
 - `validation.xsd_status`
 - `validation.en16931_status`
+- `validation.cross_field_status`
+- `validation.monetary_consistency_status`
+- `validation.hybrid_consistency_status`
 - `validation.peppol_status`
 - `validation.peppol_profile`
 - `validation.peppol_validation_status`
@@ -75,6 +84,8 @@ For successful UBL/CII parsing, conversion responses include:
 - `validation.xrechnung_cvd_status`
 - `validation.fatturapa_status`
 - `validation.fatturapa_profile`
+- `validation.fatturapa_business_rule_status`
+- `validation.fatturapa_code_list_status`
 - `validation.ebinterface_status`
 - `validation.ebinterface_version`
 - `validation.facturx_status`
@@ -82,6 +93,10 @@ For successful UBL/CII parsing, conversion responses include:
 - `validation.facturx_validation_status`
 - `validation.zugferd_status`
 - `validation.pdfa3_status`
+- `validation.facturae_xsd_status`
+- `validation.facturae_business_rule_status`
+- `validation.facturae_code_list_status`
+- `validation.facturae_signature_status`
 - `validation.code_list_status`
 - `validation.profile_status`
 - `validation.detected_syntax`

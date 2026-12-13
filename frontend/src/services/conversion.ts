@@ -10,6 +10,7 @@ import type {
   ProfileCandidate,
   DocumentType,
   DocumentReference,
+  ValidationStageStatus,
 } from "@/types/invoice";
 
 const API_BASE_URL =
@@ -235,6 +236,7 @@ interface RawValidationResult {
   en16931_status: ValidationResult["en16931Status"];
   cross_field_status: ValidationResult["crossFieldStatus"];
   monetary_consistency_status: ValidationResult["monetaryConsistencyStatus"];
+  hybrid_consistency_status: ValidationResult["hybridConsistencyStatus"];
   peppol_status: ValidationResult["peppolStatus"];
   peppol_profile?: string | null;
   peppol_validation_status: ValidationResult["peppolValidationStatus"];
@@ -267,12 +269,19 @@ interface RawValidationResult {
   pdfa3_status: ValidationResult["pdfa3Status"];
   fatturapa_status: ValidationResult["fatturapaStatus"];
   fatturapa_profile?: string | null;
+  fatturapa_business_rule_status: ValidationResult["fatturapaBusinessRuleStatus"];
+  fatturapa_code_list_status: ValidationResult["fatturapaCodeListStatus"];
+  fatturapa_block_reason?: string | null;
   ebinterface_status: ValidationResult["ebinterfaceStatus"];
   ebinterface_version?: string | null;
   facturae_status: ValidationResult["facturaeStatus"];
   facturae_version?: string | null;
   facturae_validation_status: ValidationResult["facturaeValidationStatus"];
+  facturae_xsd_status: ValidationResult["facturaeXsdStatus"];
+  facturae_business_rule_status: ValidationResult["facturaeBusinessRuleStatus"];
+  facturae_code_list_status: ValidationResult["facturaeCodeListStatus"];
   facturae_signature_status: ValidationResult["facturaeSignatureStatus"];
+  facturae_signature_present?: boolean | null;
   facturae_block_reason?: string | null;
   isdoc_status: ValidationResult["isdocStatus"];
   isdoc_version?: string | null;
@@ -329,11 +338,92 @@ function isValidationStatus(value: unknown): value is ValidationStatus {
     [
       "valid",
       "valid_with_warnings",
+      "partially_validated",
+      "validation_unsupported",
       "validation_failed",
       "unsupported_format",
       "parsing_failed",
     ].some((status) => status === value)
   );
+}
+
+const validationStageFields = [
+  "syntax_status",
+  "xsd_status",
+  "en16931_status",
+  "cross_field_status",
+  "monetary_consistency_status",
+  "hybrid_consistency_status",
+  "peppol_status",
+  "peppol_validation_status",
+  "peppol_code_list_status",
+  "country_specific_status",
+  "si_ubl_status",
+  "nlcius_status",
+  "g_account_status",
+  "xrechnung_status",
+  "xrechnung_xsd_status",
+  "xrechnung_en16931_status",
+  "xrechnung_cius_status",
+  "xrechnung_extension_status",
+  "xrechnung_cvd_status",
+  "facturx_status",
+  "facturx_validation_status",
+  "zugferd_status",
+  "pdfa3_status",
+  "fatturapa_status",
+  "fatturapa_business_rule_status",
+  "fatturapa_code_list_status",
+  "ebinterface_status",
+  "facturae_status",
+  "facturae_validation_status",
+  "facturae_xsd_status",
+  "facturae_business_rule_status",
+  "facturae_code_list_status",
+  "facturae_signature_status",
+  "isdoc_status",
+  "isdoc_signature_status",
+  "eslog_status",
+  "eslog_xsd_status",
+  "eslog_business_rule_status",
+  "eslog_code_list_status",
+  "eslog_signature_status",
+  "rocius_status",
+  "ksef_status",
+  "ksef_schema_status",
+  "ksef_business_rule_status",
+  "ksef_code_list_status",
+  "manifest_status",
+  "code_list_status",
+  "profile_status",
+] as const;
+
+const validationStageStatuses = new Set([
+  "NOT_RUN",
+  "PASSED",
+  "FAILED",
+  "NOT_APPLICABLE",
+  "UNSUPPORTED",
+  "EXECUTION_ERROR",
+]);
+const validationOverallStatuses = new Set([
+  "PASSED",
+  "FAILED",
+  "PARTIALLY_VALIDATED",
+  "UNSUPPORTED",
+  "EXECUTION_ERROR",
+]);
+
+function isValidationStageStatus(
+  value: unknown,
+): value is ValidationStageStatus {
+  return typeof value === "string" && validationStageStatuses.has(value);
+}
+
+function isValidationOverallStatus(
+  value: unknown,
+): value is ValidationResult["overallStatus"] {
+  return typeof value === "string" && validationOverallStatuses.has(value);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -342,6 +432,29 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isRecordArray(value: unknown): value is Record<string, unknown>[] {
   return Array.isArray(value) && value.every(isRecord);
+}
+
+function isStringRecord(value: unknown): value is Record<string, string> {
+  return (
+    isRecord(value) && Object.values(value).every((item) => typeof item === "string")
+  );
+}
+
+function isRawValidationFinding(value: unknown): value is RawValidationFinding {
+  return (
+    isRecord(value) &&
+    (value.rule_id === undefined ||
+      value.rule_id === null ||
+      typeof value.rule_id === "string") &&
+    typeof value.severity === "string" &&
+    ["error", "warning", "info"].includes(value.severity) &&
+    typeof value.message === "string" &&
+    (value.location === undefined ||
+      value.location === null ||
+      typeof value.location === "string") &&
+    typeof value.source_artifact === "string" &&
+    typeof value.source_artifact_version === "string"
+  );
 }
 
 function isRawDetectionResult(value: unknown): value is RawDetectionResult {
@@ -553,9 +666,26 @@ function isRawInvoice(value: unknown): value is RawInvoice {
 function isRawValidationResult(value: unknown): value is RawValidationResult {
   return (
     isRecord(value) &&
-    isRecordArray(value.errors) &&
-    isRecordArray(value.warnings) &&
-    isRecordArray(value.informational)
+    isValidationOverallStatus(value.overall_status) &&
+    validationStageFields.every((field) =>
+      isValidationStageStatus(value[field]),
+    ) &&
+    typeof value.validation_engine === "string" &&
+    isStringRecord(value.executed_artifacts) &&
+    (value.artifact_states === undefined ||
+      isStringRecord(value.artifact_states)) &&
+    (value.artifact_block_reasons === undefined ||
+      isStringRecord(value.artifact_block_reasons)) &&
+    (value.artifact_checksums === undefined ||
+      isStringRecord(value.artifact_checksums)) &&
+    isStringRecord(value.artifact_versions) &&
+    typeof value.validation_timestamp === "string" &&
+    Array.isArray(value.errors) &&
+    value.errors.every(isRawValidationFinding) &&
+    Array.isArray(value.warnings) &&
+    value.warnings.every(isRawValidationFinding) &&
+    Array.isArray(value.informational) &&
+    value.informational.every(isRawValidationFinding)
   );
 }
 
@@ -729,6 +859,7 @@ function normalizeValidation(
     en16931Status: raw.en16931_status,
     crossFieldStatus: raw.cross_field_status,
     monetaryConsistencyStatus: raw.monetary_consistency_status,
+    hybridConsistencyStatus: raw.hybrid_consistency_status,
     peppolStatus: raw.peppol_status,
     peppolProfile: raw.peppol_profile || undefined,
     peppolValidationStatus: raw.peppol_validation_status,
@@ -761,12 +892,19 @@ function normalizeValidation(
     pdfa3Status: raw.pdfa3_status,
     fatturapaStatus: raw.fatturapa_status,
     fatturapaProfile: raw.fatturapa_profile || undefined,
+    fatturapaBusinessRuleStatus: raw.fatturapa_business_rule_status,
+    fatturapaCodeListStatus: raw.fatturapa_code_list_status,
+    fatturapaBlockReason: raw.fatturapa_block_reason || undefined,
     ebinterfaceStatus: raw.ebinterface_status,
     ebinterfaceVersion: raw.ebinterface_version || undefined,
     facturaeStatus: raw.facturae_status,
     facturaeVersion: raw.facturae_version || undefined,
     facturaeValidationStatus: raw.facturae_validation_status,
+    facturaeXsdStatus: raw.facturae_xsd_status,
+    facturaeBusinessRuleStatus: raw.facturae_business_rule_status,
+    facturaeCodeListStatus: raw.facturae_code_list_status,
     facturaeSignatureStatus: raw.facturae_signature_status,
+    facturaeSignaturePresent: raw.facturae_signature_present ?? undefined,
     facturaeBlockReason: raw.facturae_block_reason || undefined,
     isdocStatus: raw.isdoc_status,
     isdocVersion: raw.isdoc_version || undefined,
@@ -897,11 +1035,12 @@ export async function requestConversion(
     profileResolution: normalizeProfileResolution(
       raw.detection.profile_resolution,
     ),
-    processing: !raw.detection.successfully_parsed
+    processing: !raw.detection.successfully_parsed ||
+      raw.validation_status === "validation_failed"
       ? "failed"
-      : raw.validation_status === "valid_with_warnings"
-        ? "warning"
-        : "success",
+      : raw.validation_status === "valid"
+        ? "success"
+        : "warning",
     validation: raw.validation_status,
     warnings: raw.findings
       .filter((finding) => finding.severity === "warning")

@@ -2496,13 +2496,7 @@ def validate_invoice(
         else:
             findings_info.append(finding)
 
-    if eslog_status == "PASSED":
-        overall: OverallStatus = "PASSED"
-    elif isdoc_status == "PASSED":
-        overall: OverallStatus = "PASSED"
-    elif ksef_status == "PASSED":
-        overall: OverallStatus = "PASSED"
-    elif (
+    if (
         en_status == "EXECUTION_ERROR"
         or xsd_status == "EXECUTION_ERROR"
         or peppol_status == "EXECUTION_ERROR"
@@ -2546,6 +2540,12 @@ def validate_invoice(
         or country_specific_status == "FAILED"
     ):
         overall = "FAILED"
+    elif (
+        (detection.syntax == "e-SLOG" and eslog_status == "PASSED")
+        or (detection.syntax == "ISDOC" and isdoc_status == "PASSED")
+        or (detection.syntax == "KSeF FA(3)" and ksef_status == "PASSED")
+    ):
+        overall = "PARTIALLY_VALIDATED"
     elif (
         en_status == "PASSED"
         and xsd_status in {"PASSED", "UNSUPPORTED"}

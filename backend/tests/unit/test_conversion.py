@@ -1,5 +1,6 @@
 from io import BytesIO
 
+from conftest import read_fixture
 from fastapi.testclient import TestClient
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ArrayObject, NameObject
@@ -164,11 +165,59 @@ def test_malformed_xml_is_parsing_failed() -> None:
             files={"file": ("broken.xml", b"<Invoice>", "application/xml")},
         )
         assert response.status_code == 200
-        assert response.json()["validation_status"] == "parsing_failed"
+        body = response.json()
+        assert body["validation_status"] == "parsing_failed"
         assert (
-            response.json()["detection"]["profile_resolution"]["status"]
+            body["detection"]["profile_resolution"]["status"]
             == "UNRECOGNIZED"
         )
+        validation_response = client.get(
+            f"/api/conversions/{body['session_id']}/validation"
+        )
+        assert validation_response.status_code == 200
+        validation = validation_response.json()
+        assert validation["overall_status"] == "UNSUPPORTED"
+        assert validation["syntax_status"] == "NOT_RUN"
+        assert validation["hybrid_consistency_status"] == "NOT_RUN"
+        assert (
+            client.delete(f"/api/conversions/{body['session_id']}").status_code == 204
+        )
+
+
+def test_conversion_outcome_distinguishes_complete_and_partial_validation() -> None:
+    cases = (
+        (
+            "cii-invoice.xml",
+            read_fixture(
+                "official/cii/en16931-cii-example1.xml",
+                require_official=True,
+            ),
+            "valid",
+            "PASSED",
+        ),
+        (
+            "ksef-invoice.xml",
+            read_fixture(
+                "official/ksef/FA3-1-0E-positive.xml",
+                require_official=True,
+            ),
+            "partially_validated",
+            "PARTIALLY_VALIDATED",
+        ),
+    )
+    with TestClient(app) as client:
+        for filename, xml, expected_outcome, expected_overall in cases:
+            response = client.post(
+                "/api/conversions",
+                files={"file": (filename, xml, "application/xml")},
+            )
+            assert response.status_code == 200
+            body = response.json()
+            assert body["validation_status"] == expected_outcome
+            assert body["validation"]["overall_status"] == expected_overall
+            assert client.delete(
+                f"/api/conversions/{body['session_id']}"
+            ).status_code == 204
 
 
 def test_conversion_dispatches_registered_cii_and_national_adapters() -> None:

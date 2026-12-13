@@ -15,6 +15,7 @@ import {
   requestConversion,
   type ConversionResult,
 } from "@/services/conversion";
+import type { ValidationResult } from "@/types/invoice";
 
 vi.mock("next-intl", () => ({
   useTranslations: (namespace: string) => (key: string) =>
@@ -34,6 +35,68 @@ vi.mock("@/services/conversion", () => ({
   generatePdf: vi.fn(),
   requestConversion: vi.fn(),
 }));
+
+const partialValidation: ValidationResult = {
+  overallStatus: "PARTIALLY_VALIDATED",
+  syntaxStatus: "PASSED",
+  xsdStatus: "UNSUPPORTED",
+  en16931Status: "NOT_APPLICABLE",
+  crossFieldStatus: "PASSED",
+  monetaryConsistencyStatus: "PASSED",
+  hybridConsistencyStatus: "UNSUPPORTED",
+  peppolStatus: "NOT_APPLICABLE",
+  peppolValidationStatus: "NOT_APPLICABLE",
+  peppolCodeListStatus: "NOT_APPLICABLE",
+  countrySpecificStatus: "NOT_APPLICABLE",
+  siUblStatus: "NOT_APPLICABLE",
+  nlciusStatus: "NOT_APPLICABLE",
+  gAccountStatus: "NOT_APPLICABLE",
+  xrechnungStatus: "NOT_APPLICABLE",
+  xrechnungXsdStatus: "NOT_APPLICABLE",
+  xrechnungEn16931Status: "NOT_APPLICABLE",
+  xrechnungCiusStatus: "NOT_APPLICABLE",
+  xrechnungExtensionStatus: "NOT_APPLICABLE",
+  xrechnungCvdStatus: "NOT_APPLICABLE",
+  facturxStatus: "UNSUPPORTED",
+  facturxValidationStatus: "UNSUPPORTED",
+  zugferdStatus: "UNSUPPORTED",
+  pdfa3Status: "UNSUPPORTED",
+  fatturapaStatus: "NOT_APPLICABLE",
+  fatturapaBusinessRuleStatus: "NOT_APPLICABLE",
+  fatturapaCodeListStatus: "NOT_APPLICABLE",
+  ebinterfaceStatus: "NOT_APPLICABLE",
+  facturaeStatus: "NOT_APPLICABLE",
+  facturaeValidationStatus: "NOT_APPLICABLE",
+  facturaeXsdStatus: "NOT_APPLICABLE",
+  facturaeBusinessRuleStatus: "NOT_APPLICABLE",
+  facturaeCodeListStatus: "NOT_APPLICABLE",
+  facturaeSignatureStatus: "NOT_APPLICABLE",
+  isdocStatus: "NOT_APPLICABLE",
+  isdocSignatureStatus: "NOT_APPLICABLE",
+  eslogStatus: "NOT_APPLICABLE",
+  eslogXsdStatus: "NOT_APPLICABLE",
+  eslogBusinessRuleStatus: "NOT_APPLICABLE",
+  eslogCodeListStatus: "NOT_APPLICABLE",
+  eslogSignatureStatus: "NOT_APPLICABLE",
+  rociusStatus: "NOT_APPLICABLE",
+  ksefStatus: "NOT_APPLICABLE",
+  ksefSchemaStatus: "NOT_APPLICABLE",
+  ksefBusinessRuleStatus: "NOT_APPLICABLE",
+  ksefCodeListStatus: "NOT_APPLICABLE",
+  validationEngine: "SaxonCHE 13.1.1",
+  manifestStatus: "PASSED",
+  executedArtifacts: {},
+  artifactStates: {},
+  artifactBlockReasons: {},
+  artifactChecksums: {},
+  codeListStatus: "NOT_APPLICABLE",
+  profileStatus: "UNSUPPORTED",
+  artifactVersions: {},
+  validationTimestamp: "2026-03-01T00:00:00Z",
+  errors: [],
+  warnings: [],
+  informational: [],
+};
 
 const successfulResult: ConversionResult = {
   sessionId: "session-1",
@@ -199,6 +262,7 @@ describe("ConversionWorkspace", () => {
   it("shows hybrid PDF processing stages without implying PDF/A-3 conformance", async () => {
     vi.mocked(requestConversion).mockResolvedValue({
       ...successfulResult,
+      validation: partialValidation,
       detection: {
         ...successfulResult.detection,
         pdfReceived: true,
@@ -223,10 +287,26 @@ describe("ConversionWorkspace", () => {
     ).toHaveTextContent("validation.yes");
     expect(
       screen.getByText("validation.profileValidationStatus").parentElement,
-    ).toHaveTextContent("NOT_RUN");
-    expect(screen.getByText("validation.pdfa3").parentElement).toHaveTextContent(
-      "UNSUPPORTED",
-    );
+    ).toHaveTextContent("UNSUPPORTED");
+    const validationSection = screen
+      .getByText("validation.validationSection")
+      .closest("section");
+    if (!validationSection) {
+      throw new Error("Validation section was not rendered.");
+    }
+    expect(
+      within(validationSection).getByText("validation.pdfa3").parentElement,
+    ).toHaveTextContent("UNSUPPORTED");
+    expect(screen.getByText("PARTIALLY_VALIDATED")).toBeInTheDocument();
+    expect(
+      screen.getByText("validation.hybridConsistency").parentElement,
+    ).toHaveTextContent("UNSUPPORTED");
+    expect(
+      screen.getByText("validation.fatturapaBusinessRules").parentElement,
+    ).toHaveTextContent("NOT_APPLICABLE");
+    expect(
+      screen.getByText("validation.facturaeXsd").parentElement,
+    ).toHaveTextContent("NOT_APPLICABLE");
   });
 
   it("shows ambiguous profile candidates without presenting a selected profile", async () => {

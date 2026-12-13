@@ -194,6 +194,7 @@ export interface InvoicePreviewData {
 export type ValidationStatus =
   | "valid"
   | "valid_with_warnings"
+  | "partially_validated"
   | "validation_unsupported"
   | "validation_failed"
   | "unsupported_format"
@@ -266,6 +267,7 @@ export interface ValidationResult {
   en16931Status: ValidationStageStatus;
   crossFieldStatus: ValidationStageStatus;
   monetaryConsistencyStatus: ValidationStageStatus;
+  hybridConsistencyStatus: ValidationStageStatus;
   peppolStatus: ValidationStageStatus;
   peppolProfile?: string;
   peppolValidationStatus: ValidationStageStatus;
@@ -298,12 +300,19 @@ export interface ValidationResult {
   pdfa3Status: ValidationStageStatus;
   fatturapaStatus: ValidationStageStatus;
   fatturapaProfile?: string;
+  fatturapaBusinessRuleStatus: ValidationStageStatus;
+  fatturapaCodeListStatus: ValidationStageStatus;
+  fatturapaBlockReason?: string;
   ebinterfaceStatus: ValidationStageStatus;
   ebinterfaceVersion?: string;
   facturaeStatus: ValidationStageStatus;
   facturaeVersion?: string;
   facturaeValidationStatus: ValidationStageStatus;
+  facturaeXsdStatus: ValidationStageStatus;
+  facturaeBusinessRuleStatus: ValidationStageStatus;
+  facturaeCodeListStatus: ValidationStageStatus;
   facturaeSignatureStatus: ValidationStageStatus;
+  facturaeSignaturePresent?: boolean;
   facturaeBlockReason?: string;
   isdocStatus: ValidationStageStatus;
   isdocVersion?: string;

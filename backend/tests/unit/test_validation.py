@@ -1097,7 +1097,7 @@ def test_ksef_fa3_official_fixture_passes_xsd_validation() -> None:
     assert result.ksef_business_rule_status == "PASSED"
     assert result.ksef_code_list_status == "PASSED"
     assert result.artifact_versions["ksef-fa3"] == "1-0E"
-    assert result.overall_status == "PASSED"
+    assert result.overall_status == "PARTIALLY_VALIDATED"
 
 
 @pytest.mark.xsd
@@ -1154,6 +1154,7 @@ def test_isdoc_synthetic_invoice_passes_official_xsd() -> None:
     assert result.isdoc_signature_present is False
     assert result.isdoc_signature_status == "UNSUPPORTED"
     assert result.xsd_status == "PASSED"
+    assert result.overall_status == "PARTIALLY_VALIDATED"
 
 
 @pytest.mark.schematron
@@ -1191,7 +1192,7 @@ def test_official_eslog_invoice_passes_all_implemented_stages() -> None:
     assert result.xsd_status == "PASSED"
     assert result.code_list_status == "PASSED"
     assert result.profile_status == "PASSED"
-    assert result.overall_status == "PASSED"
+    assert result.overall_status == "PARTIALLY_VALIDATED"
     assert result.artifact_states["eslog-2.0-invoice-xsd"] == "AVAILABLE"
 
 

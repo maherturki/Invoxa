@@ -1,5 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const backendCommand =
+  process.platform === "win32"
+    ? "python run_dev.py"
+    : "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000";
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 60_000,
@@ -16,7 +21,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000",
+      command: backendCommand,
       cwd: "../backend",
       url: "http://127.0.0.1:8000/health",
       reuseExistingServer: true,
