@@ -180,6 +180,8 @@ body size to 25 MB or less, and set upload/session/proxy timeouts. Do not expose
   `urn:cen.eu:en16931:2017#compliant#urn:hr:cius`.
 - `eea856c` — expanded Playwright coverage to include valid PDF preview/download,
   malformed XML, and unsupported XML workflows.
+- `0eae628` — published the final pre-production release audit and updated the
+  complete European coverage report.
 
 ## 12. Remaining limitations and operational restrictions
 
