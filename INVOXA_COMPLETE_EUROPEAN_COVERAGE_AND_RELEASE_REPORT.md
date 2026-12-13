@@ -125,6 +125,9 @@ separate from profile conformance.
 
 New implementation commit:
 
+- `e012a6c` — `docs(release): publish complete European coverage evidence`
+- Author: Maher Turki <maherturki25@gmail.com>
+- Committer: Maher Turki <maherturki25@gmail.com>
 - `070498c` — `feat(european): expand profile registry and EU country resolution`
 - Author: Maher Turki <maherturki25@gmail.com>
 - Committer: Maher Turki <maherturki25@gmail.com>
