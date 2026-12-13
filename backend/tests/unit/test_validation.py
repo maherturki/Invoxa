@@ -1151,6 +1151,7 @@ def test_isdoc_synthetic_invoice_passes_official_xsd() -> None:
     assert detection.version == "6.0.2"
     assert result.isdoc_status == "PASSED"
     assert result.isdoc_document_type == "Invoice"
+    assert result.isdoc_schematron_status == "PASSED"
     assert result.isdoc_signature_present is False
     assert result.isdoc_signature_status == "UNSUPPORTED"
     assert result.xsd_status == "PASSED"
@@ -1286,7 +1287,53 @@ def test_isdoc_synthetic_credit_note_passes_official_xsd() -> None:
     assert detection.syntax == "ISDOC"
     assert result.isdoc_status == "PASSED"
     assert result.isdoc_document_type == "CreditNote"
+    assert result.isdoc_schematron_status == "PASSED"
     assert result.isdoc_signature_present is False
+
+
+@pytest.mark.schematron
+def test_isdoc_credit_note_requires_original_document_reference() -> None:
+    data = _synthetic_fixture(
+        "synthetic/isdoc/ISDOC-6.0.2-synthetic-credit-note.xml"
+    )
+    root = etree.fromstring(data)
+    references = next(
+        (
+            node
+            for node in root
+            if isinstance(node.tag, str)
+            and etree.QName(node).localname == "OriginalDocumentReferences"
+        ),
+        None,
+    )
+    if references is not None:
+        root.remove(references)
+    data = etree.tostring(root)
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert result.isdoc_schematron_status == "FAILED"
+    assert result.isdoc_status == "FAILED"
+    assert result.overall_status == "FAILED"
+    assert any(
+        finding.rule_id == "ISDOC-SCH-ORIGINAL-DOCUMENT"
+        for finding in result.errors
+    )
+
+
+@pytest.mark.schematron
+def test_isdoc_domestic_currency_rejects_non_unit_exchange_rate() -> None:
+    data = _synthetic_fixture(
+        "synthetic/isdoc/ISDOC-6.0.2-synthetic-credit-note.xml"
+    ).replace(b"<CurrRate>1</CurrRate>", b"<CurrRate>2</CurrRate>", 1)
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert result.isdoc_schematron_status == "FAILED"
+    assert any(
+        finding.rule_id == "ISDOC-SCH-LOCAL-CURRENCY-RATE"
+        for finding in result.errors
+    )
 
 
 @pytest.mark.detection

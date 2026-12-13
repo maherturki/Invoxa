@@ -93,6 +93,7 @@ class ValidationResult(BaseModel):
     isdoc_status: StageStatus = "NOT_RUN"
     isdoc_version: str | None = None
     isdoc_document_type: str | None = None
+    isdoc_schematron_status: StageStatus = "NOT_RUN"
     isdoc_signature_status: StageStatus = "NOT_RUN"
     isdoc_signature_present: bool | None = None
     isdoc_block_reason: str | None = None

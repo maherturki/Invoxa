@@ -16,6 +16,7 @@ from app.validation.artifacts import (
     EN16931_CII_XSLT,
     EN16931_UBL_XSLT,
     ESLOG_20_INVOICE_XSD,
+    ISDOC_602_SCHEMATRON,
     ISDOC_INVOICE_602_XSD,
     ISDOC_INVOICE_DSIG_602_XSD,
     KSEF_FA3_1_0E_XSD,
@@ -1113,6 +1114,228 @@ def _isdoc_signature_present(root: etree._Element) -> bool:
     return bool(root.xpath(".//ds:Signature", namespaces={"ds": XMLDSIG_NAMESPACE}))
 
 
+def _validate_isdoc_schematron(
+    root: etree._Element,
+) -> tuple[StageStatus, list[ValidationFinding]]:
+    artifact = ISDOC_602_SCHEMATRON
+    access = inspect_artifact(
+        "isdoc-6.0.2-schematron",
+        expected_version=artifact.version,
+        expected_path=artifact.path,
+        expected_sha256=artifact.sha256,
+    )
+    if not access.available:
+        return _artifact_failure_status(access), [
+            _artifact_failure_finding(
+                access, artifact.name, artifact.version, "ISDOC Schematron"
+            )
+        ]
+
+    def local_text(parent: etree._Element | None, name: str) -> str | None:
+        if parent is None:
+            return None
+        node = next(
+            (
+                child
+                for child in parent
+                if isinstance(child.tag, str) and etree.QName(child).localname == name
+            ),
+            None,
+        )
+        return node.text.strip() if node is not None and node.text else None
+
+    def elements(name: str) -> list[etree._Element]:
+        return [
+            node
+            for node in root.iter()
+            if isinstance(node.tag, str) and etree.QName(node).localname == name
+        ]
+
+    def finding(rule_id: str, message: str, node: etree._Element) -> ValidationFinding:
+        return ValidationFinding(
+            rule_id=rule_id,
+            severity="error",
+            message=message,
+            location=node.getroottree().getpath(node),
+            source_artifact=artifact.name,
+            source_artifact_version=artifact.version,
+        )
+
+    findings: list[ValidationFinding] = []
+    document_type = local_text(root, "DocumentType")
+    if document_type in {"2", "3", "6"}:
+        reference_containers = [
+            node
+            for node in root.iter()
+            if isinstance(node.tag, str)
+            and etree.QName(node).localname == "OriginalDocumentReferences"
+        ]
+        references_exist = any(
+            len(container) > 0
+            for container in reference_containers
+        )
+        if not references_exist:
+            findings.append(
+                finding(
+                    "ISDOC-SCH-ORIGINAL-DOCUMENT",
+                    "Document types 2, 3 and 6 require OriginalDocumentReferences.",
+                    root,
+                )
+            )
+
+    foreign_currency = local_text(root, "ForeignCurrencyCode")
+    local_currency = local_text(root, "LocalCurrencyCode")
+    amount_names = (
+        "LineExtensionAmount",
+        "LineExtensionAmountTaxInclusive",
+        "DepositAmount",
+        "TaxableDepositAmount",
+        "TaxInclusiveDepositAmount",
+        "TaxAmount",
+        "TaxableAmount",
+        "TaxInclusiveAmount",
+        "AlreadyClaimedTaxableAmount",
+        "AlreadyClaimedTaxAmount",
+        "AlreadyClaimedTaxInclusiveAmount",
+        "DifferenceTaxableAmount",
+        "DifferenceTaxAmount",
+        "DifferenceTaxInclusiveAmount",
+        "TaxExclusiveAmount",
+        "AlreadyClaimedTaxExclusiveAmount",
+        "DifferenceTaxExclusiveAmount",
+        "PayableRoundingAmount",
+        "PaidDepositsAmount",
+        "PayableAmount",
+    )
+    if foreign_currency:
+        if local_currency and foreign_currency == local_currency:
+            findings.append(
+                finding(
+                    "ISDOC-SCH-CURRENCY-DISTINCT",
+                    "ForeignCurrencyCode must differ from LocalCurrencyCode.",
+                    root,
+                )
+            )
+        for amount_name in amount_names:
+            for amount in elements(amount_name):
+                currency_amount_name = f"{amount_name}Curr"
+                has_currency_amount = any(
+                    isinstance(sibling.tag, str)
+                    and etree.QName(sibling).localname == currency_amount_name
+                    for sibling in amount.itersiblings(preceding=True)
+                ) or any(
+                    isinstance(sibling.tag, str)
+                    and etree.QName(sibling).localname == currency_amount_name
+                    for sibling in amount.itersiblings(preceding=False)
+                )
+                if not has_currency_amount:
+                    parent = amount.getparent()
+                    if parent is not None:
+                        has_currency_amount = any(
+                            isinstance(sibling.tag, str)
+                            and etree.QName(sibling).localname == currency_amount_name
+                            for sibling in parent
+                        )
+                if not has_currency_amount:
+                    findings.append(
+                        finding(
+                            "ISDOC-SCH-FOREIGN-CURRENCY-AMOUNT",
+                            f"{amount_name} requires the corresponding "
+                            f"{currency_amount_name} amount.",
+                            amount,
+                        )
+                    )
+    else:
+        curr_rate = local_text(root, "CurrRate")
+        ref_curr_rate = local_text(root, "RefCurrRate")
+        if curr_rate not in {None, "1"}:
+            findings.append(
+                finding(
+                    "ISDOC-SCH-LOCAL-CURRENCY-RATE",
+                    "CurrRate must be 1 when no ForeignCurrencyCode is present.",
+                    root,
+                )
+            )
+        if ref_curr_rate not in {None, "1"}:
+            findings.append(
+                finding(
+                    "ISDOC-SCH-LOCAL-CURRENCY-REF-RATE",
+                    "RefCurrRate must be 1 when no ForeignCurrencyCode is present.",
+                    root,
+                )
+            )
+        for amount in root.iter():
+            if (
+                isinstance(amount.tag, str)
+                and etree.QName(amount).localname.endswith("Curr")
+            ):
+                findings.append(
+                    finding(
+                        "ISDOC-SCH-LOCAL-CURRENCY-AMOUNT",
+                        "Foreign-currency amounts must not be present for a "
+                        "domestic-currency document.",
+                        amount,
+                    )
+                )
+
+    vat_applicable = local_text(root, "VATApplicable")
+    if vat_applicable == "false":
+        for line in elements("InvoiceLine"):
+            line_vat = [
+                node
+                for node in line.iter()
+                if isinstance(node.tag, str)
+                and etree.QName(node).localname == "VATApplicable"
+            ]
+            if any(node.text and node.text.strip() == "true" for node in line_vat):
+                findings.append(
+                    finding(
+                        "ISDOC-SCH-NONTAX-INVOICE-LINES",
+                        "A non-tax invoice must not contain VAT-bearing invoice lines.",
+                        line,
+                    )
+                )
+
+    secondary = elements("SecondarySellersItemIdentification")
+    for node in secondary:
+        parent = node.getparent()
+        if parent is None or not any(
+            isinstance(sibling.tag, str)
+            and etree.QName(sibling).localname == "SellersItemIdentification"
+            for sibling in parent
+        ):
+            findings.append(
+                finding(
+                    "ISDOC-SCH-SECONDARY-SELLER-ID",
+                    "SecondarySellersItemIdentification requires "
+                    "SellersItemIdentification.",
+                    node,
+                )
+            )
+
+    tertiary = elements("TertiarySellersItemIdentification")
+    for node in tertiary:
+        parent = node.getparent()
+        if parent is None:
+            continue
+        names = {
+            etree.QName(sibling).localname
+            for sibling in parent
+            if isinstance(sibling.tag, str)
+        }
+        if "SellersItemIdentification" not in names or "SecondarySellersItemIdentification" not in names:
+            findings.append(
+                finding(
+                    "ISDOC-SCH-TERTIARY-SELLER-ID",
+                    "TertiarySellersItemIdentification requires both seller "
+                    "item identification elements.",
+                    node,
+                )
+            )
+
+    return ("FAILED" if findings else "PASSED"), findings
+
+
 def _validate_isdoc_xsd(
     root: etree._Element,
 ) -> tuple[StageStatus, list[ValidationFinding]]:
@@ -1819,6 +2042,7 @@ def validate_invoice(
     isdoc_status: StageStatus = "NOT_RUN"
     isdoc_version: str | None = None
     isdoc_document_type: str | None = None
+    isdoc_schematron_status: StageStatus = "NOT_RUN"
     isdoc_signature_status: StageStatus = "NOT_RUN"
     isdoc_signature_present: bool | None = None
     isdoc_block_reason: str | None = None
@@ -1905,6 +2129,7 @@ def validate_invoice(
             isdoc_status="NOT_RUN",
             isdoc_version=None,
             isdoc_document_type=None,
+            isdoc_schematron_status="NOT_RUN",
             isdoc_signature_status="NOT_RUN",
             isdoc_signature_present=None,
             isdoc_block_reason=None,
@@ -2378,8 +2603,9 @@ def validate_invoice(
         isdoc_signature_status = "UNSUPPORTED"
         isdoc_block_reason = (
             "ISDOC signature structure may be XSD-validated, but cryptographic "
-            "signature verification is not implemented. The official "
-            "XSLT2 Schematron source is retained but is not executed."
+            "signature verification is not implemented. A direct implementation "
+            "of the official selected 6.0.2 Schematron rules is executed; the "
+            "remaining source rules are not claimed as executed."
         )
         xsd_status, isdoc_xsd_findings = _validate_isdoc_xsd(root)
         if xsd_status in {"PASSED", "FAILED"}:
@@ -2391,7 +2617,20 @@ def validate_invoice(
         findings_errors.extend(
             finding for finding in isdoc_xsd_findings if finding.severity == "error"
         )
-        isdoc_status = "FAILED" if xsd_status == "FAILED" else xsd_status
+        isdoc_schematron_status, isdoc_schematron_findings = (
+            _validate_isdoc_schematron(root)
+        )
+        if isdoc_schematron_status in {"PASSED", "FAILED"}:
+            executed_artifacts["isdoc-6.0.2-schematron"] = "6.0.2"
+        findings_errors.extend(
+            finding
+            for finding in isdoc_schematron_findings
+            if finding.severity == "error"
+        )
+        isdoc_status = _combine_stage_statuses(
+            xsd_status,
+            isdoc_schematron_status,
+        )
         en_status = "NOT_APPLICABLE"
         code_status = "NOT_APPLICABLE"
         en_findings = []
@@ -2611,6 +2850,7 @@ def validate_invoice(
         isdoc_status=isdoc_status,
         isdoc_version=isdoc_version,
         isdoc_document_type=isdoc_document_type,
+        isdoc_schematron_status=isdoc_schematron_status,
         isdoc_signature_status=isdoc_signature_status,
         isdoc_signature_present=isdoc_signature_present,
         isdoc_block_reason=isdoc_block_reason,

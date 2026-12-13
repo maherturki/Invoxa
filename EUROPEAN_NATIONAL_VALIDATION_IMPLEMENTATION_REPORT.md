@@ -95,6 +95,12 @@ gaps. No substitute or fabricated official rules are used.
 
 ## Remaining unsupported or partial coverage
 
+- Czechia ISDOC 6.0.2 now executes the pinned official XSD and a direct
+  runtime implementation of selected rules from the official 6.0.2 Schematron
+  source. Positive invoice/credit-note fixtures and negative original-reference
+  and exchange-rate fixtures pass or fail as asserted. The remaining source
+  Schematron rules are not compiled end-to-end, signatures are not
+  cryptographically verified, and the profile remains partial.
 - Peppol BIS Billing 3.0 is identified, but its official profile validation is
   not executed.
 - XRechnung, Factur-X/ZUGFeRD, FatturaPA, ebInterface, Facturae, NLCIUS/SI-UBL,

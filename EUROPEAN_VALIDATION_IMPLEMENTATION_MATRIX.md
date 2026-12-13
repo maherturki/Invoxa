@@ -12,7 +12,7 @@
 | Italy FatturaPA | FatturaPA 1.2 | IMPLEMENTED_PARTIAL | Parsing/PDF, transmission/code-list subset | Official XSD/SdI business rules blocked or not implemented |
 | Austria ebInterface | XML 6.1 | IMPLEMENTED_PARTIAL | Detection/parser/PDF | National XSD/business rules unsupported |
 | Slovenia e-SLOG | 2.0 August 2020 | IMPLEMENTED_PARTIAL | Verified official XSD, implemented business-rule/code-list subsets, parser/PDF | Aggregate status remains partial; no official Schematron or cryptographic signature verification |
-| Czech Republic ISDOC | 6.0.2 | IMPLEMENTED_PARTIAL | Verified official XSD, parser/PDF | Aggregate status remains partial; pinned XSLT2 Schematron is not executed; signature cryptography/ISDOC.PDF unsupported |
+| Czech Republic ISDOC | 6.0.2 | IMPLEMENTED_PARTIAL | Verified official XSD, direct execution of selected official 6.0.2 Schematron rules, positive/negative tests, parser/PDF | Aggregate status remains partial; remaining XSLT2 Schematron source rules are not compiled end-to-end; signature cryptography/ISDOC.PDF remains unsupported |
 | Spain Facturae | 3.2.2 | IMPLEMENTED_PARTIAL | Detection, parsing and PDF rendering tested | Current XSD/business/signature packages unavailable or unverified |
 | Poland KSeF | FA(3) 1-0E | IMPLEMENTED_PARTIAL | Detection, parser, official 1-0E XSD, local code-list/business-rule subsets | Aggregate status remains partial; complete official business rules, code lists, submission and acceptance unsupported |
 | Netherlands NLCIUS/SI-UBL | SI-UBL 2.0.3.14 / NLCIUS-CII 1.0.3.14 | IMPLEMENTED_PARTIAL | Detection, parsing, selected UBL/CII Schematron stages | Other profile/document combinations remain unsupported |
