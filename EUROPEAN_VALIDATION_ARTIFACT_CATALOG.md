@@ -25,7 +25,7 @@ support boundaries.
 | Peppol 3.1.0 rules and code lists | Cross-border | Tag `3.1.0`, commit `35f81dfd97a01043af84e4c546686fd6ff824877` | LICENSE_REVIEW_REQUIRED; no clear repository LICENSE/NOTICE/redistribution evidence | Not bundled |
 | Factur-X 1.09.2/ZUGFeRD 2.5.2 | France/Germany | 2026-08-04 joint release | Gated package; redistribution unclear | Not bundled |
 | Factur-X 1.10/ZUGFeRD 2.6 | France/Germany | 2026-12-08, effective 2027-01-04 | Official package gated by disclaimer/terms; archive/checksum unverified | Not bundled |
-| FatturaPA XSD | Italy | 1.2.4 from 2027-01-11 | Official public download; redistribution unclear | Not bundled |
+| FatturaPA XSD | Italy | 1.2.3 technical release 1.4; SHA-256 `152944F6EEF9F5D69EF6E955EE173B32142B00A8C1C5222FC97DFAB5910E8A8C` | Official public download; redistribution unclear | Local acquisition script available; runtime opt-in only; not bundled |
 | ebInterface 6.1 XSD | Austria | Master commit `f7e4e4e...` | Official source; clear repository notice/license not established | Not bundled |
 | KSeF FA(3) | Poland | 2025-06-25 | Official but exact redistribution/rules not verified | Unavailable for runtime |
 | Facturae | Spain | 3.2.x namespace seen; exact release unverified | Official package download/license unverified | Unavailable |

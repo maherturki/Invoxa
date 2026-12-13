@@ -95,6 +95,10 @@ gaps. No substitute or fabricated official rules are used.
 
 ## Remaining unsupported or partial coverage
 
+- Italy FatturaPA 1.2.3 now supports an opt-in locally acquired official XSD,
+  checksum-pinned to `152944F6EEF9F5D69EF6E955EE173B32142B00A8C1C5222FC97DFAB5910E8A8C`.
+  The XSD is deliberately not bundled while redistribution terms remain
+  unclear; complete SdI business-rule/Schematron validation remains unsupported.
 - Czechia ISDOC 6.0.2 now executes the pinned official XSD and a direct
   runtime implementation of selected rules from the official 6.0.2 Schematron
   source. Positive invoice/credit-note fixtures and negative original-reference

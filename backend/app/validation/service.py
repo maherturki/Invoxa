@@ -1,4 +1,5 @@
 import hashlib
+import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -509,6 +510,87 @@ def secure_xml_root(data: bytes) -> etree._Element:
         recover=False,
     )
     return etree.fromstring(data, parser)
+
+
+FATTURAPA_OFFICIAL_XSD_SHA256 = "152944F6EEF9F5D69EF6E955EE173B32142B00A8C1C5222FC97DFAB5910E8A8C"
+
+
+def _validate_fatturapa_xsd(
+    root: etree._Element,
+    profile: str | None,
+) -> tuple[StageStatus, list[ValidationFinding]]:
+    profile_key = profile or ""
+    environment_name = (
+        "INVOXA_FATTURAPA_FPA12_XSD"
+        if profile_key == "FPA12"
+        else "INVOXA_FATTURAPA_FPR12_XSD"
+        if profile_key == "FPR12"
+        else "INVOXA_FATTURAPA_XSD_PATH"
+    )
+    path_value = os.environ.get(environment_name) or os.environ.get(
+        "INVOXA_FATTURAPA_XSD_PATH"
+    )
+    if not path_value:
+        return "UNSUPPORTED", []
+
+    path = Path(path_value)
+    if not path.is_file():
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=f"Configured FatturaPA XSD is missing: {path}",
+                location=None,
+                source_artifact="Agenzia delle Entrate FatturaPA XSD",
+                source_artifact_version="1.2.3",
+            )
+        ]
+    actual_checksum = hashlib.sha256(path.read_bytes()).hexdigest().upper()
+    if actual_checksum != FATTURAPA_OFFICIAL_XSD_SHA256:
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message="Configured FatturaPA XSD SHA-256 does not match the pinned official download.",
+                location=None,
+                source_artifact="Agenzia delle Entrate FatturaPA XSD",
+                source_artifact_version="1.2.3",
+            )
+        ]
+    try:
+        parser = etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            huge_tree=False,
+            recover=False,
+        )
+        schema = etree.XMLSchema(etree.parse(str(path), parser))
+        if schema.validate(root):
+            return "PASSED", []
+        findings = [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=error.message,
+                location=error.path or None,
+                source_artifact="Agenzia delle Entrate FatturaPA XSD",
+                source_artifact_version="1.2.3",
+            )
+            for error in schema.error_log
+        ]
+        return "FAILED", findings
+    except (etree.XMLSchemaParseError, etree.XMLSyntaxError, OSError) as exc:
+        return "EXECUTION_ERROR", [
+            ValidationFinding(
+                rule_id=None,
+                severity="error",
+                message=f"FatturaPA XSD execution error: {type(exc).__name__}",
+                location=None,
+                source_artifact="Agenzia delle Entrate FatturaPA XSD",
+                source_artifact_version="1.2.3",
+            )
+        ]
 
 
 def _validate_fatturapa_code_lists(
@@ -2034,6 +2116,7 @@ def validate_invoice(
     pdfa3_status: StageStatus = detection.pdfa3_status
     fatturapa_status: StageStatus = "NOT_RUN"
     fatturapa_profile: str | None = None
+    fatturapa_xsd_status: StageStatus = "NOT_RUN"
     fatturapa_business_rule_status: StageStatus = "NOT_RUN"
     fatturapa_code_list_status: StageStatus = "NOT_RUN"
     fatturapa_block_reason: str | None = None
@@ -2182,15 +2265,23 @@ def validate_invoice(
         code_status, fatturapa_code_findings = _validate_fatturapa_code_lists(root)
         fatturapa_code_list_status = code_status
         fatturapa_business_rule_status = "UNSUPPORTED"
+        fatturapa_xsd_status, fatturapa_xsd_findings = _validate_fatturapa_xsd(
+            root,
+            detection.profile,
+        )
         fatturapa_block_reason = (
             "The official FatturaPA 1.2.3 XSD (technical-spec release 1.4) is "
             "published, but its redistribution terms are not stated on the "
-            "Agenzia delle Entrate source page. XSD execution is therefore "
-            "blocked. The 1.2.3 XSD code enumerations are checked separately; "
+            "Agenzia delle Entrate source page. It is not bundled; a lawful local "
+            "acquisition path may be configured for execution. The 1.2.3 XSD code "
+            "enumerations are checked separately; "
             "complete FatturaPA/SdI business-rule validation is not implemented. "
             "This result does not indicate SdI acceptance."
         )
+        if fatturapa_xsd_status in {"PASSED", "FAILED"}:
+            executed_artifacts["fatturapa-1.2.3-xsd"] = "1.2.3"
         findings_errors.extend(fatturapa_code_findings)
+        findings_errors.extend(fatturapa_xsd_findings)
 
     peppol_eligible = _peppol_eligible(root, detection)
     peppol_identification = identify_peppol_profile(root, detection.syntax)
@@ -2701,12 +2792,16 @@ def validate_invoice(
         profile_status = "UNSUPPORTED"
         peppol_status = "NOT_APPLICABLE"
     elif detection.syntax == "FatturaPA":
-        xsd_status = "UNSUPPORTED"
+        xsd_status = fatturapa_xsd_status
         en_status = "NOT_APPLICABLE"
         en_findings = []
-        fatturapa_status = "UNSUPPORTED"
         fatturapa_profile = detection.profile
-        profile_status = "UNSUPPORTED"
+        fatturapa_status = _combine_stage_statuses(
+            fatturapa_xsd_status,
+            fatturapa_code_list_status,
+            fatturapa_business_rule_status,
+        )
+        profile_status = fatturapa_status
         peppol_status = "NOT_APPLICABLE"
     elif detection.syntax == "ebInterface XML":
         xsd_status = "UNSUPPORTED"
@@ -2842,6 +2937,7 @@ def validate_invoice(
         pdfa3_status=pdfa3_status,
         fatturapa_status=fatturapa_status,
         fatturapa_profile=fatturapa_profile,
+        fatturapa_xsd_status=fatturapa_xsd_status,
         fatturapa_business_rule_status=fatturapa_business_rule_status,
         fatturapa_code_list_status=fatturapa_code_list_status,
         fatturapa_block_reason=fatturapa_block_reason,

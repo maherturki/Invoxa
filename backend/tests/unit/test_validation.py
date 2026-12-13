@@ -1,4 +1,5 @@
 import hashlib
+from pathlib import Path
 
 import pytest
 from conftest import read_fixture
@@ -1098,6 +1099,21 @@ def test_ksef_fa3_official_fixture_passes_xsd_validation() -> None:
     assert result.ksef_code_list_status == "PASSED"
     assert result.artifact_versions["ksef-fa3"] == "1-0E"
     assert result.overall_status == "PARTIALLY_VALIDATED"
+
+
+@pytest.mark.xsd
+def test_fatturapa_official_xsd_local_acquisition_is_opt_in(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    missing = tmp_path / "missing-fatturapa-xsd.xsd"
+    monkeypatch.setenv("INVOXA_FATTURAPA_FPA12_XSD", str(missing))
+    data = _official_fixture("fatturapa/IT01234567890_FPA01.xml")
+    detection, xml = detect_invoice(data)
+    result = validate_invoice(xml, detection)
+
+    assert result.fatturapa_xsd_status == "EXECUTION_ERROR"
+    assert result.overall_status == "EXECUTION_ERROR"
 
 
 @pytest.mark.xsd

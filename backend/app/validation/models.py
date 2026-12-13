@@ -76,6 +76,7 @@ class ValidationResult(BaseModel):
     pdfa3_status: StageStatus = "NOT_RUN"
     fatturapa_status: StageStatus = "NOT_RUN"
     fatturapa_profile: str | None = None
+    fatturapa_xsd_status: StageStatus = "NOT_RUN"
     fatturapa_business_rule_status: StageStatus = "NOT_RUN"
     fatturapa_code_list_status: StageStatus = "NOT_RUN"
     fatturapa_block_reason: str | None = None
