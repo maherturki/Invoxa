@@ -17,8 +17,10 @@ It does not replace XSD, Schematron, code-list or official profile validation.
 ## Test evidence
 
 - Focused validation suite: `tests/unit/test_validation.py` passes.
-- Positive UBL reconciliation fixture passes the new consistency stages.
-- Negative UBL line-total mismatch fixture fails with `INVOXA-MON-001`.
+- Official positive UBL and CII fixtures pass both consistency stages.
+- Negative UBL and CII line-total mismatch cases fail with `INVOXA-MON-001`.
+- Reconciliation reads document-level summaries, not line-level amounts, for both
+  syntaxes; incomplete monetary inputs remain `NOT_RUN` instead of passing.
 - Existing official and synthetic profile regressions remain in the validation suite.
 
 ## Implemented architecture stage states

@@ -33,6 +33,8 @@ def test_official_ubl_fixture_reports_license_block_without_loading_xsd() -> Non
     assert result.profile_status in {"NOT_APPLICABLE", "UNSUPPORTED"}
     assert result.artifact_versions["en16931-ubl"] == "1.3.17"
     assert result.artifact_versions["ubl21"] == "2.1"
+    assert result.cross_field_status == "PASSED"
+    assert result.monetary_consistency_status == "PASSED"
 
 
 @pytest.mark.xsd
@@ -52,6 +54,8 @@ def test_official_cii_fixture_passes_d16b_xsd_and_runs_en16931() -> None:
         "PARTIALLY_VALIDATED",
         "EXECUTION_ERROR",
     }
+    assert result.cross_field_status == "PASSED"
+    assert result.monetary_consistency_status == "PASSED"
 
 
 @pytest.mark.schematron
@@ -123,6 +127,31 @@ def test_ubl_monetary_consistency_passes_reconciled_totals() -> None:
     assert result.cross_field_status == "PASSED"
     assert result.monetary_consistency_status == "PASSED"
     assert not any(finding.rule_id == "INVOXA-MON-001" for finding in result.errors)
+
+
+def test_cii_monetary_consistency_reports_header_line_total_mismatch() -> None:
+    data = _official_fixture("cii/en16931-cii-example1.xml")
+    root = etree.fromstring(data)
+    header_summary = next(
+        node
+        for node in root.iter()
+        if isinstance(node.tag, str)
+        and etree.QName(node).localname
+        == "SpecifiedTradeSettlementHeaderMonetarySummation"
+    )
+    line_total = next(
+        node
+        for node in header_summary
+        if isinstance(node.tag, str) and etree.QName(node).localname == "LineTotalAmount"
+    )
+    line_total.text = "9999.99"
+
+    detection, xml = detect_invoice(etree.tostring(root))
+    result = validate_invoice(xml, detection)
+
+    assert result.cross_field_status == "FAILED"
+    assert result.monetary_consistency_status == "FAILED"
+    assert any(finding.rule_id == "INVOXA-MON-001" for finding in result.errors)
 
 
 @pytest.mark.detection
