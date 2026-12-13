@@ -16,7 +16,11 @@ family; it does not prove which published release was used.
 - Runtime profile XSD/Schematron: `UNSUPPORTED` / blocked.
 - Generic CII Invoice and CreditNote parsing: available; no profile conformance
   claim.
-- PDF/A-3 conformance: `UNSUPPORTED`; no PDF/A validator is run.
+- Hybrid consistency: an independent stage checks the extracted XML checksum,
+  `/AF` relationship and XML MIME type; passing it is not profile conformance.
+- Generic PDF/A-3 verification is independent of Factur-X/ZUGFeRD validation.
+  VeraPDF reports a result only when configured; a PDF/A pass does not prove
+  hybrid profile conformance.
 
 Exact guideline IDs are required. A guideline ID alone does not prove PDF/A-3 conformance or a specific hybrid-PDF package.
 

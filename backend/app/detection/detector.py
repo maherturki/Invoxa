@@ -360,7 +360,7 @@ def _collect_pdf_attachments(reader: PdfReader) -> list[_PdfAttachment]:
     return attachments
 
 
-def _is_xml_mime_type(mime_type: str | None) -> bool:
+def is_xml_mime_type(mime_type: str | None) -> bool:
     normalized = (mime_type or "").casefold().lstrip("/").replace("#2f", "/")
     return normalized in {"text/xml", "application/xml"} or normalized.endswith("+xml")
 
@@ -454,7 +454,7 @@ def extract_hybrid_xml(data: bytes) -> _PdfExtraction:
         for attachment in attachments:
             canonical_name = _canonical_facturx_name(attachment.names)
             supported_name = canonical_name is not None
-            is_xml = _has_xml_name(attachment.names) or _is_xml_mime_type(
+            is_xml = _has_xml_name(attachment.names) or is_xml_mime_type(
                 attachment.mime_type
             )
             if not is_xml:
@@ -515,7 +515,7 @@ def extract_hybrid_xml(data: bytes) -> _PdfExtraction:
                     "Embedded XML attachment relationship metadata is incorrect; "
                     "expected /AF with /AFRelationship /Alternative."
                 )
-            if selected.mime_type and not _is_xml_mime_type(selected.mime_type):
+            if not is_xml_mime_type(selected.mime_type):
                 metadata_reasons.append(
                     "Embedded XML attachment MIME metadata is not application/xml "
                     "or a compatible XML media type."
@@ -1546,7 +1546,7 @@ def _apply_pdf_extraction_state(
             attachment
             for attachment in extraction.attachments
             if _has_xml_name(attachment.names)
-            or _is_xml_mime_type(attachment.mime_type)
+            or is_xml_mime_type(attachment.mime_type)
         ]
         if len(xml_attachments) == 1:
             detection.embedded_xml_relationship = xml_attachments[0].relationship

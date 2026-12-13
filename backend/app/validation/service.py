@@ -1,3 +1,4 @@
+import hashlib
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -7,6 +8,7 @@ from typing import Literal
 from lxml import etree
 from saxonche import PySaxonProcessor
 
+from app.detection.detector import is_xml_mime_type
 from app.normalization.invoice_model import DetectionResult
 from app.profiles.peppol import identify_peppol_profile
 from app.validation.artifacts import (
@@ -359,6 +361,73 @@ def _validate_monetary_consistency(
     else:
         cross_status = "NOT_APPLICABLE"
     return cross_status, cross_status, findings
+
+
+def _validate_hybrid_consistency(
+    data: bytes,
+    detection: DetectionResult,
+) -> tuple[StageStatus, list[ValidationFinding]]:
+    if not detection.pdf_received or not detection.embedded_xml_detected:
+        return "NOT_APPLICABLE", []
+
+    def finding(rule_id: str, message: str, location: str) -> ValidationFinding:
+        return ValidationFinding(
+            rule_id=rule_id,
+            severity="error",
+            message=message,
+            location=location,
+            source_artifact="INVOXA hybrid consistency",
+            source_artifact_version="1",
+        )
+
+    if not detection.embedded_xml_extracted:
+        if any(
+            reason == "Malformed embedded XML attachment."
+            or "Multiple ambiguous Factur-X/ZUGFeRD" in reason
+            for reason in detection.reasons
+        ):
+            return "FAILED", [
+                finding(
+                    "INVOXA-HYBRID-001",
+                    "The PDF contains malformed or ambiguous embedded invoice XML.",
+                    "PDF /EmbeddedFiles",
+                )
+            ]
+        return "UNSUPPORTED", []
+
+    if detection.specification != "Factur-X/ZUGFeRD":
+        return "UNSUPPORTED", []
+
+    findings: list[ValidationFinding] = []
+    if detection.embedded_xml_checksum is None or hashlib.sha256(data).hexdigest() != (
+        detection.embedded_xml_checksum
+    ):
+        findings.append(
+            finding(
+                "INVOXA-HYBRID-003",
+                "The extracted XML checksum is missing or does not match the "
+                "validation payload.",
+                "PDF /EmbeddedFiles",
+            )
+        )
+    if detection.embedded_xml_relationship != "/Alternative":
+        findings.append(
+            finding(
+                "INVOXA-HYBRID-001",
+                "The embedded invoice XML must be listed in the PDF /AF array "
+                "with /AFRelationship /Alternative.",
+                "PDF /AF",
+            )
+        )
+    if not is_xml_mime_type(detection.embedded_xml_mime_type):
+        findings.append(
+            finding(
+                "INVOXA-HYBRID-002",
+                "The embedded invoice XML must have an XML MIME type.",
+                "PDF /EmbeddedFiles",
+            )
+        )
+    return ("FAILED", findings) if findings else ("PASSED", [])
 
 
 def _manifest_integrity_status() -> tuple[
@@ -1621,6 +1690,10 @@ def validate_invoice(
     detection: DetectionResult,
 ) -> ValidationResult:
     timestamp = datetime.now(timezone.utc)
+    hybrid_consistency_status, hybrid_findings = _validate_hybrid_consistency(
+        data,
+        detection,
+    )
     (
         manifest_status,
         artifact_states,
@@ -1649,8 +1722,9 @@ def validate_invoice(
             artifact_block_reasons=artifact_block_reasons,
             artifact_checksums=artifact_checksums,
             validation_timestamp=timestamp,
-            errors=[finding],
+            errors=[*hybrid_findings, finding],
             manifest_status=manifest_status,
+            hybrid_consistency_status=hybrid_consistency_status,
         )
     selected_profile = None
     if (
@@ -1704,6 +1778,7 @@ def validate_invoice(
     findings_errors: list[ValidationFinding] = []
     findings_warnings: list[ValidationFinding] = []
     findings_info: list[ValidationFinding] = []
+    findings_errors.extend(hybrid_findings)
 
     syntax_status: StageStatus = "PASSED"
     xsd_status: StageStatus = "NOT_RUN"
@@ -1804,7 +1879,7 @@ def validate_invoice(
             detected_profile=detection.profile,
             artifact_versions=artifact_versions,
             validation_timestamp=timestamp,
-            errors=[finding],
+            errors=[*hybrid_findings, finding],
             warnings=[],
             informational=[],
             peppol_status="NOT_RUN",
@@ -1820,6 +1895,7 @@ def validate_invoice(
             facturx_profile=None,
             facturx_validation_status="NOT_RUN",
             facturx_block_reason=None,
+            hybrid_consistency_status=hybrid_consistency_status,
             zugferd_status="NOT_RUN",
             pdfa3_status="NOT_RUN",
             fatturapa_status="NOT_RUN",
@@ -2250,6 +2326,8 @@ def validate_invoice(
             profile_status = stages.profile_status
         else:
             profile_status = "NOT_APPLICABLE"
+        if facturx_identified:
+            profile_status = facturx_status
     elif detection.syntax == "e-SLOG":
         eslog_version = "2.0"
         eslog_xsd_status, eslog_xsd_findings = _validate_eslog_xsd(root)
@@ -2450,6 +2528,7 @@ def validate_invoice(
         or xsd_status == "FAILED"
         or cross_field_status == "FAILED"
         or monetary_consistency_status == "FAILED"
+        or hybrid_consistency_status == "FAILED"
         or (detection.syntax == "FatturaPA" and fatturapa_code_list_status == "FAILED")
         or peppol_status == "FAILED"
         or xrechnung_status == "FAILED"
@@ -2497,6 +2576,7 @@ def validate_invoice(
         en16931_status=en_status,
         cross_field_status=cross_field_status,
         monetary_consistency_status=monetary_consistency_status,
+        hybrid_consistency_status=hybrid_consistency_status,
         peppol_status=peppol_status,
         peppol_profile=peppol_profile,
         peppol_validation_status=peppol_validation_status,

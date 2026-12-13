@@ -2,6 +2,7 @@ from io import BytesIO
 
 from fastapi.testclient import TestClient
 from pypdf import PdfReader, PdfWriter
+from pypdf.generic import ArrayObject, NameObject
 
 from app.core.config import settings
 from app.main import app
@@ -52,11 +53,22 @@ FACTURX_CII_INVOICE = CII_INVOICE.replace(
 )
 
 
-def _pdf_with_attachments(*attachments: tuple[str, bytes]) -> bytes:
+def _pdf_with_attachments(
+    *attachments: tuple[str, bytes],
+    associated: bool = False,
+    mime_type: str = "/text#2fxml",
+) -> bytes:
     writer = PdfWriter()
     writer.add_blank_page(width=200, height=200)
+    associated_files = ArrayObject()
     for name, content in attachments:
-        writer.add_attachment(name, content)
+        embedded_file = writer.add_attachment(name, content)
+        if associated:
+            embedded_file.associated_file_relationship = NameObject("/Alternative")
+            embedded_file.subtype = NameObject(mime_type)
+            associated_files.append(embedded_file.pdf_object.indirect_reference)
+    if associated:
+        writer.root_object[NameObject("/AF")] = associated_files
     stream = BytesIO()
     writer.write(stream)
     return stream.getvalue()
@@ -303,6 +315,53 @@ def test_pdf_conversion_distinguishes_supported_unsupported_and_malformed_files(
             else:
                 assert body["invoice"]["invoice_number"] is None
                 assert detection["format"] is None
+            assert (
+                client.delete(f"/api/conversions/{body['session_id']}").status_code
+                == 204
+            )
+
+
+def test_facturx_hybrid_consistency_checks_pdf_relationship_and_xml_mime() -> None:
+    documents = (
+        (
+            _pdf_with_attachments(
+                ("factur-x.xml", FACTURX_CII_INVOICE),
+                associated=True,
+            ),
+            "PASSED",
+            set(),
+        ),
+        (
+            _pdf_with_attachments(("factur-x.xml", FACTURX_CII_INVOICE)),
+            "FAILED",
+            {"INVOXA-HYBRID-001", "INVOXA-HYBRID-002"},
+        ),
+        (
+            _pdf_with_attachments(
+                ("factur-x.xml", FACTURX_CII_INVOICE),
+                associated=True,
+                mime_type="/application#2fpdf",
+            ),
+            "FAILED",
+            {"INVOXA-HYBRID-002"},
+        ),
+    )
+
+    with TestClient(app) as client:
+        for pdf, expected_status, expected_rule_ids in documents:
+            response = client.post(
+                "/api/conversions",
+                files={"file": ("invoice.pdf", pdf, "application/pdf")},
+            )
+            assert response.status_code == 200
+            body = response.json()
+            validation = body["validation"]
+            assert validation["hybrid_consistency_status"] == expected_status
+            assert validation["facturx_validation_status"] == "UNSUPPORTED"
+            assert validation["pdfa3_status"] == "UNSUPPORTED"
+            assert {
+                finding["rule_id"] for finding in validation["errors"]
+            }.intersection(expected_rule_ids) == expected_rule_ids
             assert (
                 client.delete(f"/api/conversions/{body['session_id']}").status_code
                 == 204
