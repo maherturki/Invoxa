@@ -1,4 +1,4 @@
-# INVOXA — PHASE 46: FINAL COMPREHENSIVE PRODUCT AUDIT
+# INVOXA Ã¢â‚¬â€ PHASE 46: FINAL COMPREHENSIVE PRODUCT AUDIT
 
 Audit date: 2026-12-12  
 Repository: `maherturki/Invoxa`  
@@ -33,7 +33,7 @@ The implementation is not release-complete. Coverage remains concentrated in par
 
 ### Readiness
 
-**Verdict: READY FOR STABILIZATION — implementation exists but requires fixes.**
+**Verdict: READY FOR STABILIZATION Ã¢â‚¬â€ implementation exists but requires fixes.**
 
 The product is suitable for an internal stabilization cycle, but it is not ready for beta or production release while unsupported validation and PDF/A-3 capabilities are presented alongside detection results or remain undocumented in user-facing workflows.
 
@@ -50,36 +50,36 @@ Classification definitions:
 
 | Country | Format/profile | Syntax/version | Parser | Detection | XSD | EN 16931/National rules | PDF | Classification and evidence |
 |---|---|---|---|---|---|---|---|---|
-| Cross-border | UBL 2.1 | UBL 2.1 | `ubl.py` | Yes | Generic UBL XSD not runtime-cleared | Generic Schematron not applicable | Tested | 4 — generic syntax; generic UBL XSD is unsupported |
-| Cross-border | CII | UN/CEFACT CII D16B | `cii.py` | Yes | CII D16B available | EN 16931 XSLT available | Tested | 2 — parser and generic D16B support; profile-specific completeness depends on fixtures |
-| Cross-border | EN 16931 UBL | UBL 2.1 | `ubl.py` | Yes | XSD stage available/varies | EN 16931 XSLT bundled | Tested | 2 — sample-backed; not all XSD gates are accepted as implementation |
-| Cross-border | EN 16931 CII | CII D16B | `cii.py` | Yes | CII D16B and EN 16931 stages exist | EN 16931 XSLT bundled | Tested | 2 — parsing and Schematron coverage exist; official conformance remains limited |
-| Cross-border | Peppol BIS Billing 3.0 | UBL 2.1 | `ubl.py` | Yes | Generic UBL stage only | Peppol rules/license blocked | Tested | 6 — identified and parsed, but profile/code-list validation is blocked |
-| Germany | XRechnung UBL/CII 3.0.2 | UBL/CII | UBL/CII adapters | Yes | Bundled XSD; runtime CIUS/XSD blocked | CEN and KOSIT XSLT/CIUS stages partially blocked | Tested | 6 — exact profile detection and parsing, validation not available for release claims |
-| Germany | Factur-X/ZUGFeRD CII | CII D16B | `cii.py` | Yes | No Factur-X/ZUGFeRD XSD path | No profile Schematron | Tested via synthetic CII | 6 — detection/generic parsing only; no official positive conformance fixture |
-| Italy | FatturaPA FPR12/FPA12 1.2 | FatturaPA 1.2 | `fatturapa.py` | Yes | No runtime official XSD | Local code lists and fixture mutations; SDI rules not implemented | Tested | 2 — parser strong, national validation incomplete |
-| Austria | ebInterface 6.1 | ebInterface XML | `ebinterface.py` | Yes | No bundled national XSD | No national rules | Tested synthetic | 2 — parser/detection only; no official XSD evidence |
-| Austria older | ebInterface 6.0 | XML | No parser dispatch | Recognized | No | No | No | 6 — recognized but unsupported |
-| Slovenia | e-SLOG 2.0 | UN/EDIFACT-like XML | `eslog.py` | Yes | XSD bundled and tests | Implemented business-rule subset | Tested official/synthetic | 2 — not treated as complete national certification |
-| Czech Republic | ISDOC 6.0.2 | ISDOC XML | `isdoc.py` | Yes | XSD and XMLDSIG XSD bundled | Schematron bundled | Synthetic and PDF tests | 2 — synthetic positive/credit-note evidence; signature verification not complete |
-| Spain | Facturae 3.2.2 | Facturae XML | `facturae.py` | Yes | No | No | Tested parser | 3 — identification and parser; validation absent |
-| Poland | KSeF FA(3) 1-0E | KSeF XML | `ksef.py` | Yes | Bundled 1-0E XSD | KSeF code lists not implemented | Tested | 2 — XSD and official positive fixture; code lists remain `NOT_RUN` |
-| Romania | RO_CIUS 1.0.1 | UBL | `ubl.py` | Yes | No | National Schematron absent | Generic UBL/PDF | 3/6 — synthetic identification and parsing only |
-| Croatia | HR CIUS/eRačun | UBL | No parser-specific adapter | No | No | No | No | 5/6 — explicitly not supported |
-| Greece | Peppol BIS 3.0 | UBL | `ubl.py` | Yes | No | No | Generic UBL/PDF | 3/6 — detection and generic parsing only |
-| Latvia | EN 16931/Peppol 3.0 | UBL | `ubl.py` | Yes | No | No | Generic UBL/PDF | 3/6 — partial registry coverage |
-| Slovakia | EN 16931/Peppol 3.0 | UBL | `ubl.py` | Yes | No | No | Generic UBL/PDF | 3/6 — partial registry coverage |
-| Ireland | Peppol BIS 3.0 | UBL | `ubl.py` | Yes | No | No | Generic UBL/PDF | 3/6 — partial registry coverage |
-| Bulgaria | EN 16931/Peppol 3.0 | UBL | `ubl.py` | Yes | No | No | Generic UBL/PDF | 3/6 — partial registry coverage |
-| Belgium | Peppol BIS Profile 01 | UBL | `ubl.py` | Yes | Blocked Peppol profile | Synthetic domestic rules/codelists | Generic UBL/PDF | 3/6 — synthetic country rules only |
-| Luxembourg | Peppol BIS Profile 01 | UBL | `ubl.py` | Yes | Blocked Peppol profile | Public-procurement context synthetic | Generic UBL/PDF | 3/6 — no national CIUS inferred |
-| Netherlands | NLCIUS/SI-UBL 2.0.3.14 + CII 1.0.3.14 | UBL/CII | `ubl.py`/`cii.py` | Yes | UBL/CII XSD gate | Bundled NLCIUS XSLTs | Generic PDF | 2 — official testset-backed identification and Schematron execution, redistribution requires review |
-| Denmark | OIOUBL | — | No adapter | No | No | No | No | 5 — planned |
-| Norway | EHF | — | No adapter | No | No | No | No | 5 — planned |
-| Finland | Finvoice/TEAPPSXML | — | No adapter | No | No | No | No | 5 — planned |
-| Sweden | Peppol/Svefaktura | UBL/variant | No profile-specific adapter | No | No | No | No | 5 — planned |
-| Portugal | CIUS-PT | UBL | No adapter | No | No | No | No | 5 — planned |
-| Estonia, Lithuania, Cyprus, Hungary, Malta | Peppol BIS 3.0 | UBL | No separate adapter | Generic UBL registry only | No | No | Generic UBL/PDF | 5 — planned/missing |
+| Cross-border | UBL 2.1 | UBL 2.1 | `ubl.py` | Yes | Generic UBL XSD not runtime-cleared | Generic Schematron not applicable | Tested | 4 Ã¢â‚¬â€ generic syntax; generic UBL XSD is unsupported |
+| Cross-border | CII | UN/CEFACT CII D16B | `cii.py` | Yes | CII D16B available | EN 16931 XSLT available | Tested | 2 Ã¢â‚¬â€ parser and generic D16B support; profile-specific completeness depends on fixtures |
+| Cross-border | EN 16931 UBL | UBL 2.1 | `ubl.py` | Yes | XSD stage available/varies | EN 16931 XSLT bundled | Tested | 2 Ã¢â‚¬â€ sample-backed; not all XSD gates are accepted as implementation |
+| Cross-border | EN 16931 CII | CII D16B | `cii.py` | Yes | CII D16B and EN 16931 stages exist | EN 16931 XSLT bundled | Tested | 2 Ã¢â‚¬â€ parsing and Schematron coverage exist; official conformance remains limited |
+| Cross-border | Peppol BIS Billing 3.0 | UBL 2.1 | `ubl.py` | Yes | Generic UBL stage only | Peppol rules/license blocked | Tested | 6 Ã¢â‚¬â€ identified and parsed, but profile/code-list validation is blocked |
+| Germany | XRechnung UBL/CII 3.0.2 | UBL/CII | UBL/CII adapters | Yes | Bundled XSD; runtime CIUS/XSD blocked | CEN and KOSIT XSLT/CIUS stages partially blocked | Tested | 6 Ã¢â‚¬â€ exact profile detection and parsing, validation not available for release claims |
+| Germany | Factur-X/ZUGFeRD CII | CII D16B | `cii.py` | Yes | No Factur-X/ZUGFeRD XSD path | No profile Schematron | Tested via synthetic CII | 6 Ã¢â‚¬â€ detection/generic parsing only; no official positive conformance fixture |
+| Italy | FatturaPA FPR12/FPA12 1.2 | FatturaPA 1.2 | `fatturapa.py` | Yes | No runtime official XSD | Local code lists and fixture mutations; SDI rules not implemented | Tested | 2 Ã¢â‚¬â€ parser strong, national validation incomplete |
+| Austria | ebInterface 6.1 | ebInterface XML | `ebinterface.py` | Yes | No bundled national XSD | No national rules | Tested synthetic | 2 Ã¢â‚¬â€ parser/detection only; no official XSD evidence |
+| Austria older | ebInterface 6.0 | XML | No parser dispatch | Recognized | No | No | No | 6 Ã¢â‚¬â€ recognized but unsupported |
+| Slovenia | e-SLOG 2.0 | UN/EDIFACT-like XML | `eslog.py` | Yes | XSD bundled and tests | Implemented business-rule subset | Tested official/synthetic | 2 Ã¢â‚¬â€ not treated as complete national certification |
+| Czech Republic | ISDOC 6.0.2 | ISDOC XML | `isdoc.py` | Yes | XSD and XMLDSIG XSD bundled | Schematron bundled | Synthetic and PDF tests | 2 Ã¢â‚¬â€ synthetic positive/credit-note evidence; signature verification not complete |
+| Spain | Facturae 3.2.2 | Facturae XML | `facturae.py` | Yes | No | No | Tested parser | 3 Ã¢â‚¬â€ identification and parser; validation absent |
+| Poland | KSeF FA(3) 1-0E | KSeF XML | `ksef.py` | Yes | Bundled 1-0E XSD | KSeF code lists not implemented | Tested | 2 Ã¢â‚¬â€ XSD and official positive fixture; code lists remain `NOT_RUN` |
+| Romania | RO_CIUS 1.0.1 | UBL | `ubl.py` | Yes | No | National Schematron absent | Generic UBL/PDF | 3/6 Ã¢â‚¬â€ synthetic identification and parsing only |
+| Croatia | HR CIUS/eRaÃ„Âun | UBL | No parser-specific adapter | No | No | No | No | 5/6 Ã¢â‚¬â€ explicitly not supported |
+| Greece | Peppol BIS 3.0 | UBL | `ubl.py` | Yes | No | No | Generic UBL/PDF | 3/6 Ã¢â‚¬â€ detection and generic parsing only |
+| Latvia | EN 16931/Peppol 3.0 | UBL | `ubl.py` | Yes | No | No | Generic UBL/PDF | 3/6 Ã¢â‚¬â€ partial registry coverage |
+| Slovakia | EN 16931/Peppol 3.0 | UBL | `ubl.py` | Yes | No | No | Generic UBL/PDF | 3/6 Ã¢â‚¬â€ partial registry coverage |
+| Ireland | Peppol BIS 3.0 | UBL | `ubl.py` | Yes | No | No | Generic UBL/PDF | 3/6 Ã¢â‚¬â€ partial registry coverage |
+| Bulgaria | EN 16931/Peppol 3.0 | UBL | `ubl.py` | Yes | No | No | Generic UBL/PDF | 3/6 Ã¢â‚¬â€ partial registry coverage |
+| Belgium | Peppol BIS Profile 01 | UBL | `ubl.py` | Yes | Blocked Peppol profile | Synthetic domestic rules/codelists | Generic UBL/PDF | 3/6 Ã¢â‚¬â€ synthetic country rules only |
+| Luxembourg | Peppol BIS Profile 01 | UBL | `ubl.py` | Yes | Blocked Peppol profile | Public-procurement context synthetic | Generic UBL/PDF | 3/6 Ã¢â‚¬â€ no national CIUS inferred |
+| Netherlands | NLCIUS/SI-UBL 2.0.3.14 + CII 1.0.3.14 | UBL/CII | `ubl.py`/`cii.py` | Yes | UBL/CII XSD gate | Bundled NLCIUS XSLTs | Generic PDF | 2 Ã¢â‚¬â€ official testset-backed identification and Schematron execution, redistribution requires review |
+| Denmark | OIOUBL | Ã¢â‚¬â€ | No adapter | No | No | No | No | 5 Ã¢â‚¬â€ planned |
+| Norway | EHF | Ã¢â‚¬â€ | No adapter | No | No | No | No | 5 Ã¢â‚¬â€ planned |
+| Finland | Finvoice/TEAPPSXML | Ã¢â‚¬â€ | No adapter | No | No | No | No | 5 Ã¢â‚¬â€ planned |
+| Sweden | Peppol/Svefaktura | UBL/variant | No profile-specific adapter | No | No | No | No | 5 Ã¢â‚¬â€ planned |
+| Portugal | CIUS-PT | UBL | No adapter | No | No | No | No | 5 Ã¢â‚¬â€ planned |
+| Estonia, Lithuania, Cyprus, Hungary, Malta | Peppol BIS 3.0 | UBL | No separate adapter | Generic UBL registry only | No | No | Generic UBL/PDF | 5 Ã¢â‚¬â€ planned/missing |
 
 ### Duplicates and conflicts
 
@@ -295,7 +295,7 @@ Remaining claim risks:
 
 - **Severity:** High
 - **Affected component:** PDF generation
-- **Exact locations:** [conversions.py](/D:/Invoxa/backend/app/api/routes/conversions.py:291), [pdf_generator.py](/D:/Invoxa/backend/app/rendering/pdf_generator.py)
+- **Exact locations:** [conversions.py](../../../backend/app/api/routes/conversions.py#L291), [pdf_generator.py](../../../backend/app/rendering/pdf_generator.py)
 - **Reproduction:** POST `/api/conversions/{session}/pdf` with `{"output_format":"pdfa3",...}`.
 - **Expected:** A PDF/A-3 conformant PDF with embedded source XML, if the release claims PDF/A-3.
 - **Actual:** HTTP 501; ordinary readable PDF only.
@@ -306,7 +306,7 @@ Remaining claim risks:
 
 - **Severity:** High
 - **Affected component:** Country validation
-- **Exact locations:** [service.py](/D:/Invoxa/backend/app/validation/service.py:1590), [registry.py](/D:/Invoxa/backend/app/profiles/registry.py)
+- **Exact locations:** [service.py](../../../backend/app/validation/service.py#L1590), [registry.py](../../../backend/app/profiles/registry.py)
 - **Reproduction:** Upload Peppol/XRechnung/Factur-X/NLCIUS/FatturaPA variants and compare `profile_status` and `*_status`.
 - **Expected:** Only advertised national stages execute with supported status.
 - **Actual:** Many profiles remain identified/parsed while national XSD/Schematron/code-list stages are unsupported or blocked.
@@ -317,7 +317,7 @@ Remaining claim risks:
 
 - **Severity:** High
 - **Affected component:** FatturaPA validation
-- **Exact locations:** [service.py](/D:/Invoxa/backend/app/validation/service.py:1590), [service.py](/D:/Invoxa/backend/app/validation/service.py:1621)
+- **Exact locations:** [service.py](../../../backend/app/validation/service.py#L1590), [service.py](../../../backend/app/validation/service.py#L1621)
 - **Reproduction:** Upload FatturaPA with invalid transmission codes or format-specific business-rule violations.
 - **Expected:** Official XSD and national/SDI business-rule validation according to the documented release.
 - **Actual:** Code-list checks execute; XSD/national complete validation is unsupported.
@@ -328,7 +328,7 @@ Remaining claim risks:
 
 - **Severity:** High
 - **Affected component:** KSeF validation
-- **Exact locations:** [service.py](/D:/Invoxa/backend/app/validation/service.py:2050), [artifacts.py](/D:/Invoxa/backend/app/validation/artifacts.py)
+- **Exact locations:** [service.py](../../../backend/app/validation/service.py#L2050), [artifacts.py](../../../backend/app/validation/artifacts.py)
 - **Reproduction:** Submit an FA(3) invoice with an invalid code not covered by XSD enumerations.
 - **Expected:** XSD plus code-list validation.
 - **Actual:** XSD executes; code-list validation is `NOT_RUN`.
@@ -339,7 +339,7 @@ Remaining claim risks:
 
 - **Severity:** Medium
 - **Affected component:** Temporary storage/privacy
-- **Exact locations:** [sessions.py](/D:/Invoxa/backend/app/storage/sessions.py:64), [sessions.py](/D:/Invoxa/backend/app/storage/sessions.py:87), [main.py](/D:/Invoxa/backend/app/main.py)
+- **Exact locations:** [sessions.py](../../../backend/app/storage/sessions.py#L64), [sessions.py](../../../backend/app/storage/sessions.py#L87), [main.py](../../../backend/app/main.py)
 - **Reproduction:** Create a session, inspect temp storage, crash the process, and restart after TTL.
 - **Expected:** Invoice bytes are removed promptly on success, failure, or crash.
 - **Actual:** Raw bytes remain in `original.bin` for session TTL; cleanup relies on startup and process-local periodic cleanup.
@@ -350,7 +350,7 @@ Remaining claim risks:
 
 - **Severity:** Medium
 - **Affected component:** Deployment reliability
-- **Exact locations:** [main.py](/D:/Invoxa/backend/app/main.py), [sessions.py](/D:/Invoxa/backend/app/storage/sessions.py)
+- **Exact locations:** [main.py](../../../backend/app/main.py), [sessions.py](../../../backend/app/storage/sessions.py)
 - **Reproduction:** Run more than one backend worker and submit/delete conversions.
 - **Expected:** Session routing works across all workers.
 - **Actual:** Session state is process-local and in-memory.
@@ -361,7 +361,7 @@ Remaining claim risks:
 
 - **Severity:** Medium
 - **Affected component:** Hybrid PDF handling
-- **Exact locations:** [detector.py](/D:/Invoxa/backend/app/detection/detector.py:447), [conversions.py](/D:/Invoxa/backend/app/api/routes/conversions.py)
+- **Exact locations:** [detector.py](../../../backend/app/detection/detector.py#L447), [conversions.py](../../../backend/app/api/routes/conversions.py)
 - **Reproduction:** Upload ambiguous/multiple embedded XML attachments or missing PDF/A-3 metadata.
 - **Expected:** Ambiguous or metadata-invalid hybrid PDFs are rejected or clearly unsupported.
 - **Actual:** Detection returns explicit ambiguity/reasons, and PDF/A-3 conformance remains unverified.
@@ -372,7 +372,7 @@ Remaining claim risks:
 
 - **Severity:** Medium
 - **Affected component:** Fixture evidence
-- **Exact locations:** [fixture_governance.py](/D:/Invoxa/backend/tests/unit/test_fixture_governance.py), [FIXTURE_COVERAGE_MATRIX.md](/D:/Invoxa/docs/FIXTURE_COVERAGE_MATRIX.md)
+- **Exact locations:** [fixture_governance.py](../../../backend/tests/unit/test_fixture_governance.py), [FIXTURE_COVERAGE_MATRIX.md](../../validation/FIXTURE_COVERAGE_MATRIX.md)
 - **Reproduction:** Classify official fixture evidence and compare upstream digest fields.
 - **Expected:** Untouched official evidence has verified publisher and upstream checksum.
 - **Actual:** EN 16931/FatturaPA upstream digests are unknown, and FatturaPA/NLCIUS/Peppol redistribution terms require review.
@@ -383,7 +383,7 @@ Remaining claim risks:
 
 - **Severity:** Medium
 - **Affected component:** e-SLOG/ISDOC/FatturaPA evidence
-- **Exact locations:** [FIXTURE_COVERAGE_MATRIX.md](/D:/Invoxa/docs/FIXTURE_COVERAGE_MATRIX.md), [test_format_parsers.py](/D:/Invoxa/backend/tests/unit/test_format_parsers.py)
+- **Exact locations:** [FIXTURE_COVERAGE_MATRIX.md](../../validation/FIXTURE_COVERAGE_MATRIX.md), [test_format_parsers.py](../../../backend/tests/unit/test_format_parsers.py)
 - **Reproduction:** Compare positive test fixtures to official authority samples.
 - **Expected:** Positive national conformance evidence should come from official conformance suites.
 - **Actual:** Several national formats have synthetic positive or identification fixtures.
@@ -394,7 +394,7 @@ Remaining claim risks:
 
 - **Severity:** Low
 - **Affected component:** Frontend end-to-end verification
-- **Exact locations:** [ConversionWorkspace.tsx](/D:/Invoxa/frontend/src/features/conversion/ConversionWorkspace.tsx), [FileUpload.tsx](/D:/Invoxa/frontend/src/components/upload/FileUpload.tsx)
+- **Exact locations:** [ConversionWorkspace.tsx](../../../frontend/src/features/conversion/ConversionWorkspace.tsx), [FileUpload.tsx](../../../frontend/src/components/upload/FileUpload.tsx)
 - **Reproduction:** Run upload, validation, preview, PDF download, unsupported format, and reset flows in a real browser.
 - **Expected:** All API states and downloads work in the real browser.
 - **Actual:** Only unit/component tests were run; no browser E2E or visual layout run was performed.
@@ -403,34 +403,34 @@ Remaining claim risks:
 
 ## M. Phase 47 stabilization plan
 
-### Work package 1 — Capability truth and release claims
+### Work package 1 Ã¢â‚¬â€ Capability truth and release claims
 
 - Consolidate format/profile capability states.
 - Remove or fence beta claims for unimplemented national validation.
 - Ensure UI labels distinguish syntax detection, parsing, XSD, Schematron, country rules, and compliance certification.
 - Add a centralized supported/release-blocked capability matrix.
 
-### Work package 2 — PDF/A-3 and hybrid PDF decision
+### Work package 2 Ã¢â‚¬â€ PDF/A-3 and hybrid PDF decision
 
 - Decide whether PDF/A-3 is a beta requirement.
 - If required, implement PDF/A-3 generation, embedded XML, PDF/A metadata, and independent VeraPDF verification.
 - If not required, keep ordinary PDF and hybrid detection as explicitly separate capabilities and remove any ambiguous user-facing messaging.
 
-### Work package 3 — Validation coverage completion
+### Work package 3 Ã¢â‚¬â€ Validation coverage completion
 
 - Complete FatturaPA XSD/authority validation path or remain partial.
 - Implement KSeF code-list validation.
 - Complete release-critical XRechnung and Peppol gates where legal-artifact licensing permits.
 - Expand positive/negative official conformance fixture sets.
 
-### Work package 4 — Privacy and session lifecycle
+### Work package 4 Ã¢â‚¬â€ Privacy and session lifecycle
 
 - Verify and harden TTL cleanup on success and failure.
 - Add crash/orphan cleanup that is reliable across restarts and workers.
 - Add storage-at-rest and retention configuration documentation.
 - Decide whether raw upload bytes need to be stored at all.
 
-### Work package 5 — Reliability and end-to-end verification
+### Work package 5 Ã¢â‚¬â€ Reliability and end-to-end verification
 
 - Define worker deployment limits or implement shared session routing.
 - Add real browser E2E tests for all supported workflow states.
@@ -461,6 +461,6 @@ All items below are required before beta or release:
 
 ## O. Final verdict
 
-**READY FOR STABILIZATION — implementation exists but requires fixes.**
+**READY FOR STABILIZATION Ã¢â‚¬â€ implementation exists but requires fixes.**
 
 The verdict is supported by passing backend/frontend suites and a credible implementation, but also by incomplete national validation, explicit PDF/A-3 non-generation, unresolved artifact/fixture licensing questions for some formats, and process-local temporary-session reliability. These issues are genuine stabilization work, not cosmetic improvements.

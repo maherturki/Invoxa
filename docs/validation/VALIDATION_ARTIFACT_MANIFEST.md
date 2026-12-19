@@ -1,6 +1,6 @@
 # Validation Artifact Manifest
 
-The enforced manifest is [artifact_manifest.json](../backend/app/validation/artifact_manifest.json).
+The enforced manifest is [artifact_manifest.json](../../backend/app/validation/artifact_manifest.json).
 Manifest schema version 1.1 keeps the existing artifact, provenance, checksum,
 license and blocked-release records, and adds explicit external dependency
 records plus `runtime_dependencies` for files that are actually loaded together.

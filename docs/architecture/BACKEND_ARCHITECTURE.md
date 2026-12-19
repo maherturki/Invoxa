@@ -36,7 +36,7 @@ No service may introduce persistent invoice storage or a database for implementa
 
 The adapters do not rewrite source descriptions or translate invoice content.
 Profile identifiers can be recognized without claiming that the associated
-profile rules are implemented; consult [supported formats](SUPPORTED_FORMATS.md)
+profile rules are implemented; consult [supported formats](../product/SUPPORTED_FORMATS.md)
 for exact coverage and limitations.
 
 The application lifespan owns the browser process. Render jobs use isolated

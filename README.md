@@ -1,22 +1,92 @@
 # INVOXA
 
-INVOXA, by OPTIFLOW, converts supported electronic invoices into readable PDFs.
-Its tagline is: **"Make every electronic invoice readable."**
+INVOXA, by OPTIFLOW, converts supported electronic invoice XML and hybrid PDF
+documents into readable PDFs. Its tagline is: **"Make every electronic invoice readable."**
+
+## What INVOXA does
+
+- Detect and parse supported invoice structures.
+- Normalize invoice parties, lines, taxes, totals, payments, references and
+  unmapped source values.
+- Render normalized invoice data as a browser-ready ordinary PDF.
+- Inspect hybrid PDF documents for supported XML attachments.
+- Report parsing and validation capabilities separately.
+
+INVOXA does not modify the source invoice, establish legal or authority
+acceptance, or claim national e-invoice compliance. Detection and parsing do
+not imply standards conformance.
+
+## Supported capability levels
+
+The implementation distinguishes the following states:
+
+- **Supported:** implemented detection, parsing and documented tests.
+- **Partially supported:** detection or parsing exists, while required national
+  validation stages remain incomplete or unavailable.
+- **Detected but unsupported:** source evidence is recognized but no national
+  rules or dedicated parser stages are claimed.
+- **Validation unsupported or blocked:** required official artifacts or
+  validation stages are unavailable or not redistributable.
+
+Generic UBL 2.x and UN/CEFACT CII 16B parsing, selected EN 16931 stages, FatturaPA
+v1.2 parsing, ebInterface 6.1 parsing, KSeF FA(3) parsing, ISDOC 6.0.2 parsing,
+e-SLOG 2.0 parsing and selected hybrid PDF attachment extraction are documented
+in [Supported Formats](docs/product/SUPPORTED_FORMATS.md).
+
+Peppol, XRechnung, Factur-X/ZUGFeRD, FatturaPA national, ebInterface national,
+Facturae national and other national profile validation remain unsupported or
+availability-gated unless explicitly documented otherwise.
+
+## Processing workflow
+
+1. The frontend sends an XML or PDF file to the FastAPI backend.
+2. The backend identifies the syntax and, where recognized, resolves a profile.
+3. Format-specific parsers normalize invoice fields.
+4. Validation stages run independently and report implemented, partial,
+   unsupported or blocked states.
+5. The PDF pipeline renders normalized values through a controlled template and
+   Playwright Chromium.
+6. Temporary session files expire and are cleaned up.
+
+## Technology stack
+
+- Frontend: Next.js App Router, TypeScript, Tailwind CSS.
+- Backend: Python 3.13, FastAPI, Jinja2 and lxml.
+- PDF rendering: Playwright Chromium.
+- Tests: pytest, Ruff, Vitest and Playwright.
+- No application database, cloud invoice storage, account system or external
+  document-processing API is implemented.
+
+## Architecture and security
+
+- [System Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md)
+- [Backend Architecture](docs/architecture/BACKEND_ARCHITECTURE.md)
+- [Frontend Architecture](docs/architecture/FRONTEND_ARCHITECTURE.md)
+- [PDF Rendering](docs/architecture/PDF_RENDERING.md)
+- [Security Requirements](docs/security/SECURITY_REQUIREMENTS.md)
+- [Privacy and Data Handling](docs/security/PRIVACY_POLICY_REQUIREMENTS.md)
+
+Uploads are treated as untrusted. XML external entities and DTDs are disabled,
+file signatures and sizes are checked, temporary sessions are isolated and
+sensitive processing responses are not cached. The repository does not claim
+independent GDPR certification or authority acceptance.
 
 ## Repository structure
 
-- `frontend/`: Next.js App Router, TypeScript, Tailwind CSS, localized workflow.
-- `backend/`: FastAPI API, invoice parsers, temporary sessions, and PDF rendering.
-- `docs/`: Product, architecture, security, rendering, testing, and roadmap docs.
+- `frontend/`: Next.js App Router frontend.
+- `backend/`: FastAPI API, parsers, temporary sessions and PDF rendering.
+- `docs/`: current product, architecture, validation, security and operations
+  documentation.
+- `docs/archive/`: historical implementation reports and superseded audits.
 
-## Prerequisites
+## Local prerequisites
 
 - Node.js and npm.
 - Python 3.13.
-- Chromium installed through Playwright for local backend development.
 - Windows PowerShell or a compatible shell.
+- Playwright Chromium for backend PDF rendering.
 
-## Frontend
+## Frontend development
 
 ```powershell
 cd frontend
@@ -24,10 +94,8 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. Set `NEXT_PUBLIC_API_BASE_URL` if the backend is
-not at `http://localhost:8000`.
-
-Quality and production commands:
+Open `http://localhost:3000`. Set `NEXT_PUBLIC_API_BASE_URL` when the backend
+is not available at `http://localhost:8000`.
 
 ```powershell
 npm run lint
@@ -35,7 +103,7 @@ npm test
 npm run build
 ```
 
-## Backend: local development
+## Backend development
 
 ```powershell
 cd backend
@@ -48,14 +116,10 @@ Copy-Item .env.example .env
 python run_dev.py
 ```
 
-Playwright installs a managed Chromium build. No WeasyPrint, GTK, or Pango
-installation is needed. The API health check is at
-`http://127.0.0.1:8000/health`.
-On Windows, use this launcher instead of Uvicorn `--reload`: reload mode
-selects a Selector event loop that does not support Playwright's asynchronous
-driver subprocess. Restart the command manually after backend code changes.
-
-Backend checks (from `backend/`):
+The API health check is `http://127.0.0.1:8000/health`. On Windows, use
+`python run_dev.py` instead of Uvicorn reload mode because Playwright's
+asynchronous subprocess requires a compatible event loop. Restart the launcher
+after backend code changes.
 
 ```powershell
 pytest
@@ -63,54 +127,47 @@ ruff check .
 ruff format --check .
 ```
 
-## Production backend
+## Production configuration
 
-Build the supplied image from the repository root:
+Build and run the supplied backend image from the repository root:
 
 ```powershell
 docker build -t invoxa-backend ./backend
 docker run --rm -p 8000:8000 invoxa-backend
 ```
 
-The image installs Playwright Chromium's Linux system dependencies and local
-Noto fonts, runs as a non-root user, and uses `/tmp` for expiring session work.
-Do not mount persistent invoice storage. Production deployments must terminate
-TLS at a trusted proxy, restrict network exposure, and apply appropriate
-request rate and body-size limits. Keep one application worker per container:
-conversion sessions are process-local. Multiple workers require session
-affinity to the creating process and isolated temporary-directory cleanup.
+Terminate TLS at a trusted proxy, set exact CORS origins, apply upload and
+request limits, and keep one application worker per container. Session storage
+is process-local and must not be mounted across persistent workers. Configuration
+details are documented in the [Staging Deployment Runbook](docs/deployment/STAGING_DEPLOYMENT_RUNBOOK.md).
 
-Settings may be supplied as environment variables (see
-`backend/.env.example`): upload limit, session TTL, temporary root, PDF page
-margin, rendering timeout, and maximum concurrent render jobs.
-Set `CORS_ORIGINS` to the exact comma-separated browser origins allowed to call
-the backend in non-local deployments.
+## PDF and PDF/A-3
 
-## Current implementation and limits
+Ordinary PDF generation renders normalized source values through a controlled
+HTML template. It is not a standards-conformance result.
 
-The backend recognizes and parses generic UBL, UN/CEFACT CII, FatturaPA v1.2,
-and ebInterface 6.1 to the extent listed in
-[supported formats](docs/SUPPORTED_FORMATS.md). Parsing is distinct from profile
-conformance. Pinned UBL/CII/EN 16931 stages and selected national stages are
-implemented where documented; Peppol, Factur-X/ZUGFeRD, FatturaPA national XSD,
-XRechnung CIUS bundles, and ebInterface national validation remain unsupported
-or identification/partial parsing. Ordinary PDF generation renders normalized
-invoice data through a controlled Jinja2 template and Playwright's Chromium.
-Ordinary PDF remains distinct from PDF/A-3 output. PDF/A-3 output embeds the
-original XML and includes PDF/A metadata, an output intent and associated-file
-metadata. Independent VeraPDF verification is supported when explicitly
-configured and is never inferred from ordinary rendering.
-INVOXA does not modify the source invoice or establish legal/compliance
-conformance.
+PDF/A-3 output embeds the original XML and includes PDF/A metadata, an output
+intent and associated-file metadata. Independent veraPDF verification is only
+supported when explicitly configured. PDF/A-3 attachment support is separate
+from Factur-X/ZUGFeRD profile conformance or XML/PDF equivalence.
 
-There is no application database, cloud storage, account system, authentication,
-or external document-processing API. Processing uses local temporary sessions
-which expire and are cleaned up. See the [security requirements](docs/SECURITY_REQUIREMENTS.md)
-and [rendering design](docs/PDF_RENDERING.md).
+See [PDF Rendering](docs/architecture/PDF_RENDERING.md) and
+[Validation Limitations](docs/validation/VALIDATION_LIMITATIONS.md).
 
-## Data preservation
+## Testing
 
-Source invoice values must remain unchanged. INVOXA must not translate
-descriptions or source values, rewrite identifiers, correct source values,
-invent missing information, or silently discard unsupported fields. Language
-settings affect static PDF presentation labels only.
+Run backend tests from `backend/` with `pytest`, `ruff check .` and
+`ruff format --check .`. Run frontend checks from `frontend/` with
+`npm run lint`, `npm test` and `npm run build`.
+
+See [Testing Strategy](docs/development/TESTING_STRATEGY.md).
+
+## Documentation
+
+The [Documentation Index](docs/README.md) groups current product, architecture,
+development, validation, security and deployment guidance.
+
+The current release position is the
+[Pre-Production Release Audit](docs/release/INVOXA_PRE_PRODUCTION_RELEASE_AUDIT.md).
+The [Complete European Coverage and Release Report](docs/release/INVOXA_COMPLETE_EUROPEAN_COVERAGE_AND_RELEASE_REPORT.md)
+records the latest verified implementation and limitations.

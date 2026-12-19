@@ -24,7 +24,7 @@ license is not stated on the source page. Do not treat their inclusion as legal
 approval for broader redistribution or as an XSD/Schematron conformance package.
 
 No ebInterface ecosystem fixture is copied here. See
-`docs/OFFICIAL_FIXTURE_PROVENANCE.md` for the license limitation.
+`docs/validation/OFFICIAL_FIXTURE_PROVENANCE.md` for the license limitation.
 
 The XRechnung source fixture instances under `xrechnung/` originate from the
 official KoSIT validator configuration test suite at tag

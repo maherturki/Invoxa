@@ -81,7 +81,7 @@ exact versions and stages listed in
 ## Artifact provenance and blockers
 
 The runtime manifest records exact checksums and licensing state; the
-[artifact catalog](./EUROPEAN_VALIDATION_ARTIFACT_CATALOG.md) identifies source,
+[artifact catalog](../historical-audits/EUROPEAN_VALIDATION_ARTIFACT_CATALOG.md) identifies source,
 version, and clearance for pinned packages. EN 16931 rules are pinned to 1.3.17;
 CII D16B, KSeF FA(3) 1-0E, selected NLCIUS/SI-UBL, ISDOC, and e-SLOG artifacts
 have executable stages as described in the matrix.

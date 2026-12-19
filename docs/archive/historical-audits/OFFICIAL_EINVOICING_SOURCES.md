@@ -51,7 +51,7 @@ Additional repository reports contain detailed checksum and license records:
 - `PORTUGAL_CIUS_PT_ARTIFACT_PROVENANCE.md`
 - `SPAIN_FACTURAE_ARTIFACT_PROVENANCE.md`
 - `DEPENDENCY_AND_LICENSE_AUDIT.md`
-- `docs/VALIDATION_ARTIFACT_LICENSE_REGISTER.md`
+- `docs/validation/VALIDATION_ARTIFACT_LICENSE_REGISTER.md`
 - `backend/tests/fixtures/official/LICENSES.md`
 
 ## Source-use limitations

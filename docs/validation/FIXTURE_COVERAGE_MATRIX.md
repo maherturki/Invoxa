@@ -1,7 +1,7 @@
 # Fixture Provenance and Regression Coverage
 
 The enforced inventory is
-[`fixture_manifest.json`](../backend/tests/fixtures/fixture_manifest.json).
+[`fixture_manifest.json`](../../backend/tests/fixtures/fixture_manifest.json).
 It records a stable ID and repository SHA-256 for every XML fixture, its
 source/publisher/release where known, retrieval date when recorded, license
 and usage status, provenance class, invoice type, and regression stages.

@@ -20,7 +20,7 @@ recognition or field extraction is not standards compliance.
 Phase 7 adds EUPL-licensed official EN 16931 UBL/CII fixtures and public
 Italian FatturaPA FPA12/FPR12 examples to the test suite. Their provenance,
 redistribution status and patch-level limitations are recorded in
-[official fixture provenance](OFFICIAL_FIXTURE_PROVENANCE.md). The ebInterface
+[official fixture provenance](../validation/OFFICIAL_FIXTURE_PROVENANCE.md). The ebInterface
 ecosystem sample is publisher-maintained but not bundled because a clear
 fixture redistribution license was not established.
 
@@ -67,4 +67,4 @@ XRechnung 3.0.2 runtime artifacts where redistribution is established. Peppol
 3.1.0, Factur-X/ZUGFeRD, FatturaPA national XSD and ebInterface national XSD
 remain identification-only or unsupported until redistributable pinned packages
 are established. See the [European support matrix](FORMAT_PROFILE_SUPPORT_MATRIX.md)
-and [validation artifact inventory](VALIDATION_ARTIFACT_INVENTORY.md).
+and [validation artifact inventory](../validation/VALIDATION_ARTIFACT_INVENTORY.md).

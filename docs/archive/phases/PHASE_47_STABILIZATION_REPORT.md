@@ -64,7 +64,7 @@ Crash recovery:
 
 Worker deployment model:
 - Option A: one backend process and one Uvicorn worker.
-- Docker and deployment documentation already use this model; it is documented in `docs/DEPLOYMENT_ARCHITECTURE.md`.
+- Docker and deployment documentation already use this model; it is documented in `docs/architecture/DEPLOYMENT_ARCHITECTURE.md`.
 
 Security regression results:
 - Session isolation tests pass.

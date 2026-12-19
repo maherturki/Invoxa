@@ -21,16 +21,16 @@ veraPDF 1.30.4.
 
 Machine-readable evidence:
 
-- [XML report](/D:/Invoxa/backend/tests/artifacts/verapdf/ubl-invoice-verapdf.xml)
-- [JSON summary](/D:/Invoxa/backend/tests/artifacts/verapdf/ubl-invoice-verapdf.json)
-- [Validated PDF](/D:/Invoxa/backend/tests/artifacts/verapdf/ubl-invoice-pdfa3.pdf)
+- [XML report](../../../backend/tests/artifacts/verapdf/ubl-invoice-verapdf.xml)
+- [JSON summary](../../../backend/tests/artifacts/verapdf/ubl-invoice-verapdf.json)
+- [Validated PDF](../../../backend/tests/artifacts/verapdf/ubl-invoice-pdfa3.pdf)
 
 ## veraPDF and licensing
 
 veraPDF 1.30.4 was obtained from the official Maven Central distribution for
 the `org.verapdf/apps/cli/1.30.4` artifact and its official SHA-256 was pinned.
 The CLI reports dual GPLv3/MPLv2 licensing. A Windows `.bat` wrapper is supplied
-at [backend/scripts/verapdf.bat](/D:/Invoxa/backend/scripts/verapdf.bat).
+at [backend/scripts/verapdf.bat](../../../backend/scripts/verapdf.bat).
 
 Configure the executable in `.env` or the environment:
 
@@ -50,7 +50,7 @@ profile locally. It does not depend on a Windows system profile.
 
 - Source: <https://www.color.org/srgbprofiles.html>
 - License/permission: ICC profile terms recorded in
-  [backend/app/pdf_profiles/LICENSE.txt](/D:/Invoxa/backend/app/pdf_profiles/LICENSE.txt)
+  [backend/app/pdf_profiles/LICENSE.txt](../../../backend/app/pdf_profiles/LICENSE.txt)
 - SHA-256:
   `F54B145A18E4B12112750E672F1C79CAC9347DC8403DA3955E7F74A352816A21`
 

@@ -4,7 +4,7 @@ This register is documentation for the authoritative fixtures used by INVOXA
 tests. It does not establish legal validation or PDF/A conformance.
 
 The machine-enforced inventory is
-[`backend/tests/fixtures/fixture_manifest.json`](../backend/tests/fixtures/fixture_manifest.json).
+[`backend/tests/fixtures/fixture_manifest.json`](../../backend/tests/fixtures/fixture_manifest.json).
 It covers every tracked XML test fixture with a repository SHA-256, source and
 publisher where known, release, retrieval date when recorded, license/usage
 status, provenance class, invoice type, and covered regression stages. It

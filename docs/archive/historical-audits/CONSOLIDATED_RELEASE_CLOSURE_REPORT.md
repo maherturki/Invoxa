@@ -54,9 +54,9 @@ XSD, signatures, and FACe submission remain unsupported.
   multi-page coverage remains present.
 - Added `--workers 1` to the Docker command and `workers=1` to the Windows
   development launcher.
-- Updated [README.md](/D:/Invoxa/README.md),
-  [KNOWN_LIMITATIONS.md](/D:/Invoxa/KNOWN_LIMITATIONS.md), and
-  [EUROPEAN_FORMAT_PROFILE_CATALOG.md](/D:/Invoxa/EUROPEAN_FORMAT_PROFILE_CATALOG.md)
+- Updated [README.md](../../../README.md),
+  [VALIDATION_LIMITATIONS.md](../../validation/VALIDATION_LIMITATIONS.md), and
+  [EUROPEAN_FORMAT_PROFILE_CATALOG.md](EUROPEAN_FORMAT_PROFILE_CATALOG.md)
   to distinguish ordinary PDF, parsing, validation, and unsupported stages.
 
 ## 5. Validation capability matrix
